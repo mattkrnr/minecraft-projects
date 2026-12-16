@@ -86,6 +86,7 @@ add('natural', [
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
   ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
   ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
+  ['farmland', '#5a3a20'], ['nether_portal', '#8a35d6', { see: true }], ['melon', '#72931e'], ['pumpkin', '#c67618'],
   ['hay_block', '#a68b0c'], ['bone_block', '#e1ddc9'], ['honeycomb_block', '#e5941e'], ['slime_block', '#70c05a', { see: true }],
 ]);
 add('metal', [
@@ -165,7 +166,8 @@ export function blockInfo(state) {
   if (info.shape === 'slab') info.shape = props.type === 'double' ? 'full' : props.type === 'top' ? 'top' : 'half';
   if (info.shape === 'stairs') info.shape = props.half === 'top' ? 'stairsTop' : 'stairs';
   if (info.shape === 'door') info.shape = 'small';
-  info.count = props.type === 'double' ? 2 : 1;
+  if (base === 'redstone_lamp' && props.lit === 'true') info.color = '#f0a85c';
+  info.count = base === 'nether_portal' ? 0 : props.type === 'double' ? 2 : 1; // portals are lit, not gathered
   info.stack = info.stack || stackFor(base);
   info.name = prettyName(base);
   // An upper door/bed half is the same item as the lower one; don't count it twice.
