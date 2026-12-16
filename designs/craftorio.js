@@ -1,7 +1,13 @@
 // Craftorio site layout: Sorting Hub in the middle, four themed shops around it with
-// 16-block gaps, and rail decks from each shop to the Hub plus direct shop-to-shop links.
-// Shells only (floors, walls, windows, roofs, doorways, rail decks); machinery goes inside later.
+// 16-block gaps and two-deck bus bridges from each shop to the Hub (craftorio-bridges.js).
+// Items made in one shop and used in another travel through the Hub. Loop rail, stations,
+// plazas, tank yards and greenery are in craftorio-grounds.js.
+// Shells and doorways here; facades, roofs and signature features are in
+// craftorio-exterior.js. Machinery goes inside later.
 import { Model } from '../model.js';
+import { dressExterior } from './craftorio-exterior.js';
+import { placeBridges } from './craftorio-bridges.js';
+import { placeGrounds } from './craftorio-grounds.js';
 
 const STYLES = {
   hub: { wall: 'deepslate_bricks', pillar: 'polished_deepslate', trim: 'waxed_cut_copper', roof: 'deepslate_tiles', window: 'waxed_copper_grate', floor: 'polished_deepslate', accent: 'waxed_copper_bulb' },
@@ -20,49 +26,26 @@ export const BUILDINGS = [
   { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'east' },
 ];
 
-const openingAbove = ([x, z]) => [x, 2, z, 'air']; // rail runs through the wall at y=1
-
 export function buildCraftorio() {
-  const OX = 66, OZ = 58; // shift so every coordinate is >= 0
-  const m = new Model(132, 18, 118);
+  const OX = 84, OZ = 84; // shift so every coordinate is >= 0
+  const m = new Model(168, 64, 168);
   const set = (x, y, z, b) => m.set(x + OX, y, z + OZ, b);
   const get = (x, y, z) => m.get(x + OX, y, z + OZ);
   const fill = (x1, y1, z1, x2, y2, z2, b) => m.fill(x1 + OX, y1, z1 + OZ, x2 + OX, y2, z2 + OZ, b);
 
   for (const bd of BUILDINGS) shell(bd, STYLES[bd.key], set, fill);
 
-  // Doorways: 3 wide, 4 tall, centered on each side that faces another building.
+  // Walk-in doors, 3 wide and 4 tall: the far side of each shop, and two on the Hub's north wall.
+  // The sides facing the Hub are taken up by the bus bridges.
   const door = (x, z, axis) => {
     for (let dy = 1; dy <= 4; dy++) for (let k = -1; k <= 1; k++) set(axis === 'x' ? x + k : x, dy, axis === 'x' ? z : z + k, 'air');
   };
-  door(0, -16, 'x'); door(0, 15, 'x'); door(-24, 0, 'z'); door(23, 0, 'z');
-  door(0, -33, 'x'); door(0, 32, 'x'); door(40, 0, 'z'); door(-41, 0, 'z');
+  door(-12, -16, 'x'); door(12, -16, 'x');
+  door(0, -56, 'x'); door(0, 55, 'x'); door(63, 0, 'z'); door(-64, 0, 'z');
 
-  // Rail decks: polished deepslate 3 wide at floor level, rail down the middle, powered rail every 8.
-  const deck = (x1, z1, x2, z2) => {
-    const alongX = z1 === z2;
-    const [a, b] = alongX ? [Math.min(x1, x2), Math.max(x1, x2)] : [Math.min(z1, z2), Math.max(z1, z2)];
-    for (let t = a; t <= b; t++) {
-      const x = alongX ? t : x1, z = alongX ? z1 : t;
-      for (let k = -1; k <= 1; k++) { const xx = alongX ? x : x + k, zz = alongX ? z + k : z; if (!get(xx, 0, zz)) set(xx, 0, zz, 'polished_deepslate'); }
-      const powered = t % 8 === 0;
-      if (powered) set(x, 0, z, 'redstone_block');
-      set(x, 1, z, `${powered ? 'powered_rail' : 'rail'}[shape=${alongX ? 'east_west' : 'north_south'}${powered ? ',powered=true' : ''}]`);
-    }
-  };
-  // Hub spokes (rail runs 4 blocks into each building through the doorways).
-  deck(0, -36, 0, -12); deck(0, 11, 0, 35); deck(20, 0, 44, 0); deck(-45, 0, -20, 0);
-  // Direct shop-to-shop links around the ring (L-shaped, outside the Hub).
-  const ring = [
-    [[19, -44], [52, -44], [52, -20]], // Sawmill east wall -> Stonemason north wall
-    [[52, 19], [52, 44], [19, 44]], // Stonemason south wall -> Redstone Works east wall
-    [[-20, 44], [-52, 44], [-52, 19]], // Redstone Works west wall -> Compaction south wall
-    [[-52, -20], [-52, -44], [-20, -44]], // Compaction north wall -> Sawmill west wall
-  ];
-  for (const [p, q, r] of ring) {
-    deck(p[0], p[1], q[0], q[1]); deck(q[0], q[1], r[0], r[1]);
-    set(...openingAbove(p)); set(...openingAbove(r));
-  }
+  dressExterior(BUILDINGS, { set, get, fill });
+  placeBridges(BUILDINGS, { set });
+  placeGrounds(BUILDINGS, { set, get });
   m.trim();
   return m;
 }

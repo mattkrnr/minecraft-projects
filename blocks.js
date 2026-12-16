@@ -167,6 +167,7 @@ export function blockInfo(state) {
   if (info.shape === 'stairs') info.shape = props.half === 'top' ? 'stairsTop' : 'stairs';
   if (info.shape === 'door') info.shape = 'small';
   if (base === 'redstone_lamp' && props.lit === 'true') info.color = '#f0a85c';
+  if (base.endsWith('copper_bulb') && props.lit === 'true') info.color = '#f2b76b';
   info.count = base === 'nether_portal' ? 0 : props.type === 'double' ? 2 : 1; // portals are lit, not gathered
   info.stack = info.stack || stackFor(base);
   info.name = prettyName(base);
