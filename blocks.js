@@ -85,6 +85,7 @@ add('natural', [
   ['soul_sand', '#513e32'], ['soul_soil', '#4b392e'], ['glowstone', '#ab8654'], ['shroomlight', '#f19347'], ['sea_lantern', '#acc8be'],
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
   ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
+  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
   ['hay_block', '#a68b0c'], ['bone_block', '#e1ddc9'], ['honeycomb_block', '#e5941e'], ['slime_block', '#70c05a', { see: true }],
 ]);
 add('metal', [

@@ -1,6 +1,6 @@
 // Small WebGL2 voxel viewer/editor. No libraries: builds one mesh of visible faces,
 // orbits with mouse/touch, and picks blocks with a voxel ray walk.
-import { blockInfo } from './blocks.js';
+import { blockInfo, baseId, parseProps } from './blocks.js';
 
 const SHAPES = {
   full: [[0, 0, 0, 1, 1, 1]], half: [[0, 0, 0, 1, .5, 1]], top: [[0, .5, 0, 1, 1, 1]], flat: [[0, 0, 0, 1, .07, 1]],
@@ -16,6 +16,33 @@ function stairBoxes(state, top) {
   const y0 = top ? 0 : .5, y1 = top ? .5 : 1;
   const back = { north: [0, y0, 0, 1, y1, .5], south: [0, y0, .5, 1, y1, 1], west: [0, y0, 0, .5, y1, 1], east: [.5, y0, 0, 1, y1, 1] }[f] || [0, y0, 0, 1, y1, .5];
   return [base, back];
+}
+// Doors, trapdoors, fences and panes are drawn from their block state; null means use the plain shape.
+const T = 3 / 16;
+const SIDE = { north: [0, 0, 0, 1, 1, T], south: [0, 0, 1 - T, 1, 1, 1], west: [0, 0, 0, T, 1, 1], east: [1 - T, 0, 0, 1, 1, 1] };
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east' };
+const TURN = { north: 'east', east: 'south', south: 'west', west: 'north' };
+function stateBoxes(state) {
+  const id = baseId(state), p = parseProps(state);
+  if (id.endsWith('_trapdoor')) return [p.open === 'true' ? SIDE[OPP[p.facing] || 'south'] : p.half === 'top' ? [0, 1 - T, 0, 1, 1, 1] : [0, 0, 0, 1, T, 1]];
+  if (id.endsWith('_door')) {
+    const f = OPP[p.facing] ? p.facing : 'north';
+    return [SIDE[p.open === 'true' ? (p.hinge === 'right' ? TURN[f] : OPP[TURN[f]]) : OPP[f]]];
+  }
+  const fence = id.endsWith('_fence');
+  if ((fence || id.endsWith('_pane') || id === 'iron_bars') && 'north' in p) {
+    const w = fence ? 1 / 8 : 1 / 16, a = .5 - w, b = .5 + w, r = fence ? 1 / 16 : w, c = .5 - r, d = .5 + r;
+    const spans = fence ? [[.375, .5625], [.75, .9375]] : [[0, 1]];
+    const out = [[a, 0, a, b, 1, b]];
+    for (const [y0, y1] of spans) {
+      if (p.north === 'true') out.push([c, y0, 0, d, y1, a]);
+      if (p.south === 'true') out.push([c, y0, b, d, y1, 1]);
+      if (p.west === 'true') out.push([0, y0, c, a, y1, d]);
+      if (p.east === 'true') out.push([b, y0, c, 1, y1, d]);
+    }
+    return out;
+  }
+  return null;
 }
 function hexRGB(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function hash(x, y, z) { let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) & 255) / 255; }
@@ -87,7 +114,9 @@ export class Viewer {
       if (!i) return null; const inf = blockInfo(s);
       const shape = inf.shape || 'full';
       const boxes = shape === 'stairs' || shape === 'stairsTop' ? stairBoxes(s, shape === 'stairsTop') : SHAPES[shape] || SHAPES.full;
-      return { rgb: hexRGB(inf.color), see: !!inf.see, full: boxes === SHAPES.full || shape === 'pane', boxes };
+      const own = stateBoxes(s);
+      const see = !!inf.see && !/_leaves$/.test(baseId(s)); // leaves are solid, so trees don't look like ghosts
+      return { rgb: hexRGB(inf.color), see, full: !own && (boxes === SHAPES.full || shape === 'pane'), boxes: own || boxes };
     });
     const opaqueFull = (x, y, z) => {
       if (y > top || !m.inBounds(x, y, z)) return false;
