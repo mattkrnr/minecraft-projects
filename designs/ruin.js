@@ -1,19 +1,20 @@
 // Redstone Ruin: the main base. A cracked reactor sphere sits in a collapsing stone ring, with
 // brick workshops rebuilt along the side that still stands (north and west).
-// This is the outside plus the room layout. Machinery goes in later.
+// Outside, room layout and a working 16-furnace super smelter. Other machinery goes in later.
 // Coords: x east, z south, y up. Ground at y=0. The ring has collapsed toward the southeast.
 import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
 
-const N = 59, H = 30, C = 29;
+const N = 75, H = 30, C = 37, RING = 31;
 const AIR = 'air', RB = 'redstone_block', LAMP = 'redstone_lamp[lit=true]';
 const ROOF = 'oxidized_cut_copper', TRIM = 'weathered_cut_copper';
-const STORAGE = [2, 14, 18, 42], SMELTER = [20, 4, 40, 16], GREENHOUSE = [42, 6, 54, 22], PENS = [45, 25, 55, 45];
+const STORAGE = [2, 22, 18, 50], SMELTER = [25, 4, 49, 20], GREENHOUSE = [57, 10, 69, 26], PENS = [61, 31, 71, 51], PORTAL = [52, 57, 59, 64];
 
 export function buildRuin() {
   const m = new Model(N, H, N);
+  let ox = 0, oz = 0; // shifts a section's local coordinates into place
   const at = (b, x, y, z) => (typeof b === 'function' ? b(x, y, z) : b);
-  const set = (x, y, z, b) => { if (m.inBounds(x, y, z)) m.set(x, y, z, at(b, x, y, z)); };
+  const set = (x, y, z, b) => { x += ox; z += oz; if (m.inBounds(x, y, z)) m.set(x, y, z, at(b, x, y, z)); };
   const fill = (x0, y0, z0, x1, y1, z1, b) => { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) set(x, y, z, b); };
   const rnd = (x, y, z) => { let h = Math.imul(x + 91, 374761393) ^ Math.imul(y + 17, 668265263) ^ Math.imul(z + 53, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) % 1000 / 1000; };
   const pick = (...p) => (x, y, z) => p[Math.floor(rnd(x, y, z) * p.length)];
@@ -24,40 +25,42 @@ export function buildRuin() {
 
   // ---------- ground ----------
   fill(0, 0, 0, N - 1, 0, N - 1, 'grass_block');
-  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (Math.hypot(x - C, z - C) <= 25.3) set(x, 0, z, rnd(x, 1, z) < 0.42 ? 'moss_block' : OLD);
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) if (Math.hypot(x - C, z - C) <= RING + 1.3) set(x, 0, z, rnd(x, 1, z) < 0.42 ? 'moss_block' : OLD);
   // Redstone veins run out from the reactor across the courtyard (never under the buildings).
   for (let i = 0; i < 9; i++) {
     let a = i / 9 * Math.PI * 2 + 0.2;
-    for (let r = 6; r < 25; r += 0.4) {
+    for (let r = 6; r < RING + 1; r += 0.4) {
       a += (rnd(i, Math.floor(r), 5) - 0.5) * 0.09;
       const x = Math.round(C + r * Math.cos(a)), z = Math.round(C + r * Math.sin(a));
       if (!indoors(x, z)) set(x, 0, z, (x + z) % 5 === 0 ? LAMP : RB);
     }
   }
-  fill(28, 0, 37, 30, 0, N - 1, pick('polished_andesite', 'andesite', 'stone_bricks')); // path in from the south
+  fill(C - 1, 0, C + 8, C + 1, 0, N - 1, pick('polished_andesite', 'andesite', 'stone_bricks')); // path in from the south
 
   // ---------- ring ----------
   for (let a = 0; a < 1080; a++) {
     const t = a / 1080 * Math.PI * 2, lean = Math.cos(t - 0.8);
     const h = Math.round(14 - Math.max(0, lean + 0.35) * 9.5 + rnd(Math.floor(a / 13), 0, 3) * 3 * (lean > -0.4 ? 1 : 0));
     const bay = a % 67.5, off = Math.abs(bay - 33.75), arch = off < 19 ? (off < 13 ? 8 : 6) : 0;
-    for (const r of [24, 23]) {
+    for (const r of [RING, RING - 1]) {
       const x = Math.round(C + r * Math.cos(t)), z = Math.round(C + r * Math.sin(t));
       if (indoors(x, z) || (Math.abs(x - C) <= 3 && z > C)) continue;
-      for (let y = arch + 1; y <= h - (r === 23 ? 1 : 0); y++) set(x, y, z, y === 10 ? 'chiseled_stone_bricks' : OLD);
-      if (r === 24 && h > 10 && a % 18 < 9) set(x, h + 1, z, 'stone_brick_slab[type=bottom]');
+      for (let y = arch + 1; y <= h - (r < RING ? 1 : 0); y++) set(x, y, z, y === 10 ? 'chiseled_stone_bricks' : OLD);
+      if (r === RING && h > 10 && a % 18 < 9) set(x, h + 1, z, 'stone_brick_slab[type=bottom]');
       if (rnd(a, 7, r) < 0.07) { set(x, h + 1, z, leaf); if (h - arch > 2) set(x, h, z, leaf); }
     }
   }
   // Fallen stones on the collapsed side.
-  for (let i = 0; i < 70; i++) {
-    const t = 0.8 + (rnd(i, 1, 1) - 0.5) * 2.6, r = 17 + rnd(i, 2, 2) * 11, x = Math.round(C + r * Math.cos(t)), z = Math.round(C + r * Math.sin(t));
-    if (indoors(x, z) || Math.abs(x - C) <= 2 || within([37, 41, 46, 50], x, z)) continue;
+  for (let i = 0; i < 95; i++) {
+    const t = 0.8 + (rnd(i, 1, 1) - 0.5) * 2.6, r = 23 + rnd(i, 2, 2) * 12, x = Math.round(C + r * Math.cos(t)), z = Math.round(C + r * Math.sin(t));
+    if ([STORAGE, SMELTER, GREENHOUSE, PENS].some(q => within(q, x, z, 3)) || Math.abs(x - C) <= 2 || within(PORTAL, x, z, 1)) continue;
     set(x, 1, z, rnd(i, 3, 3) < 0.35 ? 'mossy_stone_brick_slab[type=bottom]' : OLD); if (rnd(i, 4, 4) < 0.12) set(x, 2, z, OLD);
   }
   // Gate posts where the path comes in.
+  ox = 8; oz = 15;
   for (const [x, h] of [[25, 10], [32, 7]]) { fill(x, 1, 51, x + 1, h, 52, OLD); set(x, h + 1, 51, 'lantern[hanging=false]'); }
   fill(27, 9, 51, 28, 10, 52, OLD); set(29, 10, 51, OLD);
+  ox = oz = 0;
 
   // ---------- reactor: cracked shell you can walk into, hollow glowing core ----------
   const cy = 8, R = 9, SHELL = pick('blackstone', 'polished_blackstone_bricks', 'deepslate_tiles', 'cobbled_deepslate', 'mossy_cobblestone');
@@ -99,7 +102,8 @@ export function buildRuin() {
   const hang = (x, y, z) => set(x, y, z, 'lantern[hanging=true]');
 
   // Storage hall, ground floor: double chests on both walls (2 high) and two islands, with copper chests in the middle aisle.
-  hall(STORAGE, 1, 9, 'gray_stained_glass_pane', 'polished_andesite');
+  oz = 8;
+  hall([2, 14, 18, 42], 1, 9, 'gray_stained_glass_pane', 'polished_andesite');
   const doubleChest = (x, y, z, facing) => { // the pair runs along z
     const [a, b] = facing === 'east' ? ['left', 'right'] : ['right', 'left'];
     set(x, y, z, `chest[facing=${facing},type=${a},waterlogged=false]`); set(x, y, z + 1, `chest[facing=${facing},type=${b},waterlogged=false]`);
@@ -126,17 +130,21 @@ export function buildRuin() {
   for (const [z, b] of [[21, 'crafting_table'], [22, 'smithing_table'], [23, 'anvil[facing=north]'], [24, 'ender_chest[facing=west,waterlogged=false]']]) set(17, 11, z, b);
   for (const x of [6, 10, 14]) hang(x, 16, 20);
 
-  // Smelter hall: empty floor with the machine area marked in orange.
+  oz = 0;
+
+  // Smelter hall. Door on the east side, so a second bank of furnaces can go along the south wall later.
   hall(SMELTER, 1, 8, 'orange_stained_glass_pane', 'polished_deepslate'); roof(SMELTER, 9, true);
-  for (let x = 23; x <= 37; x++) for (let z = 6; z <= 11; z++) if (x === 23 || x === 37 || z === 6 || z === 11) set(x, 0, z, 'orange_terracotta');
-  fill(29, 1, 16, 31, 4, 16, AIR);
-  for (const x of [24, 30, 36]) { fill(x, 8, 5, x, 8, 15, 'dark_oak_planks'); hang(x, 7, 8); hang(x, 7, 13); }
-  chimney(23, 1, 17); chimney(29, 1, 21); chimney(35, 1, 18);
+  for (let x = 30; x <= 47; x++) for (let z = 16; z <= 19; z++) if (x === 30 || x === 47 || z === 16 || z === 19) set(x, 0, z, 'orange_terracotta');
+  fill(49, 1, 11, 49, 4, 13, AIR); fill(50, 0, 11, 52, 0, 13, 'polished_andesite');
+  for (const x of [31, 37, 43]) { fill(x, 8, 5, x, 8, 19, 'dark_oak_planks'); hang(x, 7, 10); hang(x, 7, 15); }
+  chimney(30, 1, 17); chimney(36, 1, 21); chimney(42, 1, 18);
+  smelter(set, fill, 26, 7);
 
   // Greenhouse: four beds for melons and pumpkins either side of a path, with water channels between them.
   {
-    const [x0, z0, x1, z1] = GREENHOUSE;
-    hall(GREENHOUSE, 1, 5, 'glass', 'polished_andesite');
+    ox = 15; oz = 4;
+    const [x0, z0, x1, z1] = [42, 6, 54, 22];
+    hall([x0, z0, x1, z1], 1, 5, 'glass', 'polished_andesite');
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const i = Math.min(x - x0, x1 - x); set(x, 6 + (i >> 1), z, (z - z0) % 4 ? 'glass' : TRIM); if (z === z0 || z === z1) fill(x, 6, z, x, 5 + (i >> 1), z, 'glass'); }
     for (const [a, b] of [[43, 46], [50, 53]]) for (const [c, d] of [[7, 11], [13, 17]]) for (let z = c; z <= d; z++) {
       for (const x of [a, b]) set(x, 0, z, 'moss_block');
@@ -144,6 +152,7 @@ export function buildRuin() {
       if (z % 2) { set(a, 1, z, a < 48 ? 'melon' : 'pumpkin'); if (z % 4 === 1) set(b, 1, z, a < 48 ? 'melon' : 'pumpkin'); }
     }
     fill(x0, 1, 19, x0, 4, 21, AIR); for (const z of [10, 14, 18]) hang(48, 8, z);
+    ox = oz = 0;
   }
 
   // Animal pens: cows, sheep, pigs, chickens. A shared fence, a gate each, and a covered strip at the back.
@@ -162,13 +171,16 @@ export function buildRuin() {
   }
 
   // Nether portal in the rubble.
+  ox = 14; oz = 15;
   fill(38, 0, 42, 45, 0, 49, pick('blackstone', 'netherrack', 'mossy_cobblestone', 'polished_blackstone_bricks'));
   fill(40, 1, 46, 43, 5, 46, 'obsidian'); fill(41, 2, 46, 42, 4, 46, 'nether_portal[axis=x]');
   for (const [x, y, z] of [[39, 1, 46], [39, 2, 46], [44, 1, 47], [45, 1, 45], [40, 1, 48]]) set(x, y, z, 'crying_obsidian');
   for (const x of [39, 44]) set(x, 1, 43, 'lantern[hanging=false]');
 
+  ox = oz = 0;
+
   // Two trees growing through the ruin.
-  for (const [x, z, h] of [[20, 48, 9], [50, 51, 8]]) {
+  for (const [x, z, h] of [[24, 59, 9], [65, 60, 8]]) {
     fill(x, 1, z, x, h, z, 'oak_log[axis=y]');
     for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (let y = -2; y <= 3; y++) if (Math.hypot(i, j, y * 1.4) <= 3.9 && rnd(x + i, y + 9, z + j) < 0.9 && !m.get(x + i, h + y, z + j)) set(x + i, h + y, z + j, leaf);
   }
@@ -180,6 +192,55 @@ export function buildRuin() {
   for (const [x, y, z] of dark) set(x, y, z, RB);
   connect(m);
   return m;
+}
+
+// Super smelter: 16 furnaces in a row, front facing south. X is the west end, A is the furnace row.
+//   y=1  output hoppers, pushing east into a double chest
+//   y=2  furnaces, with fuel hoppers behind them
+//   y=3  input hoppers on top of the furnaces; behind them, the fuel cart's track
+//   y=4  the input cart's track
+// The input cart parks under the loading hoppers on an unpowered powered rail. Arriving, it trips a detector
+// rail; the pulse runs through 7 repeaters (2.8 seconds), then powers the parking rail and sends it off.
+// Each pass drops one item in every input hopper, so the furnaces share the load. The fuel cart waits for the same pulse.
+// Power sources sit diagonal to every working hopper, because a powered hopper locks.
+function smelter(set, fill, X, A) {
+  const BASE = 'polished_deepslate', EW = 'shape=east_west', HOP = (f) => `hopper[enabled=true,facing=${f}]`;
+  const POWERED = `powered_rail[powered=true,${EW},waterlogged=false]`, RAIL = `rail[${EW},waterlogged=false]`;
+  const first = X + 5, last = X + 20, boost = [X + 8, X + 13, X + 17];
+  for (let x = first; x <= last; x++) {
+    set(x, 1, A, HOP('east')); set(x, 2, A, 'furnace[facing=south,lit=false]'); set(x, 3, A, HOP('down')); set(x, 4, A, boost.includes(x) ? POWERED : RAIL);
+    set(x, 2, A - 1, HOP('south')); set(x, 3, A - 1, boost.includes(x) ? POWERED : RAIL);
+  }
+  // Output chest.
+  set(X + 21, 1, A, 'chest[facing=south,type=right,waterlogged=false]'); set(X + 22, 1, A, 'chest[facing=south,type=left,waterlogged=false]');
+  // Loading platform, solid below the circuit.
+  fill(X, 1, A, X + 4, 2, A + 4, BASE); fill(X, 3, A, X + 4, 3, A, BASE); fill(X, 3, A + 1, X, 4, A + 4, BASE);
+  // Input track: stop block, parking rail, plain rail, detector, boosters, far stop.
+  set(X, 4, A, BASE); set(X + 1, 4, A, `powered_rail[powered=false,${EW},waterlogged=false]`); set(X + 2, 4, A, RAIL);
+  set(X + 3, 4, A, `detector_rail[powered=false,${EW},waterlogged=false]`); set(X + 4, 4, A, POWERED);
+  set(X + 21, 3, A, BASE); set(X + 21, 4, A, POWERED); fill(X + 22, 3, A, X + 22, 4, A, BASE);
+  for (const x of [X + 4, ...boost, X + 21]) set(x, 4, A + 1, 'redstone_block');
+  // Delay line under the glass floor: out from the detector, across, and back to the parking rail.
+  const rep = (x, z, f) => set(x, 3, z, `repeater[delay=4,facing=${f},locked=false,powered=false]`);
+  const dust = (x, z, on) => set(x, 3, z, `redstone_wire[${['east', 'north', 'south', 'west'].map(d => `${d}=${on.includes(d) ? 'side' : 'none'}`).join(',')},power=0]`);
+  for (const k of [1, 2, 3]) { rep(X + 3, A + k, 'north'); rep(X + 1, A + k, 'south'); }
+  dust(X + 3, A + 4, ['north', 'west']); rep(X + 2, A + 4, 'east'); dust(X + 1, A + 4, ['east', 'north']);
+  fill(X + 1, 4, A + 1, X + 4, 4, A + 4, 'glass'); fill(X + 4, 3, A + 1, X + 4, 3, A + 4, 'glass');
+  set(X + 4, 4, A + 1, 'redstone_block');
+  // Input chest with two hoppers into the parked cart: one from above, one from the side.
+  set(X + 1, 5, A, HOP('down')); set(X + 1, 5, A + 1, HOP('down')); set(X + 1, 4, A + 1, HOP('north'));
+  set(X + 1, 6, A, 'chest[facing=east,type=left,waterlogged=false]'); set(X + 1, 6, A + 1, 'chest[facing=east,type=right,waterlogged=false]');
+  // Fuel track behind the furnaces. Its parking rail touches the same powered block, so both carts leave together.
+  fill(X, 1, A - 2, X + 4, 2, A - 1, BASE); set(X, 3, A - 1, BASE);
+  set(X + 1, 3, A - 1, `powered_rail[powered=false,${EW},waterlogged=false]`); set(X + 2, 3, A - 1, RAIL); set(X + 3, 3, A - 1, RAIL); set(X + 4, 3, A - 1, POWERED);
+  set(X + 1, 4, A - 1, HOP('down')); set(X + 1, 4, A - 2, HOP('down')); set(X + 1, 3, A - 2, HOP('south'));
+  set(X + 1, 5, A - 2, 'chest[facing=east,type=left,waterlogged=false]'); set(X + 1, 5, A - 1, 'chest[facing=east,type=right,waterlogged=false]');
+  fill(X + 21, 1, A - 1, X + 21, 2, A - 1, BASE); set(X + 21, 3, A - 1, POWERED); fill(X + 22, 1, A - 1, X + 22, 3, A - 1, BASE);
+  for (const x of [X + 4, ...boost, X + 21]) { fill(x, 1, A - 2, x, 2, A - 2, BASE); set(x, 3, A - 2, 'redstone_block'); }
+  // Start button: sends the same pulse by hand, to launch the carts the first time.
+  set(X + 1, 3, A + 5, BASE); set(X + 1, 3, A + 6, 'stone_button[face=wall,facing=south,powered=false]');
+  // Steps up to the platform.
+  for (let k = 0; k < 4; k++) { const x = X + 5 + k, y = 4 - k; for (const z of [A + 3, A + 4]) { if (y > 1) fill(x, 1, z, x, y - 1, z, BASE); set(x, y, z, 'polished_deepslate_stairs[facing=west,half=bottom,shape=straight]'); } }
 }
 
 // Fences and panes store which sides they join to, so pasted builds look right without updates.
