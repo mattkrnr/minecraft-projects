@@ -1,6 +1,6 @@
 // Suburban Home: a single-story blue-gray ranch at about 1.5 blocks per meter, with the
 // front yard, driveway, deck, patio and two sheds. Exterior only; the inside is empty.
-// World coords: x east, z south (the front faces south), y up. Back wall at z=0, lawn at y=0.
+// World coords: x east, z south (the front faces south), y up. Back wall at z=0 to 1, lawn at y=0.
 import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
 
@@ -34,11 +34,11 @@ export function buildSuburban() {
   }
 
   // ---------- house shell ----------
-  fill(1, 1, 1, 34, 1, 11, 'spruce_planks'); fill(1, 1, 1, 9, 1, 12, 'smooth_stone'); // floors (garage is stone)
-  fill(0, 1, 0, 35, 5, 0, SIDING); // back
-  fill(0, 1, 0, 0, 5, 13, SIDING); fill(35, 1, 0, 35, 5, 12, SIDING); // ends
+  fill(1, 1, 2, 34, 1, 11, 'spruce_planks'); fill(1, 1, 2, 9, 1, 12, 'smooth_stone'); // floors (garage is stone)
+  fill(0, 1, 1, 35, 5, 1, SIDING); fill(20, 1, 0, 25, 5, 0, SIDING); fill(0, 1, 1, 35, 1, 1, 'smooth_stone'); fill(20, 1, 0, 25, 1, 0, 'smooth_stone'); // back, on a concrete foundation
+  fill(0, 2, 1, 0, 5, 13, SIDING); fill(0, 1, 2, 0, 1, 13, SIDING); fill(35, 2, 1, 35, 5, 12, SIDING); fill(35, 1, 2, 35, 1, 12, SIDING); // ends
   fill(0, 1, 13, 10, 5, 13, SIDING); // garage front
-  fill(10, 1, 1, 10, 5, 13, SIDING); // garage / porch side
+  fill(10, 1, 2, 10, 5, 13, SIDING); // garage / porch side
   fill(20, 1, 12, 35, 5, 12, SIDING); fill(20, 1, 10, 20, 5, 12, SIDING); // right wing
   fill(11, 1, 10, 19, 5, 10, CREAM); // porch wall
   fill(1, 6, 1, 34, 6, 11, 'birch_planks'); fill(1, 6, 12, 20, 6, 12, 'birch_planks'); // ceiling
@@ -70,8 +70,10 @@ export function buildSuburban() {
     for (const x of [a - 1, b + 1]) for (const y of [3, 4]) set(x, y, 13, 'dark_oak_trapdoor[facing=south,half=bottom,open=true]');
   };
   front(23, 26); front(31, 32);
-  for (const [a, b] of [[3, 4], [22, 24], [29, 31]]) fill(a, 3, 0, b, 4, 0, GLASS);
-  fill(11, 2, 0, 14, 4, 0, GLASS); // glass doors to the deck
+  // Back, east to west: window, small window, tall window in the bump-out, glass slider, two windows.
+  fill(30, 3, 1, 31, 4, 1, GLASS); fill(28, 3, 1, 28, 4, 1, GLASS);
+  fill(22, 2, 0, 23, 4, 0, GLASS); fill(22, 2, 1, 23, 4, 1, 'air');
+  fill(17, 2, 1, 18, 4, 1, GLASS); fill(13, 3, 1, 14, 4, 1, GLASS); fill(8, 3, 1, 9, 4, 1, GLASS);
   fill(35, 3, 5, 35, 4, 7, GLASS); fill(0, 3, 6, 0, 4, 7, GLASS);
 
   // ---------- roof ----------
@@ -88,11 +90,13 @@ export function buildSuburban() {
   };
   gable(0, -1, 14); gable(35, -1, 13);
   roof(20, 36, -1, 13); roof(-1, 20, -1, 14);
-  // Brick chimney at the garage end, small flue past the porch.
+  // Short chimney at the garage end; the tall one sits on the back slope where the two roofs meet.
   fill(1, 7, 5, 2, 11, 5, 'bricks'); fill(1, 12, 5, 2, 12, 5, 'polished_blackstone_slab[type=bottom]');
-  set(15, 10, 6, 'brick_wall[up=true]'); set(15, 11, 6, 'polished_blackstone_slab[type=bottom]');
+  fill(18, 7, 4, 19, 13, 4, 'bricks'); fill(18, 14, 4, 19, 14, 4, 'polished_blackstone_slab[type=bottom]');
+  // Skylights on the back slope: two over the main section, one over the wing.
+  for (const x of [10, 13, 28]) fill(x, 8, 4, x + 1, 8, 4, 'light_blue_stained_glass');
   // Downspouts.
-  fill(-1, 1, 14, -1, 4, 14, 'pale_oak_fence'); fill(36, 1, 13, 36, 4, 13, 'pale_oak_fence');
+  fill(-1, 1, 14, -1, 4, 14, 'pale_oak_fence'); fill(36, 1, 13, 36, 4, 13, 'pale_oak_fence'); fill(36, 1, -1, 36, 4, -1, 'pale_oak_fence');
 
   // ---------- front planting ----------
   const leaf = (kind) => `${kind}_leaves[distance=7,persistent=true]`;
@@ -140,23 +144,30 @@ export function buildSuburban() {
   for (const [x, lid] of [[-4, 'light_blue'], [-3, 'black']]) { set(x, 1, 14, 'blue_concrete'); set(x, 2, 14, `${lid}_carpet`); }
 
   // ---------- backyard ----------
-  // Deck: level with the house floor, railing on the open sides, steps down to the patio.
-  fill(7, 1, -8, 16, 1, -1, 'spruce_planks');
-  fill(7, 2, -8, 16, 2, -8, 'spruce_fence'); fill(7, 2, -8, 7, 2, -1, 'spruce_fence'); fill(16, 2, -8, 16, 2, -6, 'spruce_fence'); set(16, 2, -1, 'spruce_fence'); set(16, 2, -2, 'spruce_fence');
-  fill(17, 1, -5, 17, 1, -3, 'spruce_stairs[facing=west,half=bottom,shape=straight]');
-  for (const z of [-6, -4]) set(9, 2, z, 'acacia_stairs[facing=west,half=bottom,shape=straight]');
-  for (const [x, z] of [[7, -8], [16, -8]]) set(x, 3, z, 'lantern[hanging=false]');
+  // Deck behind the garage end: level with the house floor, railing, steps down to the patio.
+  fill(2, 1, -8, 11, 1, 0, 'spruce_planks');
+  fill(2, 2, -8, 11, 2, -8, 'spruce_fence'); fill(2, 2, -8, 2, 2, 0, 'spruce_fence'); fill(11, 2, -8, 11, 2, -5, 'spruce_fence'); fill(11, 2, -1, 11, 2, 0, 'spruce_fence');
+  fill(12, 1, -4, 12, 1, -2, 'spruce_stairs[facing=west,half=bottom,shape=straight]');
+  for (const z of [-6, -4]) set(4, 2, z, 'acacia_stairs[facing=west,half=bottom,shape=straight]');
+  for (const [x, z] of [[2, -8], [11, -8]]) set(x, 3, z, 'lantern[hanging=false]');
   // Paver patio with a pebble strip along the house.
-  for (let x = 17; x <= 29; x++) for (let z = -10; z <= -1; z++) {
-    if (Math.hypot(Math.max(0, x - 25), Math.max(0, -6 - z)) > 4.6) continue;
+  for (let x = 12; x <= 25; x++) for (let z = -9; z <= -1; z++) {
+    if (Math.hypot(Math.max(0, x - 20), Math.max(0, -4 - z)) > 5.4) continue;
     const r = rnd(x, 3, z); set(x, 0, z, r < 0.6 ? 'polished_andesite' : r < 0.82 ? 'andesite' : 'polished_granite');
   }
-  fill(19, 0, -1, 28, 0, -1, 'gravel');
-  // Pellet smoker and a side table.
-  fill(23, 1, -5, 24, 1, -5, 'polished_basalt[axis=x]'); set(23, 2, -5, 'polished_blackstone_wall[up=true]');
-  set(21, 1, -5, 'dark_oak_fence'); set(21, 2, -5, 'dark_oak_pressure_plate');
+  fill(12, 0, 0, 15, 0, 0, 'gravel');
+  // Landing and steps at the slider, with dark railings.
+  fill(16, 1, -1, 19, 1, 0, 'mud_bricks');
+  fill(17, 1, -2, 18, 1, -2, 'mud_brick_stairs[facing=south,half=bottom,shape=straight]');
+  for (const x of [16, 19]) { fill(x, 2, -1, x, 2, 0, 'dark_oak_fence'); set(x, 1, -2, 'dark_oak_fence'); }
+  // Pellet smoker, side table and the green Adirondack chair.
+  fill(13, 1, -1, 14, 1, -1, 'polished_basalt[axis=x]'); set(13, 2, -1, 'polished_blackstone_wall[up=true]');
+  set(15, 1, -4, 'dark_oak_fence'); set(15, 2, -4, 'dark_oak_pressure_plate');
+  set(16, 1, -5, 'waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]');
+  // Outdoor AC unit.
+  set(27, 0, -1, 'smooth_stone'); set(27, 1, -1, 'light_gray_concrete'); set(27, 2, -1, 'iron_trapdoor[facing=north,half=bottom,open=false]');
   // Stepping stones to the shed.
-  for (const [x, z] of [[16, -10], [15, -11], [13, -12], [11, -13], [9, -14], [7, -15], [5, -16], [4, -16], [5, -15]]) set(x, 0, z, 'cobblestone');
+  for (const [x, z] of [[13, -10], [12, -11], [10, -12], [9, -13], [7, -14], [6, -15], [5, -16], [4, -16]]) set(x, 0, z, 'cobblestone');
   // Fence line on the right side of the house.
   fill(37, 1, 8, X1, 1, 8, 'iron_bars');
 
