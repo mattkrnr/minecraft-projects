@@ -66,7 +66,7 @@ function crystal(m, rnd, x, y, z, [dx, dy, dz], len, r) {
 function climb(m, rnd, changes) {
   const kind = (x, y, z) => {
     if (y < 1 || !m.inBounds(x, y, z)) return null; const b = baseId(m.stateAt(x, y, z));
-    return STONE.has(b) ? 'stone' : SLABS.has(b) ? 'slab' : b.endsWith('glass_pane') ? 'pane' : b === 'glass' ? 'glass' : null;
+    return STONE.has(b) || (b === 'spruce_planks' && x === 18) ? 'stone' : SLABS.has(b) ? 'slab' : b.endsWith('glass_pane') ? 'pane' : b === 'glass' ? 'glass' : null;
   };
   const done = new Map(); // position -> 2 spine, 1 edge
   const mark = (x, y, z, v) => { const k = `${x},${y},${z}`; if (kind(x, y, z) && (done.get(k) || 0) < v) done.set(k, v); };
@@ -82,8 +82,9 @@ function climb(m, rnd, changes) {
       if (roll() < 0.15) side = (side + 2) % 4;
       const turn = [side, (side + 1) % 4, (side + 3) % 4].map(k => SIDES[k]).find(([a, c]) => kind(x + a, y, z + c));
       const up = kind(x, y + 1, z);
-      if (turn && run < (up ? 2 : 3) && (!up || roll() < 0.34)) { x += turn[0]; z += turn[1]; run++; } else if (up) { y++; run = 0; } else return;
+      if (turn && run < (up ? 2 : 3) && (!up || roll() < 0.34)) { x += turn[0]; z += turn[1]; run++; } else if (up) { y++; run = 0; } else break;
     }
+    return [x, z];
   };
   // Starting points: spread along every wall foot, taller where the wall is closer to the portal or reactor.
   const feet = [];
@@ -95,6 +96,24 @@ function climb(m, rnd, changes) {
     const close = Math.max(0, 1 - Math.min(Math.hypot(x - 54.5, z - 61) - 12, Math.hypot(x - 37, z - 37) - 9) / 30);
     grow(x, 1, z, Math.min(kind(x, 3, z) === 'glass' ? 4 : 9, 3 + Math.round(rnd(x, 22, z) * 4 + close * 4 * rnd(x, 23, z))), Math.floor(rnd(x, 24, z) * 4), 0);
   }
+  // A few climb the whole wall, crest the eave and run partway up the roof: [foot x, z, wall top, way upslope, length].
+  const roofTop = (x, z) => { for (let y = 24; y > 5; y--) { const b = baseId(m.stateAt(x, y, z)); if (b.startsWith('oxidized_cut_copper') || b === 'glass') return y; } return 0; };
+  const creep = (x, z, [dx, dz], len, depth) => {
+    for (let i = 0; i < len; i++) {
+      const y = m.inBounds(x, 0, z) && roofTop(x, z); if (!y) return;
+      mark(x, y, z, 2);
+      if (i < len * 0.5 && !depth) for (const k of [-1, 1]) { const a = x + dz * k, c = z + dx * k; if (roll() < 0.5 && m.inBounds(a, 0, c)) mark(a, roofTop(a, c), c, 1); }
+      if (!depth && i > 1 && roll() < 0.3) { const k = roll() < 0.5 ? -1 : 1; creep(x + dz * k, z + dx * k, [dx, dz], 2 + Math.floor(roll() * 3), 1); }
+      if (roll() < 0.4) { const k = roll() < 0.5 ? -1 : 1; x += dz * k; z += dx * k; const t = m.inBounds(x, 0, z) && roofTop(x, z); if (t) mark(x, t, z, 2); }
+      x += dx; z += dz;
+    }
+  };
+  for (const [fx, fz, top, dir, len] of [
+    [30, 20, 8, [0, -1], 8], [37, 20, 8, [0, -1], 5], [46, 20, 8, [0, -1], 9], [41, 4, 8, [0, 1], 5], // smelter
+    [18, 40, 9, [-1, 0], 6], [18, 47, 9, [-1, 0], 9], [2, 43, 9, [1, 0], 5], // storage hall
+    [18, 25, 16, [-1, 0], 8], [18, 31, 16, [-1, 0], 4], // bedroom
+    [57, 15, 5, [1, 0], 5], // greenhouse
+  ]) { const [x, z] = grow(fx, 1, fz, top, Math.floor(rnd(fx, 31, fz) * 4), 0); creep(fx === 57 ? x : x - dir[0], fx === 57 ? z : z - dir[1], dir, len + 1, 0); }
   for (const [key, v] of done) {
     const [x, y, z] = key.split(',').map(Number), k = kind(x, y, z);
     changes.push([x, y, z, k === 'pane' ? 'red_stained_glass_pane' : k === 'glass' ? 'red_stained_glass' : k === 'slab' ? 'red_nether_brick_slab[type=bottom,waterlogged=false]'
