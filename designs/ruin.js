@@ -1,14 +1,16 @@
 // Redstone Ruin: the main base. A cracked reactor sphere sits in a collapsing stone ring, with
 // brick workshops rebuilt along the side that still stands (north and west).
-// Outside, room layout and a working 16-furnace super smelter. Other machinery goes in later.
+// Outside, room layout, a working 16-furnace super smelter, and a redstone infection spreading from the
+// Nether portal (designs/ruin-infection.js). Other machinery goes in later.
 // Coords: x east, z south, y up. Ground at y=0. The ring has collapsed toward the southeast.
 import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
+import { infect, riftPortal } from './ruin-infection.js';
 
 const N = 75, H = 30, C = 37, RING = 31;
 const AIR = 'air', RB = 'redstone_block', LAMP = 'redstone_lamp[lit=true]';
 const ROOF = 'oxidized_cut_copper', TRIM = 'weathered_cut_copper';
-const STORAGE = [2, 22, 18, 50], SMELTER = [25, 4, 49, 20], GREENHOUSE = [57, 10, 69, 26], PENS = [61, 31, 71, 51], PORTAL = [52, 57, 59, 64];
+const STORAGE = [2, 22, 18, 50], SMELTER = [25, 4, 49, 20], GREENHOUSE = [57, 10, 69, 26], PENS = [61, 31, 71, 51], PORTAL = [45, 54, 64, 68];
 
 export function buildRuin() {
   const m = new Model(N, H, N);
@@ -170,20 +172,16 @@ export function buildRuin() {
     fill(x1 - 3, 4, z0, x1, 4, z1, 'oxidized_cut_copper_slab[type=bottom]');
   }
 
-  // Nether portal in the rubble.
-  ox = 14; oz = 15;
-  fill(38, 0, 42, 45, 0, 49, pick('blackstone', 'netherrack', 'mossy_cobblestone', 'polished_blackstone_bricks'));
-  fill(40, 1, 46, 43, 5, 46, 'obsidian'); fill(41, 2, 46, 42, 4, 46, 'nether_portal[axis=x]');
-  for (const [x, y, z] of [[39, 1, 46], [39, 2, 46], [44, 1, 47], [45, 1, 45], [40, 1, 48]]) set(x, y, z, 'crying_obsidian');
-  for (const x of [39, 44]) set(x, 1, 43, 'lantern[hanging=false]');
-
-  ox = oz = 0;
+  // Nether portal: the landmark in the collapsed side, and where the infection started.
+  riftPortal(m, rnd, OLD);
 
   // Two trees growing through the ruin.
   for (const [x, z, h] of [[24, 59, 9], [65, 60, 8]]) {
     fill(x, 1, z, x, h, z, 'oak_log[axis=y]');
     for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (let y = -2; y <= 3; y++) if (Math.hypot(i, j, y * 1.4) <= 3.9 && rnd(x + i, y + 9, z + j) < 0.9 && !m.get(x + i, h + y, z + j)) set(x + i, h + y, z + j, leaf);
   }
+
+  infect(m, rnd, [STORAGE, SMELTER, GREENHOUSE, PENS]);
 
   // A lamp only stays lit next to a redstone block; swap any that isn't.
   const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
