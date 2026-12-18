@@ -116,7 +116,8 @@ export class Viewer {
       const boxes = shape === 'stairs' || shape === 'stairsTop' ? stairBoxes(s, shape === 'stairsTop') : SHAPES[shape] || SHAPES.full;
       const own = stateBoxes(s);
       const see = !!inf.see && !/_leaves$/.test(baseId(s)); // leaves are solid, so trees don't look like ghosts
-      return { rgb: hexRGB(inf.color), see, full: !own && (boxes === SHAPES.full || shape === 'pane'), boxes: own || boxes };
+      let rgb = hexRGB(inf.color); if (this.opts.dim?.(i)) { const g = (rgb[0] + rgb[1] + rgb[2]) / 3; rgb = rgb.map(c => (c * 0.15 + g * 0.85) * 0.45 + 18); }
+      return { rgb, see, full: !own && (boxes === SHAPES.full || shape === 'pane'), boxes: own || boxes };
     });
     const opaqueFull = (x, y, z) => {
       if (y > top || !m.inBounds(x, y, z)) return false;

@@ -1,0 +1,119 @@
+// Survival build guide for Suburban Home. Coordinates are the ones used in designs/suburban.js
+// (x east, z south, y up); `offset` turns model cells into them.
+import { baseId } from '../blocks.js';
+
+export const guide = {
+  size: [58, 24, 70],
+  offset: [-13, 0, -27],
+  intro: 'A 58 × 70 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The inside of the house is empty for now, so this covers the exterior, yard and sheds.',
+  site: 'Pick flat grass at least 58 blocks east–west and 70 north–south, with 24 blocks of open air above. The origin is the northwest corner. Set its Y to the height of your existing grass blocks, not the air above them, so the lawn you already have counts as built.',
+  phases: [
+    {
+      key: 'ground', name: 'Ground and paths', access: 'Everything is on one layer, so nothing can trap you.',
+      steps: [
+        'Stay on layer 0. Where your land is already grass, there is nothing to place.',
+        'Dig out the house footprint, driveway, front walk, planting beds, patio and stepping stones first. Easy Place can’t swap a block that’s already there.',
+        'Fill them in: dirt under the house, then the driveway, walk, beds, patio and the spruce floors of the two sheds.',
+        'Light the lot with torches so nothing spawns while you work.',
+      ],
+      check: 'Walk from the driveway to the front step, and from the patio to the back shed. Moving the house is easy now and painful later.',
+      gather: 'Gray concrete: 4 sand + 4 gravel + 1 gray dye makes 8 powder, then touch it with water. If you need extra grass blocks, use Silk Touch.',
+    },
+    {
+      key: 'shell', name: 'Floors and walls', access: 'Leave the window and door openings empty. They are your way in and out.',
+      steps: [
+        'Layer 1: lay the floors and the smooth stone foundation, including the brick porch floor.',
+        'Layers 2 to 5: raise the walls one layer at a time, from inside, so you can stand on the floor.',
+        'The garage has no door in the design. Leave a 1-wide, 2-tall gap in the wall between the garage and the main house.',
+        'Put torches in the garage and main house. Fill the garage gap last, or put a door there and keep it.',
+        'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
+      ],
+      check: 'Stand in every room and look for dark corners. Run the Schematic Verifier before going up.',
+      gather: 'The blue-gray walls are clay blocks. Each clay block you mine drops 4 balls, which craft back into 1 block. Smooth stone and smooth sandstone come from a furnace.',
+    },
+    {
+      key: 'openings', name: 'Ceiling, windows and porch', access: 'Finish the inside first, then the porch. The front door keeps the main house open.',
+      steps: [
+        'Layer 6: place the birch ceiling. Stand on top of the walls and work inward.',
+        'Place torches on top of the ceiling, every 8 blocks along the middle. This is the attic floor, and the roof is about to close over it.',
+        'Fill in the window panes and place the front door from outside.',
+        'Build the porch: post, beam, step, two spruce chairs and the hanging lantern.',
+        'Add the dark shutters beside the front windows. They are trapdoors, so right-click each one open.',
+      ],
+      check: 'Torches on the ceiling? The attic is 2 blocks tall, so mobs can spawn in it. Easy Place won’t remind you, because the torches aren’t in the schematic.',
+      gather: '6 gray stained glass makes 16 panes.',
+    },
+    {
+      key: 'roof', name: 'Roof and chimneys', access: 'The roof rises half a block per row, so you can walk up it as you build. No scaffolding needed beyond getting onto the first row.',
+      steps: [
+        'Build both brick chimneys first. They start inside the attic.',
+        'Fill in the clay triangles at the two ends of the house.',
+        'Layer 5: hang the quartz slabs along the front and back edges.',
+        'Start at the back edge and work up, then do the front. Rows alternate: slab, full block, slab.',
+        'Place the skylights as you reach them, and close the top row last.',
+        'Add the downspouts at the corners.',
+      ],
+      check: 'Before closing the top row, look into the attic once more for torches. Mobs can also spawn on the roof’s full-block rows, so light it or the yard well.',
+      gather: 'Use a stonecutter: 1 cobbled deepslate makes 2 slabs. Smooth quartz is quartz blocks smelted in a furnace.',
+    },
+    {
+      key: 'backyard', name: 'Deck and patio', access: 'All at ground level.',
+      steps: [
+        'Build the deck floor, then its railing, steps and lanterns.',
+        'Build the landing and steps at the back slider, with the dark railings.',
+        'Add the chairs, side table, smoker and AC unit.',
+        'Run the iron bar fence line on the right side of the house.',
+      ],
+      check: 'Walk up the deck steps and the slider steps. Grass under the deck turns to dirt by itself, so ignore the verifier there.',
+      gather: 'The green chair is a waxed oxidized cut copper stair. Oxidizing takes a long time, so start one early or swap the block.',
+    },
+    {
+      key: 'sheds', name: 'Sheds and bins', access: 'Place each shed’s doors before its roof, and light the inside before closing the top.',
+      steps: [
+        'Back shed: walls, window panes, then the double doors.',
+        'Put a torch inside, then build the roof from both edges to the middle.',
+        'Do the same for the side shed. Its roof mixes spruce and mossy cobblestone.',
+        'Add the trash and recycling bins.',
+      ],
+      check: 'Open both sets of doors and look inside for dark spots.',
+      gather: 'Mossy cobblestone is cobblestone plus a vine or a moss block.',
+    },
+    {
+      key: 'planting', name: 'Garden beds', access: 'Work from the house outward so you don’t have to climb over bushes.',
+      steps: [
+        'Build the red Japanese maple by the porch: a fence post with nether wart blocks over it.',
+        'Place the bushes along the right wing and by the back shed.',
+        'Fill in the azaleas and ferns, then the wild grass on the east edge of the lot.',
+      ],
+      check: 'Make sure you can still walk to the front door.',
+      gather: 'Bring shears for leaves, ferns and grass. Leaves you place by hand never decay.',
+    },
+    {
+      key: 'trees', name: 'Trees', access: 'Trunk first, then climb with scaffolding beside it. Fill leaves from the bottom up, and take the scaffolding down last.',
+      steps: [
+        'Start with the small dogwood on the front lawn for practice.',
+        'Build the big pine beside the driveway.',
+        'Build the back and side trees one at a time. Finish each before starting the next.',
+        'Use All Below here instead of Single Layer, so you can see where the trunk is.',
+      ],
+      check: 'The verifier may mark leaves near trunks as the wrong state. If the block type is right, leave it.',
+      gather: 'This is the biggest gathering job after the lawn. Shears with Unbreaking help a lot. You can stop before this phase and still have a finished house.',
+    },
+  ],
+  // Which phase a block belongs to. Works from position and type, so edits to the build still land somewhere sensible.
+  phaseOf(x, y, z, state) {
+    const b = baseId(state), leaf = b.endsWith('_leaves');
+    if (y === 0) return 'ground';
+    if (b.endsWith('_log')) return 'trees';
+    if (leaf) return y <= 2 || (y === 3 && z < 19) ? 'planting' : 'trees';
+    if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 13 && z === 15)) return 'planting';
+    if ((x <= -3 && z >= 11 && z <= 19) || (z <= -16 && x >= -1 && x <= 11)) return 'sheds';
+    const inHouse = x >= 0 && x <= 35 && z >= 0 && z <= 14;
+    const bump = z === 0 && x >= 20 && x <= 25;
+    if (y <= 5 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 36 || (z === 0 && !bump))) return 'backyard';
+    if (y >= 6) return y === 6 && b === 'birch_planks' ? 'openings' : 'roof';
+    if (b === 'smooth_quartz_slab' || !inHouse) return 'roof';
+    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'smooth_sandstone_stairs' || (z === 13 && x >= 11 && x <= 19 && y === 5)) return 'openings';
+    return 'shell';
+  },
+};

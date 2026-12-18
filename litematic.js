@@ -117,8 +117,8 @@ export async function readLitematic(buf) {
 }
 
 /** Build a .litematic file (Uint8Array) from a model. */
-export async function writeLitematic(model, name = 'Build', author = '') {
-  const m = model.clone(); m.trim();
+export async function writeLitematic(model, name = 'Build', author = '', { trim = true } = {}) {
+  const m = model.clone(); if (trim) m.trim(); // phase files keep the full box so they all share one origin
   const { sx, sy, sz } = m;
   const used = [...new Set(m.cells)].sort((a, b) => a - b);
   if (used[0] !== 0) used.unshift(0);

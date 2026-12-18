@@ -3,6 +3,7 @@ import { Model } from './model.js';
 import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
+import { hasGuide, loadGuide, splitPhases, pickPhases, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -180,7 +181,7 @@ function renderProjects() {
   document.getElementById('newP')?.addEventListener('click', newProject);
 }
 function gatherBar(p) {
-  const g = p.gathered || {}; const n = Object.values(g).filter(Boolean).length;
+  const g = p.gathered || {}; const n = Object.keys(g).filter(k => g[k] && !k.startsWith('guide:')).length;
   return n ? `<div class="small muted" style="margin-top:8px">${n} material${n === 1 ? '' : 's'} gathered</div>` : '';
 }
 function newProject() {
@@ -210,7 +211,7 @@ function newProject() {
 
 // ---------- Project page ----------
 async function renderProject(p, tab) {
-  const tabs = [['3d', '3D build'], ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details']];
+  const tabs = [['3d', '3D build'], ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details']];
   $app.innerHTML = `
     <div class="row"><a href="#/" class="small muted" style="text-decoration:none">← Projects</a></div>
     <div class="row" style="margin-top:4px"><h1 class="grow">${esc(p.name)}</h1>
@@ -228,6 +229,7 @@ async function renderProject(p, tab) {
     canEdit: isAdmin(), title: p.name,
   });
   if (tab === 'palette') return renderProjectPalette(p, model);
+  if (tab === 'guide' && hasGuide(p.design)) return renderGuide(p, model);
   render3D(p, model);
 }
 const linkLabel = (url) => /craftorio/i.test(url) ? 'Open Craftorio planner' : url.replace(/^https?:\/\//, '');
@@ -423,6 +425,86 @@ function renderMaterials(el, model, { gathered, onToggle, canEdit = true, title 
     el.querySelector('#copy').onclick = async () => { try { await navigator.clipboard.writeText(`${title} — still to gather\n${lines()}`); toast('Copied'); } catch { toast('Copy failed'); } };
     el.querySelector('#csv').onclick = () => download(`${fileName(title)}_materials.csv`, 'Block,Count,Stack size,Stacks,Shulker boxes,Gathered\n' + mats.map(m => `"${m.name}",${m.count},${m.stack},${(m.count / m.stack).toFixed(2)},${shulkers(m.count, m.stack).toFixed(2)},${gathered[m.id] ? 'yes' : 'no'}`).join('\n'), 'text/csv');
   };
+  draw();
+}
+
+// ---------- Build guide ----------
+// Progress is kept in the project's `gathered` list under "guide:" keys, so it syncs like the materials checkmarks.
+// Visitors get their own copy on their device.
+async function renderGuide(p, model) {
+  const guide = await loadGuide(p.design); const el = document.getElementById('tab');
+  if (route().id !== p.id || route().tab !== 'guide') return;
+  if (guide.size.some((v, i) => v !== [model.sx, model.sy, model.sz][i])) {
+    el.innerHTML = `<p class="muted">This build’s size has changed since the guide was written, so the phases no longer line up. Ask Claude to update the guide.</p>`; return;
+  }
+  const lsKey = `mcp.guide.${p.id}`; let local = {}; try { local = JSON.parse(localStorage.getItem(lsKey)) || {}; } catch {}
+  const get = (k) => (isAdmin() ? p.gathered || {} : local)['guide:' + k];
+  const put = async (k, v) => {
+    const g = { ...(isAdmin() ? p.gathered || {} : local) }; if (v) g['guide:' + k] = v; else delete g['guide:' + k];
+    if (isAdmin()) { p.gathered = g; await saveProject(p, { gathered: g }); }
+    else { local = g; try { localStorage.setItem(lsKey, JSON.stringify(g)); } catch {} }
+  };
+  const phases = splitPhases(guide, model);
+  const doneSteps = (ph) => ph.steps.filter((_, i) => get(`${ph.key}:${i}`)).length;
+  const isDone = (ph) => doneSteps(ph) === ph.steps.length;
+  const firstOpen = guide.phases.findIndex(ph => !isDone(ph));
+  let cur = firstOpen < 0 ? 0 : firstOpen;
+  const origin = () => String(get('origin') || '').split(',').map(v => (v === '' ? NaN : +v));
+  el.innerHTML = `
+    <p style="margin-top:0">${esc(guide.intro)}</p>
+    <details class="card" ${guide.phases.some(doneSteps) ? '' : 'open'}><summary><b>Litematica setup</b></summary>
+      <ol class="steps">${LITEMATICA_SETUP.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join('')}</ol></details>
+    <div class="card" style="margin-top:10px"><b>Where to build it</b><p class="small" style="margin:6px 0 10px">${esc(guide.site)}</p>
+      <div class="row small">${['X', 'Y', 'Z'].map((a, i) => `<label>${a} <input type="number" data-o="${i}" aria-label="Origin ${a}" value="${Number.isFinite(origin()[i]) ? origin()[i] : ''}" style="width:88px"></label>`).join('')}<span class="muted">Placement origin</span></div></div>
+    <h2>Phases</h2><div class="phases" id="phs"></div>
+    <div id="ph"></div>
+    <div class="toolbar" style="margin:14px 0 8px"><div class="slice"><span class="small muted">Layers</span><input type="range" id="gs" min="0" max="${model.sy}" value="${model.sy}" aria-label="Show layers up to"><span class="small" id="gsl">All</span></div></div>
+    <div class="viewer-wrap" id="gvw"><canvas id="gcv"></canvas><div class="overlay"><span class="status-line">Color: this phase · gray: already built</span><span class="grow"></span><button class="btn ghost sm" id="gfit">Fit</button></div></div>
+    <div id="lists"></div>`;
+  let viewer = null, half = 0;
+  const layerName = (y) => { const oy = origin()[1]; return Number.isFinite(oy) ? `Layer ${y} (Y ${oy + y})` : `Layer ${y}`; };
+  const drawChips = () => {
+    const box = el.querySelector('#phs');
+    box.innerHTML = guide.phases.map((ph, i) => `<button class="${i === cur ? 'on' : ''}" data-ph="${i}" aria-pressed="${i === cur}"><span class="num">${isDone(ph) ? '✓' : i + 1}</span>${esc(ph.name)}</button>`).join('');
+    box.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { cur = +b.dataset.ph; draw(); });
+  };
+  const drawSlice = () => { const v = +el.querySelector('#gs').value; el.querySelector('#gsl').textContent = v >= model.sy ? 'All' : `up to ${layerName(v).toLowerCase().replace('(y', '(Y')}`; };
+  const drawLists = () => {
+    const only = pickPhases(model, phases, (n) => n === cur); const mats = only.materials(); const layers = layerMaterials(only);
+    const line = (m) => `${sw(m.id)} ${esc(m.name)} <span class="muted">${fmt(m.count)}</span>`;
+    el.querySelector('#lists').innerHTML = `
+      <div class="row" style="margin-top:20px"><h2 class="grow" style="margin:0">Materials for this phase</h2><button class="btn ghost sm" id="gcopy">Copy list</button></div>
+      <table><thead><tr><th></th><th>Block</th><th class="num">Count</th><th class="num">Stacks</th></tr></thead><tbody>${mats.map(m => `<tr><td style="width:26px">${sw(m.id)}</td><td>${esc(m.name)}</td><td class="num">${fmt(m.count)}</td><td class="num">${stacksText(m.count, m.stack)}</td></tr>`).join('')}</tbody></table>
+      <h2>Layer by layer</h2>
+      ${layers.map(l => `<details class="layer"><summary>${layerName(l.y)} <span class="muted small">${fmt(l.total)} blocks</span></summary><div class="mats">${l.mats.map(m => `<span>${line(m)}</span>`).join('')}</div></details>`).join('')}`;
+    el.querySelector('#gcopy').onclick = async () => { try { await navigator.clipboard.writeText(`${p.name}: ${guide.phases[cur].name}\n` + mats.map(m => `${m.name}: ${fmt(m.count)} (${stacksText(m.count, m.stack)})`).join('\n')); toast('Copied'); } catch { toast('Copy failed'); } };
+  };
+  const draw = () => {
+    const ph = guide.phases[cur]; drawChips();
+    const box = el.querySelector('#ph');
+    box.innerHTML = `<div class="card" style="margin-top:10px">
+      <div class="row"><h3 class="grow" style="margin:0;font-size:19px">${cur + 1}. ${esc(ph.name)}</h3><button class="btn" id="gdl">Download phase ${cur + 1}</button></div>
+      <p class="note"><b>Don’t get stuck:</b> ${esc(ph.access)}</p>
+      <div class="checks">${ph.steps.map((s, i) => `<label><input type="checkbox" data-step="${i}" ${get(`${ph.key}:${i}`) ? 'checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>
+      <p><b>Check before moving on:</b> ${esc(ph.check)}</p>
+      <p class="small muted" style="margin-bottom:0"><b>Gathering:</b> ${esc(ph.gather)}</p></div>`;
+    box.querySelectorAll('[data-step]').forEach(c => c.onchange = () => { put(`${ph.key}:${c.dataset.step}`, c.checked); drawChips(); });
+    box.querySelector('#gdl').onclick = async () => {
+      const name = `${p.name} ${cur + 1} ${ph.name}`;
+      download(`${fileName(name)}.litematic`, await writeLitematic(pickPhases(model, phases, (n) => n <= cur), name, 'Matt', { trim: false }), 'application/octet-stream');
+    };
+    const pv = previewModel(model, phases, cur); half = pv.half;
+    if (viewer) { viewer.model = pv.model; viewer.rebuild(); viewer.draw(); }
+    else try {
+      viewer = state.viewer = new Viewer(el.querySelector('#gcv'), pv.model, { dim: (i) => i >= half });
+    } catch (e) { el.querySelector('#gvw').innerHTML = `<p class="muted" style="padding:20px">3D view unavailable: ${esc(e.message)}</p>`; }
+    drawLists();
+  };
+  el.querySelector('#gs').oninput = (e) => { const v = +e.target.value; viewer?.setSlice(v >= model.sy ? Infinity : v); drawSlice(); };
+  el.querySelector('#gfit').onclick = () => viewer?.fit();
+  el.querySelectorAll('[data-o]').forEach(inp => inp.onchange = async () => {
+    const v = [...el.querySelectorAll('[data-o]')].map(i => i.value.trim()); const save = put('origin', v.some(Boolean) ? v.join(',') : ''); drawSlice(); drawLists(); await save;
+  });
   draw();
 }
 
