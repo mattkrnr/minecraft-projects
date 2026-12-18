@@ -62,6 +62,46 @@ function crystal(m, rnd, x, y, z, [dx, dy, dz], len, r) {
   }
 }
 
+/** Tendrils that start at the foot of a wall and wind upward, branching and thinning, each to its own height. */
+function climb(m, rnd, changes) {
+  const kind = (x, y, z) => {
+    if (y < 1 || !m.inBounds(x, y, z)) return null; const b = baseId(m.stateAt(x, y, z));
+    return STONE.has(b) ? 'stone' : SLABS.has(b) ? 'slab' : b.endsWith('glass_pane') ? 'pane' : b === 'glass' ? 'glass' : null;
+  };
+  const done = new Map(); // position -> 2 spine, 1 edge
+  const mark = (x, y, z, v) => { const k = `${x},${y},${z}`; if (kind(x, y, z) && (done.get(k) || 0) < v) done.set(k, v); };
+  const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  let n = 0; const roll = () => rnd(n++, 11, 77);
+  const grow = (x, y, z, top, side, depth) => {
+    const y0 = y; let run = 0; // steps taken sideways in a row
+    while (y <= top) {
+      mark(x, y, z, y >= top - 1 ? 1 : 2);
+      // Wider near the foot, a single thread higher up.
+      if (y - y0 < (top - y0) * 0.45 && !depth) for (const [a, c] of SIDES) if (roll() < 0.4) mark(x + a, y, z + c, 1);
+      if (depth < 2 && y > y0 + 1 && roll() < 0.16) grow(x, y, z, y + 1 + Math.floor(roll() * 3), (side + 2) % 4, depth + 1);
+      if (roll() < 0.15) side = (side + 2) % 4;
+      const turn = [side, (side + 1) % 4, (side + 3) % 4].map(k => SIDES[k]).find(([a, c]) => kind(x + a, y, z + c));
+      const up = kind(x, y + 1, z);
+      if (turn && run < (up ? 2 : 3) && (!up || roll() < 0.34)) { x += turn[0]; z += turn[1]; run++; } else if (up) { y++; run = 0; } else return;
+    }
+  };
+  // Starting points: spread along every wall foot, taller where the wall is closer to the portal or reactor.
+  const feet = [];
+  m.forEach((x, y, z) => {
+    if (y !== 1 || kind(x, 1, z) !== 'stone' || !kind(x, 3, z) || Math.hypot(x - 54.5, z - 61) <= 15) return;
+    if (rnd(x, 21, z) < 0.3 && !feet.some(([a, c]) => Math.hypot(a - x, c - z) < 5)) feet.push([x, z]);
+  });
+  for (const [x, z] of feet) {
+    const close = Math.max(0, 1 - Math.min(Math.hypot(x - 54.5, z - 61) - 12, Math.hypot(x - 37, z - 37) - 9) / 30);
+    grow(x, 1, z, Math.min(kind(x, 3, z) === 'glass' ? 4 : 9, 3 + Math.round(rnd(x, 22, z) * 4 + close * 4 * rnd(x, 23, z))), Math.floor(rnd(x, 24, z) * 4), 0);
+  }
+  for (const [key, v] of done) {
+    const [x, y, z] = key.split(',').map(Number), k = kind(x, y, z);
+    changes.push([x, y, z, k === 'pane' ? 'red_stained_glass_pane' : k === 'glass' ? 'red_stained_glass' : k === 'slab' ? 'red_nether_brick_slab[type=bottom,waterlogged=false]'
+      : v === 2 ? (rnd(y, x, z) < 0.08 ? LAMP : RB) : rnd(z, y, x) < 0.6 ? 'red_nether_bricks' : 'nether_wart_block']);
+  }
+}
+
 export function infect(m, rnd, rooms) {
   // Smooth 3D noise. Veins follow the lines where it crosses zero, so they stay joined up across faces.
   const s = (t) => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
@@ -78,12 +118,13 @@ export function infect(m, rnd, rooms) {
     const b = baseId(m.palette[p]), L = level(x, y, z);
     if (y === 0) {
       if (!GROUND.has(b) && !['netherrack', 'blackstone'].includes(b) || rooms.some(([a, c, d, e]) => x >= a && x <= d && z >= c && z <= e)) return;
-      const out = Math.max(0, Math.hypot(x - 37, z - 37) - 31) / 9, nearPortal = Math.hypot(x - 54.5, z - 61) < 15, G = L * (nearPortal ? 1 : Math.max(0, 0.6 - out));
+      const out = Math.max(0, Math.hypot(x - 37, z - 37) - 31) / 9, nearPortal = Math.hypot(x - 54.5, z - 61) < 15, G = L * (nearPortal ? 1 : Math.max(0, 0.45 - out));
       const v = vein(x, y, z);
       if (v < 0.06 * G) changes.push([x, y, z, rnd(x, 8, z) < 0.12 ? LAMP : RB]);
       else if (v < 0.15 * G) changes.push([x, y, z, rnd(x, 9, z) < 0.5 ? 'netherrack' : 'nether_wart_block']);
       return;
     }
+    if (Math.hypot(x - 54.5, z - 61) > 15) return; // away from the portal it climbs instead: see climb()
     const v = vein(x, y, z);
     const core = v < 0.085 * L, edge = v < 0.15 * L;
     if (STONE.has(b)) {
@@ -95,6 +136,7 @@ export function infect(m, rnd, rooms) {
     else if (b === 'oak_leaves') { if (v < 0.45 * L * L) changes.push([x, y, z, 'nether_wart_block']); }
     else if (b === 'oak_log' && x > 50 && x < 70) changes.push([x, y, z, 'crimson_stem[axis=y]']);
   });
+  climb(m, rnd, changes);
   for (const [x, y, z, b] of changes) m.set(x, y, z, (b === RB || b === LAMP) && nearPart(m, x, y, z) ? 'red_concrete' : b);
 
   // Crystals: a crown around the portal, then smaller bursts where the infection reaches each building.
