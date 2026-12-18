@@ -5,7 +5,7 @@
 // Coords: x east, z south, y up. Ground at y=0. The ring has collapsed toward the southeast.
 import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
-import { infect, riftPortal } from './ruin-infection.js';
+import { infect, riftPortal, clearWalkway, lampWalkway } from './ruin-infection.js';
 
 const N = 75, H = 30, C = 37, RING = 31;
 const AIR = 'air', RB = 'redstone_block', LAMP = 'redstone_lamp[lit=true]';
@@ -182,12 +182,14 @@ export function buildRuin() {
   }
 
   infect(m, rnd, [STORAGE, SMELTER, GREENHOUSE, PENS]);
+  clearWalkway(m);
 
   // A lamp only stays lit next to a redstone block; swap any that isn't.
   const dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
   const dark = [];
   m.forEach((x, y, z) => { if (m.stateAt(x, y, z).includes('redstone_lamp') && !dirs.some(([a, b, c]) => m.inBounds(x + a, y + b, z + c) && m.stateAt(x + a, y + b, z + c) === 'minecraft:redstone_block')) dark.push([x, y, z]); });
   for (const [x, y, z] of dark) set(x, y, z, RB);
+  lampWalkway(m);
   connect(m);
   return m;
 }

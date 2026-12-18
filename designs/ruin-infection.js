@@ -71,25 +71,24 @@ export function infect(m, rnd, rooms) {
   };
   const vein = (x, y, z) => Math.min(Math.abs(noise(x / 6, y / 7, z / 6, 200) + noise(x / 2.6, y / 2.6, z / 2.6, 400) * 0.3), Math.abs(noise(x / 8, y / 9, z / 8, 700) + noise(x / 3, y / 3, z / 3, 900) * 0.3) * 1.3);
   // How sick a spot is: worst at the portal and the reactor, milder far away and high up.
-  const level = (x, y, z) => Math.max(0.72, 1.25 - Math.hypot(x - 54.5, z - 61) / 34, 1 - Math.hypot(x - 37, z - 37) / 45) * (1 - Math.min(0.35, y / 50));
+  const level = (x, y, z) => Math.max(0.42, 1.2 - Math.hypot(x - 54.5, z - 61) / 22, 0.75 - Math.hypot(x - 37, z - 37) / 40) * (1 - Math.min(0.35, y / 50));
 
   const changes = [];
   m.forEach((x, y, z, p) => {
     const b = baseId(m.palette[p]), L = level(x, y, z);
     if (y === 0) {
       if (!GROUND.has(b) && !['netherrack', 'blackstone'].includes(b) || rooms.some(([a, c, d, e]) => x >= a && x <= d && z >= c && z <= e)) return;
-      const out = Math.max(0, Math.hypot(x - 37, z - 37) - 31) / 9, nearPortal = Math.hypot(x - 54.5, z - 61) < 15, G = L * (nearPortal ? 1 : Math.max(0, 0.75 - out));
+      const out = Math.max(0, Math.hypot(x - 37, z - 37) - 31) / 9, nearPortal = Math.hypot(x - 54.5, z - 61) < 15, G = L * (nearPortal ? 1 : Math.max(0, 0.6 - out));
       const v = vein(x, y, z);
       if (v < 0.06 * G) changes.push([x, y, z, rnd(x, 8, z) < 0.12 ? LAMP : RB]);
       else if (v < 0.15 * G) changes.push([x, y, z, rnd(x, 9, z) < 0.5 ? 'netherrack' : 'nether_wart_block']);
       return;
     }
     const v = vein(x, y, z);
-    const core = v < 0.1 * L, edge = v < 0.17 * L, far = v < 0.2 * L && rnd(x, y, z) < 0.25;
+    const core = v < 0.085 * L, edge = v < 0.15 * L;
     if (STONE.has(b)) {
       if (core) changes.push([x, y, z, rnd(y, x, z) < 0.12 ? LAMP : RB]);
       else if (edge) changes.push([x, y, z, rnd(z, y, x) < 0.6 ? 'red_nether_bricks' : 'nether_wart_block']);
-      else if (far) changes.push([x, y, z, 'red_nether_bricks']);
     } else if (SLABS.has(b)) { if (edge) changes.push([x, y, z, 'red_nether_brick_slab[type=bottom,waterlogged=false]']); }
     else if (b.endsWith('glass_pane')) { if (edge) changes.push([x, y, z, 'red_stained_glass_pane']); }
     else if (b === 'glass') { if (edge && y > 0) changes.push([x, y, z, 'red_stained_glass']); }
@@ -101,9 +100,21 @@ export function infect(m, rnd, rooms) {
   // Crystals: a crown around the portal, then smaller bursts where the infection reaches each building.
   for (const [x, z, d, len, r] of [
     [47, 57, [-0.35, 1, -0.3], 9, 1.6], [44, 62, [-0.5, 1, 0.1], 7, 1.3], [48, 66, [-0.3, 1, 0.45], 10, 1.7], [61, 66, [0.4, 1, 0.4], 8, 1.5], [62, 57, [0.35, 1, -0.35], 6, 1.3], [55, 68, [0.05, 1, 0.5], 6, 1.2],
-    [20, 28, [0.45, 1, -0.1], 7, 1.3], [21, 31, [0.6, 1, 0.3], 4, 1], [20, 45, [0.5, 1, 0.2], 5, 1.1], // storage hall
-    [31, 22, [-0.1, 1, 0.5], 6, 1.2], [45, 22, [0.2, 1, 0.5], 7, 1.3], [42, 22, [-0.3, 1, 0.5], 4, 1], // smelter
-    [55, 13, [-0.5, 1, 0.1], 6, 1.2], [56, 17, [-0.4, 1, 0.3], 4, 0.9], // greenhouse
-    [66, 54, [0.2, 1, 0.4], 5, 1.1], // south of the pens
+    [20, 28, [0.45, 1, -0.1], 7, 1.3], // storage hall
+    [31, 22, [-0.1, 1, 0.5], 6, 1.2], // smelter
+    [55, 13, [-0.5, 1, 0.1], 6, 1.2], // greenhouse
   ]) crystal(m, rnd, x, 1, z, d, len, r);
+}
+
+// Walkway on both sides of the portal: a pressure plate on top of every lamp. Standing on a plate lights
+// the lamp under it and the lamps touching that one, so the light follows you. No dust or repeaters.
+const WALK = [[52, 57, 57, 60], [52, 57, 62, 64]];
+/** Clear constant power from around the walkway, or its lamps would never turn off. Run before the lit-lamp check. */
+export function clearWalkway(m) {
+  for (const [x0, x1, z0, z1] of WALK) for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) if (/redstone_(block|lamp)/.test(m.stateAt(x, 0, z))) m.set(x, 0, z, 'nether_wart_block');
+}
+export function lampWalkway(m) {
+  for (const [x0, x1, z0, z1] of WALK) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+    m.set(x, 0, z, 'redstone_lamp[lit=false]'); m.set(x, 1, z, 'polished_blackstone_pressure_plate[powered=false]');
+  }
 }
