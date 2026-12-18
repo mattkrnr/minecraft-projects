@@ -1,7 +1,7 @@
 // Survival build guides: splits a build into phases you can download and build one at a time.
 import { Model } from './model.js';
 
-const GUIDES = { suburban: () => import('./guides/suburban.js'), ruin: () => import('./guides/ruin.js') };
+const GUIDES = { suburban: () => import('./guides/suburban.js'), ruin: () => import('./guides/ruin.js'), craftorio: () => import('./guides/craftorio.js') };
 export const hasGuide = (design) => design in GUIDES;
 export const loadGuide = async (design) => (await GUIDES[design]()).guide;
 

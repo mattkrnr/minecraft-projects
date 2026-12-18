@@ -105,7 +105,7 @@ add('redstone', [
   ['activator_rail', '#73574c', { shape: 'flat' }], ['tripwire_hook', '#8d8d8d', { shape: 'small' }],
 ]);
 add('utility', [
-  ['chest', '#a3732a', { shape: 'small' }], ['trapped_chest', '#a3732a', { shape: 'small' }], ['barrel', '#86643a'], ['copper_chest', '#c06c50', { shape: 'small' }],
+  ['chest', '#a3732a', { shape: 'small' }], ['trapped_chest', '#a3732a', { shape: 'small' }], ['barrel', '#86643a'], ['copper_chest', '#c06c50', { shape: 'small' }], ['waxed_copper_chest', '#c06c50', { shape: 'small' }],
   ['crafting_table', '#81613a'], ['furnace', '#6e6e6e'], ['blast_furnace', '#59585a'], ['smoker', '#6b5a46'], ['smithing_table', '#3a3c4a'],
   ['stonecutter', '#7a7471', { shape: 'half' }], ['loom', '#8f7a5d'], ['cartography_table', '#685140'], ['fletching_table', '#c5b484'],
   ['anvil', '#444444', { shape: 'small' }], ['enchanting_table', '#3f1a25', { shape: 'half' }], ['bookshelf', '#75603e'], ['lectern', '#ad8a52', { shape: 'half' }],

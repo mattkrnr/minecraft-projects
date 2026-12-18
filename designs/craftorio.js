@@ -3,11 +3,12 @@
 // Items made in one shop and used in another travel through the Hub. Loop rail, stations,
 // plazas, tank yards and greenery are in craftorio-grounds.js.
 // Shells and doorways here; facades, roofs and signature features are in
-// craftorio-exterior.js. Machinery goes inside later.
+// craftorio-exterior.js. The Hub's interior is in craftorio-hub.js; the shops' machinery goes in later.
 import { Model } from '../model.js';
 import { dressExterior } from './craftorio-exterior.js';
 import { placeBridges } from './craftorio-bridges.js';
 import { placeGrounds } from './craftorio-grounds.js';
+import { placeHub } from './craftorio-hub.js';
 
 const STYLES = {
   hub: { wall: 'deepslate_bricks', pillar: 'polished_deepslate', trim: 'waxed_cut_copper', roof: 'deepslate_tiles', window: 'waxed_copper_grate', floor: 'polished_deepslate', accent: 'waxed_copper_bulb' },
@@ -45,6 +46,7 @@ export function buildCraftorio() {
 
   dressExterior(BUILDINGS, { set, get, fill });
   placeBridges(BUILDINGS, { set });
+  placeHub({ set, fill });
   placeGrounds(BUILDINGS, { set, get });
   m.trim();
   return m;

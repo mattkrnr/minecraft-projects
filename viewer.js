@@ -178,6 +178,10 @@ export class Viewer {
   }
 
   // ---------- camera ----------
+  /** Aim at part of the build: lo and hi are opposite corners. */
+  focus(lo, hi) {
+    this.target = [0, 1, 2].map(a => (lo[a] + hi[a] + 1) / 2); this.dist = Math.max(14, Math.hypot(...hi.map((v, a) => v + 1 - lo[a])) * 1.15); this.draw();
+  }
   fit() {
     const m = this.model; this.target = [m.sx / 2, Math.min(m.sy, 12) / 3, m.sz / 2];
     this.dist = Math.max(12, Math.hypot(m.sx, m.sy, m.sz) * 0.9); this.draw();

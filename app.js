@@ -459,8 +459,8 @@ async function renderGuide(p, model) {
     <h2>Phases</h2><div class="phases" id="phs"></div>
     <div id="ph"></div>
     <div class="toolbar" style="margin:14px 0 8px"><div class="slice"><span class="small muted">Layers</span><input type="range" id="gs" min="0" max="${model.sy}" value="${model.sy}" aria-label="Show layers up to"><span class="small" id="gsl">All</span></div></div>
-    <div class="viewer-wrap" id="gvw"><canvas id="gcv"></canvas><div class="overlay"><span class="status-line">Color: this phase · gray: already built</span><span class="grow"></span><button class="btn ghost sm" id="gfit">Fit</button></div></div>
-    <div id="lists"></div>`;
+    <div class="viewer-wrap" id="gvw"><canvas id="gcv"></canvas><div class="overlay"><span class="status-line">Color: this phase · gray: already built</span><span class="grow"></span><button class="btn ghost sm" id="gfit">Phase</button><button class="btn ghost sm" id="gall">All</button></div></div>
+    <div id="cmap"></div><div id="lists"></div>`;
   let viewer = null, half = 0;
   const layerName = (y) => { const oy = origin()[1]; return Number.isFinite(oy) ? `Layer ${y} (Y ${oy + y})` : `Layer ${y}`; };
   const drawChips = () => {
@@ -479,8 +479,20 @@ async function renderGuide(p, model) {
       ${layers.map(l => `<details class="layer"><summary>${layerName(l.y)} <span class="muted small">${fmt(l.total)} blocks</span></summary><div class="mats">${l.mats.map(m => `<span>${line(m)}</span>`).join('')}</div></details>`).join('')}`;
     el.querySelector('#gcopy').onclick = async () => { try { await navigator.clipboard.writeText(`${p.name}: ${guide.phases[cur].name}\n` + mats.map(m => `${m.name}: ${fmt(m.count)} (${stacksText(m.count, m.stack)})`).join('\n')); toast('Copied'); } catch { toast('Copy failed'); } };
   };
+  // Sorter chests: the item list comes live from the Craftorio planner.
+  let planner = null;
+  const drawChestMap = async () => {
+    const box = el.querySelector('#cmap'); const show = () => guide.chestMap && guide.phases[cur].key === guide.chestPhase;
+    if (!show()) { box.innerHTML = ''; return; }
+    if (!planner) { const { data, error } = await sb.from('craftorio_items').select('name,kind,building,sort').order('sort'); if (fail(error, 'load the item list')) return; planner = data; }
+    if (!show()) return;
+    box.innerHTML = `<h2>Chest map</h2><p class="small muted">Bay 1 is at the east end. Each bay has 8 double chests: fill them in any order. The list comes from the Craftorio planner.</p>
+      ${guide.chestMap(planner).map(row => `<details class="layer"><summary>${esc(row.name)} <span class="muted small">${esc(row.feed)}</span></summary>
+        ${row.bays.map((b, i) => `<p style="margin:8px 0"><b>Bay ${i + 1}:</b> ${b.length ? b.map(esc).join(', ') : '<span class="muted">empty, for later</span>'}</p>`).join('')}
+        ${row.extra.length ? `<p><b>No room yet:</b> ${row.extra.map(esc).join(', ')}</p>` : ''}</details>`).join('')}`;
+  };
   const draw = () => {
-    const ph = guide.phases[cur]; drawChips();
+    const ph = guide.phases[cur]; drawChips(); drawChestMap();
     const box = el.querySelector('#ph');
     box.innerHTML = `<div class="card" style="margin-top:10px">
       <div class="row"><h3 class="grow" style="margin:0;font-size:19px">${cur + 1}. ${esc(ph.name)}</h3><button class="btn" id="gdl">Download phase ${cur + 1}</button></div>
@@ -499,10 +511,17 @@ async function renderGuide(p, model) {
     else try {
       viewer = state.viewer = new Viewer(el.querySelector('#gcv'), pv.model, { dim: (i) => i >= half });
     } catch (e) { el.querySelector('#gvw').innerHTML = `<p class="muted" style="padding:20px">3D view unavailable: ${esc(e.message)}</p>`; }
-    drawLists();
+    drawLists(); aim();
+  };
+  // Zoom to the blocks this phase adds.
+  const aim = () => {
+    if (!viewer) return; const lo = [Infinity, Infinity, Infinity], hi = [-1, -1, -1];
+    onlyPhase(model, split, cur).forEach((...c) => { for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], c[a]); hi[a] = Math.max(hi[a], c[a]); } });
+    if (hi[0] >= 0) viewer.focus(lo, hi);
   };
   el.querySelector('#gs').oninput = (e) => { const v = +e.target.value; viewer?.setSlice(v >= model.sy ? Infinity : v); drawSlice(); };
-  el.querySelector('#gfit').onclick = () => viewer?.fit();
+  el.querySelector('#gfit').onclick = aim;
+  el.querySelector('#gall').onclick = () => viewer?.fit();
   el.querySelectorAll('[data-o]').forEach(inp => inp.onchange = async () => {
     const v = [...el.querySelectorAll('[data-o]')].map(i => i.value.trim()); const save = put('origin', v.some(Boolean) ? v.join(',') : ''); drawSlice(); drawLists(); await save;
   });

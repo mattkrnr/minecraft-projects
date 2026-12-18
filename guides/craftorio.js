@@ -1,0 +1,177 @@
+// Survival build guide for Craftorio: Hub first, then one shop at a time, then the grounds.
+// Coordinates are the ones used in designs/craftorio.js (x east, z south, Hub centered on 0, 0).
+import { baseId } from '../blocks.js';
+import { BUILDINGS } from '../designs/craftorio.js';
+import { BRIDGES, lanes } from '../designs/craftorio-bridges.js';
+import { ROWS, BAYS, PER_BAY } from '../designs/craftorio-hub.js';
+
+const SHOPS = [
+  { key: 'sawmill', name: 'Sawmill', side: 'north', roof: 'Build the timber gable from the long edges to the ridge. Put torches all over the attic floor before you close it. Then build the saw blade on top and the log hoist on the west side.', high: 'The blade stands well above the ridge. Scaffold up both sides of it.', gather: 'Stripped spruce logs are the timber frame. Use an axe on spruce logs after placing them, or strip them first.' },
+  { key: 'stonemason', name: 'Stonemason', side: 'east', roof: 'Build the sloped edges. Put torches on the ceiling below before the flat deck covers it. Then build the three brick chimneys, then the quarry crane.', high: 'Build the crane legs and beams before hanging the quartz block from them.', gather: 'Smooth stone is stone smelted a second time, so start the furnaces early.' },
+  { key: 'redstone', name: 'Redstone Works', side: 'south', roof: 'Build the round base, then the core and its red glass shell together, then the four leaning pylons.', high: 'Put the lamps and redstone blocks in before closing each ring of glass. You can’t reach them afterward.', gather: 'Redstone lamps need glowstone, so plan a Nether trip. Tinted glass uses amethyst shards.' },
+  { key: 'compaction', name: 'Compaction & Utility', side: 'west', roof: 'Build the press base and posts, then the block and plate, then the ram and the top. The two silos can go up any time.', high: 'Build the press from the bottom up. The plate and ram hang in the middle, so use scaffolding inside the posts.', gather: 'This is the most quartz-heavy shop. Yellow and black concrete make the hazard stripes.' },
+];
+const shopPhases = SHOPS.flatMap((s) => [
+  {
+    key: `${s.key}-walls`, group: s.name, name: 'Walls and floors', access: 'Stop before the roof if you want to wait for this shop’s machines. They aren’t designed yet, and they’re much easier to place with the top open.',
+    steps: [
+      `The ${s.name} stands ${s.side} of the Hub. Lay the ground floor.`,
+      'Raise the walls and outside trim together, one layer at a time, from inside.',
+      'Keep the 3-wide door on the far side clear, and the wide opening that faces the Hub.',
+      'Layer 6: lay the second floor around the ladder hole in the corner. Place the ladder as you go up.',
+      'Put torches on both floors, then raise the second story.',
+    ],
+    check: 'The opening facing the Hub should line up with the Hub’s own opening. Check this before you go on to the bridge.',
+    gather: s.gather,
+  },
+  {
+    key: `${s.key}-roof`, group: s.name, name: 'Roof', access: s.high,
+    steps: ['Layer 12: close the top of the building. Light the second floor first.', s.roof, 'Take the scaffolding down from the top.'],
+    check: 'Look at it from the Hub side and the far side. Stairs placed by Easy Place sometimes face the wrong way.',
+    gather: 'Check the layer list below and carry one or two layers at a time.',
+  },
+  {
+    key: `${s.key}-bridge`, group: s.name, name: 'Bridge to the Hub', access: 'Build the lower deck, then the posts, then the upper deck. Walk on each deck to build the next.',
+    steps: [
+      'Lay the lower deck on layers 0 and 1. Each powered rail sits on a redstone block.',
+      'Build the four frames and the beams between them.',
+      'Lay the upper deck on layers 7 and 8, directly above the lower one.',
+      'Add the glass roof with its copper ribs.',
+    ],
+    check: 'Send a minecart along a few lanes of each deck. It should make it all the way across.',
+    gather: 'Rails need a lot of iron, and powered rails need gold. You can lay only the lanes you need now and add the rest later.',
+  },
+]);
+
+export const guide = {
+  size: [158, 45, 158],
+  offset: [-79, 0, -79],
+  intro: 'A 158 × 158 site, about 65,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of three phases, in any order you like. The insides of the four shops aren’t designed yet.',
+  site: 'Pick flat ground at least 158 blocks each way, with 45 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
+  phases: [
+    {
+      key: 'hub-walls', group: 'Sorting Hub', name: 'Ground floor', access: 'The two doors are on the north wall. The four wide openings lead to the shops, so block them off at night until the bridges are built.',
+      steps: [
+        'Find the middle of the site and lay the Hub floor on layer 0.',
+        'Layers 1 to 6: raise the walls, pillars and outside trim together, from inside.',
+        'Place the ladder in the southeast corner as the wall goes up.',
+        'Light the floor with torches.',
+      ],
+      check: 'Stand in each opening and look straight out. Nothing on the site should be in the way for 16 blocks.',
+      gather: 'Deepslate bricks and polished deepslate both come from cobbled deepslate in a stonecutter. Grass outside the buildings may show as extra until the grounds are done. Ignore it.',
+    },
+    {
+      key: 'hub-sorters', group: 'Sorting Hub', name: 'Golem sorters', access: 'Build these before the second floor. Each bay is sealed once it’s done. If you’re inside, stand on a temporary block to climb out over the chests.',
+      steps: [
+        'Build one bay first: the east end of the north row. Test it before building the other 14.',
+        'Place its chests, then the hoppers. Both hoppers point west. Sneak to place them against chests.',
+        'Put one of each item in its chest, using the chest map below. Leave the overflow chest empty.',
+        'Make 2 golems in the aisle: a copper block with a carved pumpkin on top. Break the extra copper chest each one leaves.',
+        'Wax both golems with honeycomb so they don’t freeze into statues.',
+        'Drop mixed items in the copper chest, including some the bay doesn’t know. The unknown ones should reach the next copper chest.',
+        'If that works, build the other bays the same way.',
+      ],
+      check: 'Watch for golems getting stuck or trying to reach another bay. If that happens, stop and tell Claude before building more.',
+      gather: 'Each golem takes 1 copper block, 1 carved pumpkin and 1 honeycomb. None of those are in the list below. Plan on 2 golems per bay.',
+    },
+    {
+      key: 'hub-upper', group: 'Sorting Hub', name: 'Second floor and tracks', access: 'Use the ladder in the southeast corner. Leave its hole open.',
+      steps: [
+        'Run the four hopper columns from the first copper chests up to layer 7. Every hopper points down.',
+        'Layer 7: lay the second floor around them, with the hanging lanterns under it.',
+        'Lay the four tracks on layer 8. Each one ends over a hopper.',
+        'Layers 8 to 13: raise the upper walls.',
+        'Test each track with a chest minecart. It should stop over the hopper, empty out, and leave when you press the button on the stop block.',
+      ],
+      check: 'No powered rail should sit next to a hopper column except the one it ends on. A redstone block touching a hopper stops it.',
+      gather: 'You need at least 4 chest minecarts, which aren’t in the list. The rest of this floor is open for now.',
+    },
+    {
+      key: 'hub-roof', group: 'Sorting Hub', name: 'Roof, clock and dome', access: 'Use the flat roof as your work deck. Build the dome with scaffolding inside the drum, and leave one gap to climb out.',
+      steps: [
+        'Build the sloped edges. Put torches on the ceiling below before the flat deck covers it, because the gap is 4 blocks tall.',
+        'Build the four corner turrets.',
+        'Raise the round drum and its four clock faces.',
+        'Light the inside of the drum, then build the dome one ring at a time, with the small lantern on top.',
+        'Take the scaffolding out through the gap, then close it.',
+      ],
+      check: 'All four clocks should read 3:00.',
+      gather: 'The dome is waxed oxidized copper. Use honeycomb on it once it’s fully green, or use fresh copper and wait.',
+    },
+    ...shopPhases,
+    {
+      key: 'paths', group: 'Grounds', name: 'Paths and lamps', access: 'All at ground level.',
+      steps: ['Lay the square path around the Hub and the links to each door.', 'Lay the round walkway near the edge.', 'Place the lamp posts. Each is three walls with a lantern on top.'],
+      check: 'Walk from the Hub to every shop door.', gather: 'Dig out the grass first. Easy Place can’t swap a block that’s already there.',
+    },
+    {
+      key: 'loop', group: 'Grounds', name: 'Rail loop and stations', access: 'Lay the whole loop before the station roofs, so you can ride it to check.',
+      steps: ['Lay the gravel bed and the rails. Fix any rail that curves the wrong way by placing it again.', 'Build the stop at each station, with its button and barrel.', 'Ride the loop clockwise and test all four stops.', 'Build the four station roofs.'],
+      check: 'The cart should hold at each stop until you press the button.', gather: 'Put spare minecarts in the station barrels.',
+    },
+    {
+      key: 'gardens', group: 'Grounds', name: 'Garden plazas', access: 'Work from the fountain outward.',
+      steps: ['Lay both round floors, northeast and southwest.', 'Build the fountains and fill them with water.', 'Add the trees, planters, benches and lamps.'],
+      check: 'The fountain water should sit still inside its ring.', gather: 'Bring 2 water buckets and make an endless source nearby.',
+    },
+    {
+      key: 'yards', group: 'Grounds', name: 'Tank yards', access: 'Build the pipes after both neighboring shops are up, because each pipe ends on a shop wall.',
+      steps: ['Lay both round floors, northwest and southeast.', 'Build the tanks and the smokestacks. Both are hollow, so scaffold up inside and leave a gap to get out.', 'Run the pipes to the shop walls.'],
+      check: 'Light the campfires on the smokestacks last.', gather: 'The smokestacks use most of the bricks on the site.',
+    },
+    {
+      key: 'green', group: 'Grounds', name: 'Trees and hedges', access: 'Trunks first, then leaves from the bottom up.',
+      steps: ['Place the hedges between the buttresses.', 'Plant the trees inside the loop.'],
+      check: 'Make sure no tree hangs over the rail loop.', gather: 'Use shears for leaves. You can also grow real oaks instead of copying each tree.',
+    },
+  ],
+  phaseOf(x, y, z, state) {
+    const b = baseId(state), rail = /rail$/.test(b);
+    const r = Math.hypot(x + .5, z + .5), at = (cx, cz) => Math.hypot(x - cx, z - cz) <= 14.5;
+    const inBox = (bd, pad) => x >= bd.x0 - pad && x < bd.x0 + bd.w + pad && z >= bd.z0 - pad && z < bd.z0 + bd.d + pad;
+    if (at(39, -40) || at(-40, 39)) return 'gardens';
+    if (at(-40, -40) || at(39, 39)) return 'yards';
+    if (r > 73.2 || (r > 69.5 && Math.min(Math.abs(x + .5), Math.abs(z + .5)) < 10 && y > 0 && !/(_wall|^lantern)$/.test(b))) return 'loop';
+    if (b === 'oak_log' || b === 'oak_leaves') return 'green';
+    // Pipes from the tank yards run along these lines to the shop walls.
+    const pipe = (v) => [-46, -44, 43, 45].includes(v), shop = BUILDINGS.slice(1).find(bd => inBox(bd, 0));
+    if (!shop && y >= 1 && y <= 5 && ((pipe(z) && Math.abs(x) >= 20 && Math.abs(x) < 40 && (y === 5 || Math.abs(x) > 23)) || (pipe(x) && Math.abs(z) >= 20 && Math.abs(z) < 40 && (y === 5 || Math.abs(z) > 23)))) return 'yards';
+    // Bridges, including the rails that run 4 blocks into each building.
+    for (const br of BRIDGES) {
+      const alongX = br.hubSide === 'east' || br.hubSide === 'west', sign = br.hubSide === 'north' || br.hubSide === 'west' ? -1 : 1;
+      const t = alongX ? x : z, k = alongX ? z : x, hub = { north: -16, south: 15, west: -24, east: 23 }[br.hubSide];
+      const i = (t - hub) * sign, [p, q] = lanes(br);
+      if (k >= p - 2 && k <= q + 2 && y <= 12 && ((i > 0 && i < 17) || (rail && (y === 1 || y === 8) && k >= p && k <= q && i >= -4 && i <= 20))) return `${br.key}-bridge`;
+    }
+    for (const bd of BUILDINGS) {
+      const H = bd.floors * bd.fh, hub = bd.key === 'hub';
+      const hoist = bd.key === 'sawmill' && x >= -30 && x < -20 && z >= -52 && z <= -37 && y >= 7;
+      if (!inBox(bd, 3) && !hoist) continue;
+      if (y === 0 && b === 'polished_andesite' && !inBox(bd, 0)) break; // a path
+      if (b.endsWith('_wall') || (b === 'lantern' && y === 4 && !inBox(bd, 2))) break; // a lamp post
+      if (y >= H || hoist) return `${bd.key}-roof`;
+      if (!hub) return `${bd.key}-walls`;
+      const inside = x > -24 && x < 23 && z > -16 && z < 15;
+      if (inside && y >= 1 && y <= 6 && b !== 'ladder') return b === 'hopper' && y >= 2 || (b === 'lantern') ? 'hub-upper' : 'hub-sorters';
+      return y >= 7 ? 'hub-upper' : 'hub-walls';
+    }
+    return 'paths';
+  },
+  // Which item goes in which sorter chest. `items` is the planner's list: { name, kind, building, sort }.
+  chestMap(items) {
+    const of = (name) => items.filter(i => i.building === name), raw = items.filter(i => i.kind === 'raw');
+    const stone = ['Cobblestone', 'Stone', 'Smooth stone', 'Cobbled deepslate'];
+    const rows = [
+      [...of('Sawmill'), ...raw.filter(i => !stone.includes(i.name))],
+      [...raw.filter(i => stone.includes(i.name)), ...of('Stonemason')],
+      [...of('Redstone Works'), ...of('Compaction & Utility')],
+    ];
+    const feeds = ['Sawmill track, plus raw items you drop off', 'Stonemason track', 'Redstone Works and Compaction tracks'];
+    return rows.map((list, n) => ({
+      name: `${ROWS[n].key[0].toUpperCase()}${ROWS[n].key.slice(1)} row`, feed: feeds[n],
+      bays: Array.from({ length: BAYS }, (_, i) => list.slice(i * PER_BAY, (i + 1) * PER_BAY).map(x => x.name)),
+      extra: list.slice(BAYS * PER_BAY).map(x => x.name),
+    }));
+  },
+  chestPhase: 'hub-sorters',
+};
