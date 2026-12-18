@@ -12,7 +12,8 @@ const AIR = 'air', RB = 'redstone_block', LAMP = 'redstone_lamp[lit=true]';
 const ROOF = 'oxidized_cut_copper', TRIM = 'weathered_cut_copper';
 const STORAGE = [2, 22, 18, 50], SMELTER = [25, 4, 49, 20], GREENHOUSE = [57, 10, 69, 26], PENS = [61, 31, 71, 51], PORTAL = [45, 54, 64, 68];
 
-export function buildRuin() {
+// `infected: false` gives the same base with plain walls; the build guide uses it for the early phases.
+export function buildRuin({ infected = true } = {}) {
   const m = new Model(N, H, N);
   let ox = 0, oz = 0; // shifts a section's local coordinates into place
   const at = (b, x, y, z) => (typeof b === 'function' ? b(x, y, z) : b);
@@ -181,7 +182,7 @@ export function buildRuin() {
     for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) for (let y = -2; y <= 3; y++) if (Math.hypot(i, j, y * 1.4) <= 3.9 && rnd(x + i, y + 9, z + j) < 0.9 && !m.get(x + i, h + y, z + j)) set(x + i, h + y, z + j, leaf);
   }
 
-  infect(m, rnd, [STORAGE, SMELTER, GREENHOUSE, PENS]);
+  if (infected) infect(m, rnd, [STORAGE, SMELTER, GREENHOUSE, PENS]);
   clearWalkway(m);
 
   // A lamp only stays lit next to a redstone block; swap any that isn't.

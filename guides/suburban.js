@@ -25,7 +25,7 @@ export const guide = {
         'Layer 1: lay the floors and the smooth stone foundation, including the brick porch floor.',
         'Layers 2 to 5: raise the walls one layer at a time, from inside, so you can stand on the floor.',
         'The garage has no door in the design. Leave a 1-wide, 2-tall gap in the wall between the garage and the main house.',
-        'Put torches in the garage and main house. Fill the garage gap last, or put a door there and keep it.',
+        'Put torches in the garage and main house. Fill the garage gap last.',
         'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
       ],
       check: 'Stand in every room and look for dark corners. Run the Schematic Verifier before going up.',

@@ -3,7 +3,7 @@ import { Model } from './model.js';
 import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
-import { hasGuide, loadGuide, splitPhases, pickPhases, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
+import { hasGuide, loadGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -444,7 +444,7 @@ async function renderGuide(p, model) {
     if (isAdmin()) { p.gathered = g; await saveProject(p, { gathered: g }); }
     else { local = g; try { localStorage.setItem(lsKey, JSON.stringify(g)); } catch {} }
   };
-  const phases = splitPhases(guide, model);
+  const split = splitPhases(guide, model);
   const doneSteps = (ph) => ph.steps.filter((_, i) => get(`${ph.key}:${i}`)).length;
   const isDone = (ph) => doneSteps(ph) === ph.steps.length;
   const firstOpen = guide.phases.findIndex(ph => !isDone(ph));
@@ -465,12 +465,12 @@ async function renderGuide(p, model) {
   const layerName = (y) => { const oy = origin()[1]; return Number.isFinite(oy) ? `Layer ${y} (Y ${oy + y})` : `Layer ${y}`; };
   const drawChips = () => {
     const box = el.querySelector('#phs');
-    box.innerHTML = guide.phases.map((ph, i) => `<button class="${i === cur ? 'on' : ''}" data-ph="${i}" aria-pressed="${i === cur}"><span class="num">${isDone(ph) ? '✓' : i + 1}</span>${esc(ph.name)}</button>`).join('');
+    box.innerHTML = guide.phases.map((ph, i) => `${ph.group && ph.group !== guide.phases[i - 1]?.group ? `<div class="small muted phase-group">${esc(ph.group)}</div>` : ''}<button class="${i === cur ? 'on' : ''}" data-ph="${i}" aria-pressed="${i === cur}"><span class="num">${isDone(ph) ? '✓' : i + 1}</span>${esc(ph.name)}</button>`).join('');
     box.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { cur = +b.dataset.ph; draw(); });
   };
   const drawSlice = () => { const v = +el.querySelector('#gs').value; el.querySelector('#gsl').textContent = v >= model.sy ? 'All' : `up to ${layerName(v).toLowerCase().replace('(y', '(Y')}`; };
   const drawLists = () => {
-    const only = pickPhases(model, phases, (n) => n === cur); const mats = only.materials(); const layers = layerMaterials(only);
+    const only = onlyPhase(model, split, cur); const mats = only.materials(); const layers = layerMaterials(only);
     const line = (m) => `${sw(m.id)} ${esc(m.name)} <span class="muted">${fmt(m.count)}</span>`;
     el.querySelector('#lists').innerHTML = `
       <div class="row" style="margin-top:20px"><h2 class="grow" style="margin:0">Materials for this phase</h2><button class="btn ghost sm" id="gcopy">Copy list</button></div>
@@ -485,15 +485,16 @@ async function renderGuide(p, model) {
     box.innerHTML = `<div class="card" style="margin-top:10px">
       <div class="row"><h3 class="grow" style="margin:0;font-size:19px">${cur + 1}. ${esc(ph.name)}</h3><button class="btn" id="gdl">Download phase ${cur + 1}</button></div>
       <p class="note"><b>Don’t get stuck:</b> ${esc(ph.access)}</p>
+      ${split.swaps && cur === split.swapIn ? `<p>${fmt(split.swaps)} plain blocks get swapped in this phase. They show up as wrong blocks in Litematica, which is how you find them.</p>` : ''}
       <div class="checks">${ph.steps.map((s, i) => `<label><input type="checkbox" data-step="${i}" ${get(`${ph.key}:${i}`) ? 'checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>
       <p><b>Check before moving on:</b> ${esc(ph.check)}</p>
       <p class="small muted" style="margin-bottom:0"><b>Gathering:</b> ${esc(ph.gather)}</p></div>`;
     box.querySelectorAll('[data-step]').forEach(c => c.onchange = () => { put(`${ph.key}:${c.dataset.step}`, c.checked); drawChips(); });
     box.querySelector('#gdl').onclick = async () => {
       const name = `${p.name} ${cur + 1} ${ph.name}`;
-      download(`${fileName(name)}.litematic`, await writeLitematic(pickPhases(model, phases, (n) => n <= cur), name, 'Matt', { trim: false }), 'application/octet-stream');
+      download(`${fileName(name)}.litematic`, await writeLitematic(upToPhase(model, split, cur), name, 'Matt', { trim: false }), 'application/octet-stream');
     };
-    const pv = previewModel(model, phases, cur); half = pv.half;
+    const pv = previewModel(model, split, cur); half = pv.half;
     if (viewer) { viewer.model = pv.model; viewer.rebuild(); viewer.draw(); }
     else try {
       viewer = state.viewer = new Viewer(el.querySelector('#gcv'), pv.model, { dim: (i) => i >= half });
