@@ -3,10 +3,10 @@
 import { baseId } from '../blocks.js';
 
 export const guide = {
-  size: [58, 24, 70],
-  offset: [-13, 0, -27],
-  intro: 'A 58 × 70 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The inside of the house is empty for now, so this covers the exterior, yard and sheds.',
-  site: 'Pick flat grass at least 58 blocks east–west and 70 north–south, with 24 blocks of open air above. The origin is the northwest corner. Set its Y to the height of your existing grass blocks, not the air above them, so the lawn you already have counts as built.',
+  size: [88, 36, 106],
+  offset: [-20, 0, -41],
+  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The rooms and basement are still being designed, so this covers the exterior, yard and sheds. Hold off on starting: adding the basement will move the origin.',
+  site: 'Pick flat grass at least 88 blocks east–west and 106 north–south, with 36 blocks of open air above. The origin is the northwest corner. Set its Y to the height of your existing grass blocks, not the air above them, so the lawn you already have counts as built.',
   phases: [
     {
       key: 'ground', name: 'Ground and paths', access: 'Everything is on one layer, so nothing can trap you.',
@@ -23,7 +23,7 @@ export const guide = {
       key: 'shell', name: 'Floors and walls', access: 'Leave the window and door openings empty. They are your way in and out.',
       steps: [
         'Layer 1: lay the floors and the smooth stone foundation, including the brick porch floor.',
-        'Layers 2 to 5: raise the walls one layer at a time, from inside, so you can stand on the floor.',
+        'Layers 2 to 6: raise the walls one layer at a time, from inside, so you can stand on the floor.',
         'The garage has no door in the design. Leave a 1-wide, 2-tall gap in the wall between the garage and the main house.',
         'Put torches in the garage and main house. Fill the garage gap last.',
         'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
@@ -34,13 +34,13 @@ export const guide = {
     {
       key: 'openings', name: 'Ceiling, windows and porch', access: 'Finish the inside first, then the porch. The front door keeps the main house open.',
       steps: [
-        'Layer 6: place the birch ceiling. Stand on top of the walls and work inward.',
+        'Layer 7: place the birch ceiling. Stand on top of the walls and work inward.',
         'Place torches on top of the ceiling, every 8 blocks along the middle. This is the attic floor, and the roof is about to close over it.',
         'Fill in the window panes and place the front door from outside.',
         'Build the porch: post, beam, step, two spruce chairs and the hanging lantern.',
         'Add the dark shutters beside the front windows. They are trapdoors, so right-click each one open.',
       ],
-      check: 'Torches on the ceiling? The attic is 2 blocks tall, so mobs can spawn in it. Easy Place won’t remind you, because the torches aren’t in the schematic.',
+      check: 'Torches on the ceiling? The attic is up to 4 blocks tall, so mobs can spawn in it. Easy Place won’t remind you, because the torches aren’t in the schematic.',
       gather: '6 gray stained glass makes 16 panes.',
     },
     {
@@ -48,7 +48,7 @@ export const guide = {
       steps: [
         'Build both brick chimneys first. They start inside the attic.',
         'Fill in the clay triangles at the two ends of the house.',
-        'Layer 5: hang the quartz slabs along the front and back edges.',
+        'Layer 6: hang the quartz slabs along the front and back edges.',
         'Start at the back edge and work up, then do the front. Rows alternate: slab, full block, slab.',
         'Place the skylights as you reach them, and close the top row last.',
         'Add the downspouts at the corners.',
@@ -105,15 +105,15 @@ export const guide = {
     const b = baseId(state), leaf = b.endsWith('_leaves');
     if (y === 0) return 'ground';
     if (b.endsWith('_log')) return 'trees';
-    if (leaf) return y <= 2 || (y === 3 && z < 19) ? 'planting' : 'trees';
-    if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 13 && z === 15)) return 'planting';
-    if ((x <= -3 && z >= 11 && z <= 19) || (z <= -16 && x >= -1 && x <= 11)) return 'sheds';
-    const inHouse = x >= 0 && x <= 35 && z >= 0 && z <= 14;
-    const bump = z === 0 && x >= 20 && x <= 25;
-    if (y <= 5 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 36 || (z === 0 && !bump))) return 'backyard';
-    if (y >= 6) return y === 6 && b === 'birch_planks' ? 'openings' : 'roof';
+    if (leaf) return y <= 4 ? 'planting' : 'trees';
+    if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 20 && z === 24)) return 'planting';
+    if ((x <= -5 && z >= 19 && z <= 27) || (z <= -26 && x >= 1 && x <= 15)) return 'sheds';
+    const inHouse = x >= 0 && x <= 53 && z >= 0 && z <= 21;
+    const bump = z === 0 && x >= 30 && x <= 38;
+    if (y <= 6 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 54 || (z === 0 && !bump))) return 'backyard';
+    if (y >= 7) return y === 7 && b === 'birch_planks' ? 'openings' : 'roof';
     if (b === 'smooth_quartz_slab' || !inHouse) return 'roof';
-    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === 13 && x >= 11 && x <= 19 && y === 5)) return 'openings';
+    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === 20 && x >= 16 && x <= 29 && y === 6)) return 'openings';
     return 'shell';
   },
 };

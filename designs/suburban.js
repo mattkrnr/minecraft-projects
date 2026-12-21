@@ -1,10 +1,11 @@
-// Suburban Home: a single-story blue-gray ranch at about 1.5 blocks per meter, with the
+// Suburban Home: a single-story blue-gray ranch at about 2.25 blocks per meter, with the
 // front yard, driveway, deck, patio and two sheds. Exterior only; the inside is empty.
-// World coords: x east, z south (the front faces south), y up. Back wall at z=0 to 1, lawn at y=0.
+// World coords: x east, z south (the front faces south), y up. Back wall at z=0 to 1, lawn at y=0,
+// house floor at y=1, rooms at y=2 to 6, ceiling at y=7.
 import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
 
-const X0 = -13, X1 = 44, Z0 = -27, Z1 = 42, H = 24;
+const X0 = -20, X1 = 67, Z0 = -41, Z1 = 64, H = 36;
 const SIDING = 'clay', BIRCH = 'birch_planks', TRIM = 'smooth_quartz', ROOF = 'cobbled_deepslate', ROOF_SLAB = 'cobbled_deepslate_slab[type=bottom]', GLASS = 'gray_stained_glass_pane';
 const MULCH = 'coarse_dirt';
 
@@ -17,86 +18,88 @@ export function buildSuburban() {
 
   // ---------- ground ----------
   fill(X0, 0, Z0, X1, 0, Z1, 'grass_block');
-  fill(0, 0, 0, 35, 0, 12, 'dirt'); fill(0, 0, 13, 19, 0, 13, 'dirt');
+  fill(0, 0, 0, 53, 0, 18, 'dirt'); fill(0, 0, 19, 29, 0, 20, 'dirt');
   const asphalt = (x, z) => set(x, 0, z, rnd(x, 0, z) < 0.12 ? 'cyan_terracotta' : 'gray_concrete');
-  for (let z = 14; z <= Z1; z++) {
-    const t = Math.max(0, Math.min(1, (z - 19) / 20)), s = t * t * (3 - 2 * t);
-    const lo = Math.round(-4 + 11 * s), hi = Math.round(10 + 5 * s);
+  for (let z = 21; z <= Z1; z++) {
+    const t = Math.max(0, Math.min(1, (z - 29) / 30)), s = t * t * (3 - 2 * t);
+    const lo = Math.round(-6 + 16.5 * s), hi = Math.round(15 + 7.5 * s);
     for (let x = lo; x <= hi; x++) asphalt(x, z);
   }
   // Planting beds: by the porch, and along the right wing.
-  fill(11, 0, 14, 18, 0, 17, MULCH);
-  for (let x = 20; x <= 37; x++) for (let z = 13; z <= 17 + Math.round(Math.sin((x - 20) / 5)); z++) set(x, 0, z, MULCH);
-  // Curved paver walk from the driveway to the porch step.
-  for (let i = 0; i <= 60; i++) {
-    const t = i / 60, x = (1 - t) ** 2 * 10 + 2 * t * (1 - t) * 17 + t * t * 17, z = (1 - t) ** 2 * 20 + 2 * t * (1 - t) * 20 + t * t * 14;
-    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = Math.floor(x + dx), zz = Math.floor(z + dz); if (xx >= 11 && zz >= 14) set(xx, 0, zz, 'polished_andesite'); }
+  fill(16, 0, 21, 27, 0, 26, MULCH);
+  for (let x = 30; x <= 56; x++) for (let z = 19; z <= 25 + Math.round(1.5 * Math.sin((x - 30) / 7.5)); z++) set(x, 0, z, MULCH);
+  // Curved paver walk from the driveway to the porch step, three wide.
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 90, x = (1 - t) ** 2 * 15 + 2 * t * (1 - t) * 24 + t * t * 24, z = (1 - t) ** 2 * 30 + 2 * t * (1 - t) * 30 + t * t * 21;
+    for (let dx = 0; dx < 3; dx++) for (let dz = 0; dz < 3; dz++) { const xx = Math.floor(x + dx), zz = Math.floor(z + dz); if (xx >= 16 && zz >= 21) set(xx, 0, zz, 'polished_andesite'); }
   }
 
   // ---------- house shell ----------
-  fill(1, 1, 2, 34, 1, 11, 'spruce_planks'); fill(1, 1, 2, 9, 1, 12, 'smooth_stone'); // floors (garage is stone)
-  fill(0, 1, 1, 35, 5, 1, SIDING); fill(20, 1, 0, 25, 5, 0, SIDING); fill(0, 1, 1, 35, 1, 1, 'smooth_stone'); fill(20, 1, 0, 25, 1, 0, 'smooth_stone'); // back, on a concrete foundation
-  fill(0, 2, 1, 0, 5, 13, SIDING); fill(0, 1, 2, 0, 1, 13, SIDING); fill(35, 2, 1, 35, 5, 12, SIDING); fill(35, 1, 2, 35, 1, 12, SIDING); // ends
-  fill(0, 1, 13, 10, 5, 13, SIDING); // garage front
-  fill(10, 1, 2, 10, 5, 13, SIDING); // garage / porch side
-  fill(20, 1, 12, 35, 5, 12, SIDING); fill(20, 1, 10, 20, 5, 12, SIDING); // right wing
-  fill(11, 1, 10, 19, 5, 10, BIRCH); // porch wall
-  fill(1, 6, 1, 34, 6, 11, 'birch_planks'); fill(1, 6, 12, 20, 6, 12, 'birch_planks'); // ceiling
+  fill(1, 1, 2, 52, 1, 17, 'spruce_planks'); fill(1, 1, 2, 14, 1, 19, 'smooth_stone'); // floors (garage is stone)
+  fill(0, 1, 1, 53, 6, 1, SIDING); fill(30, 1, 0, 38, 6, 0, SIDING); fill(0, 1, 1, 53, 1, 1, 'smooth_stone'); fill(30, 1, 0, 38, 1, 0, 'smooth_stone'); // back, on a concrete foundation
+  fill(0, 1, 2, 0, 6, 20, SIDING); fill(53, 1, 2, 53, 6, 18, SIDING); // ends
+  fill(0, 1, 20, 15, 6, 20, SIDING); // garage front
+  fill(15, 1, 2, 15, 6, 20, SIDING); // garage / porch side
+  fill(30, 1, 18, 53, 6, 18, SIDING); fill(30, 1, 15, 30, 6, 18, SIDING); // right wing
+  fill(16, 1, 15, 29, 6, 15, BIRCH); // porch wall
+  fill(1, 7, 1, 52, 7, 17, 'birch_planks'); fill(1, 7, 18, 30, 7, 19, 'birch_planks'); // ceiling
 
   // Garage doors with clipped top corners.
-  for (const x of [1, 6]) {
-    fill(x, 1, 13, x + 3, 3, 13, BIRCH); fill(x, 4, 13, x + 3, 4, 13, TRIM);
-    set(x, 3, 13, 'quartz_stairs[facing=west,half=top,shape=straight]'); set(x + 3, 3, 13, 'quartz_stairs[facing=east,half=top,shape=straight]');
-    set(x, 3, 12, BIRCH); set(x + 3, 3, 12, BIRCH); // backs the notch under each stair
+  for (const x of [1, 9]) {
+    fill(x, 1, 20, x + 5, 4, 20, BIRCH); fill(x, 5, 20, x + 5, 5, 20, TRIM);
+    set(x, 4, 20, 'quartz_stairs[facing=west,half=top,shape=straight]'); set(x + 5, 4, 20, 'quartz_stairs[facing=east,half=top,shape=straight]');
+    set(x, 4, 19, BIRCH); set(x + 5, 4, 19, BIRCH); // backs the notch under each stair
   }
-  set(5, 5, 13, 'sea_lantern');
+  fill(7, 6, 20, 8, 6, 20, 'sea_lantern');
 
   // Porch: brick floor, step, post, arched beam, picture window, door, two rocking chairs.
-  fill(11, 1, 11, 19, 1, 13, 'bricks');
-  fill(16, 1, 14, 18, 1, 14, 'smooth_stone_slab[type=bottom]');
-  fill(19, 2, 13, 19, 4, 13, 'pale_oak_fence');
-  fill(11, 5, 13, 19, 5, 13, 'birch_slab[type=top]');
-  set(11, 5, 13, 'birch_stairs[facing=west,half=top,shape=straight]'); set(19, 5, 13, BIRCH); set(18, 5, 13, 'birch_stairs[facing=east,half=top,shape=straight]');
-  fill(12, 3, 10, 15, 4, 10, GLASS);
-  for (let x = 12; x <= 15; x++) set(x, 2, 11, 'dark_oak_trapdoor[facing=south,half=top,open=false]');
-  fill(16, 2, 10, 18, 4, 10, TRIM);
-  set(17, 2, 10, 'spruce_door[facing=north,half=lower,hinge=left,open=false]'); set(17, 3, 10, 'spruce_door[facing=north,half=upper,hinge=left,open=false]');
-  set(16, 5, 11, 'lantern[hanging=true]');
-  for (const x of [12, 15]) set(x, 2, 12, 'spruce_stairs[facing=north,half=bottom,shape=straight]');
+  fill(16, 1, 16, 29, 1, 20, 'bricks');
+  fill(24, 1, 21, 26, 1, 21, 'smooth_stone_slab[type=bottom]');
+  fill(29, 2, 20, 29, 5, 20, 'pale_oak_fence');
+  fill(16, 6, 20, 29, 6, 20, 'birch_slab[type=top]');
+  set(16, 6, 20, 'birch_stairs[facing=west,half=top,shape=straight]'); set(29, 6, 20, BIRCH); set(28, 6, 20, 'birch_stairs[facing=east,half=top,shape=straight]');
+  fill(17, 3, 15, 22, 5, 15, GLASS);
+  for (let x = 17; x <= 22; x++) set(x, 2, 16, 'dark_oak_trapdoor[facing=south,half=top,open=false]');
+  fill(24, 2, 15, 26, 5, 15, TRIM);
+  set(25, 2, 15, 'spruce_door[facing=north,half=lower,hinge=left,open=false]'); set(25, 3, 15, 'spruce_door[facing=north,half=upper,hinge=left,open=false]');
+  set(23, 6, 17, 'lantern[hanging=true]');
+  for (const x of [18, 21]) set(x, 2, 18, 'spruce_stairs[facing=north,half=bottom,shape=straight]');
 
   // Windows. Front ones have dark shutters.
   const front = (a, b) => {
-    fill(a, 3, 12, b, 4, 12, GLASS);
-    for (const x of [a - 1, b + 1]) for (const y of [3, 4]) set(x, y, 13, 'dark_oak_trapdoor[facing=south,half=bottom,open=true]');
+    fill(a, 3, 18, b, 5, 18, GLASS);
+    for (const x of [a - 1, b + 1]) for (const y of [3, 4, 5]) set(x, y, 19, 'dark_oak_trapdoor[facing=south,half=bottom,open=true]');
   };
-  front(23, 26); front(31, 32);
+  front(35, 40); front(47, 49);
   // Back, east to west: window, small window, tall window in the bump-out, glass slider, two windows.
-  fill(30, 3, 1, 31, 4, 1, GLASS); fill(28, 3, 1, 28, 4, 1, GLASS);
-  fill(22, 2, 0, 23, 4, 0, GLASS); fill(22, 2, 1, 23, 4, 1, 'air');
-  fill(17, 2, 1, 18, 4, 1, GLASS); fill(13, 3, 1, 14, 4, 1, GLASS); fill(8, 3, 1, 9, 4, 1, GLASS);
-  fill(35, 3, 5, 35, 4, 7, GLASS); fill(0, 3, 6, 0, 4, 7, GLASS);
+  fill(45, 3, 1, 47, 5, 1, GLASS); fill(41, 4, 1, 42, 5, 1, GLASS);
+  fill(33, 2, 0, 35, 5, 0, GLASS); fill(33, 2, 1, 35, 5, 1, 'air');
+  fill(25, 2, 1, 28, 5, 1, GLASS); fill(20, 3, 1, 22, 5, 1, GLASS); fill(12, 3, 1, 13, 5, 1, GLASS);
+  fill(53, 3, 8, 53, 5, 11, GLASS); fill(0, 3, 9, 0, 5, 11, GLASS);
 
   // ---------- roof ----------
   // Low pitch: half a block per row. Even rows are slabs, odd rows full blocks, so there are no gaps.
   const roof = (xa, xb, eaveBack, eaveFront) => {
     for (let z = eaveBack; z <= eaveFront; z++) {
-      const i = Math.min(z - eaveBack, eaveFront - z), y = 6 + (i >> 1);
+      const i = Math.min(z - eaveBack, eaveFront - z), y = 7 + (i >> 1);
       fill(xa, y, z, xb, y, z, i % 2 ? ROOF : ROOF_SLAB);
     }
-    for (const z of [eaveBack, eaveFront]) fill(xa, 5, z, xb, 5, z, 'smooth_quartz_slab[type=top]');
+    for (const z of [eaveBack, eaveFront]) fill(xa, 6, z, xb, 6, z, 'smooth_quartz_slab[type=top]');
   };
   const gable = (x, eaveBack, eaveFront) => {
-    for (let z = eaveBack + 1; z < eaveFront; z++) { const i = Math.min(z - eaveBack, eaveFront - z); for (let y = 6; y < 6 + (i >> 1); y++) set(x, y, z, SIDING); }
+    for (let z = eaveBack + 1; z < eaveFront; z++) { const i = Math.min(z - eaveBack, eaveFront - z); for (let y = 7; y < 7 + (i >> 1); y++) set(x, y, z, SIDING); }
   };
-  gable(0, -1, 14); gable(35, -1, 13);
-  roof(20, 36, -1, 13); roof(-1, 20, -1, 14);
+  gable(0, -1, 21); gable(53, -1, 19);
+  roof(30, 54, -1, 19); roof(-1, 30, -1, 21);
+  // The main roof sits a block higher than the wing in front, so close the strip under its edge.
+  for (let z = 11; z <= 18; z++) set(30, 6 + ((21 - z) >> 1), z, ROOF);
   // Short chimney at the garage end; the tall one sits on the back slope where the two roofs meet.
-  fill(1, 7, 5, 2, 11, 5, 'bricks'); fill(1, 12, 5, 2, 12, 5, 'polished_blackstone_slab[type=bottom]');
-  fill(18, 7, 4, 19, 13, 4, 'bricks'); fill(18, 14, 4, 19, 14, 4, 'polished_blackstone_slab[type=bottom]');
+  fill(2, 8, 7, 4, 15, 8, 'bricks'); fill(2, 16, 7, 4, 16, 8, 'polished_blackstone_slab[type=bottom]');
+  fill(27, 8, 6, 29, 18, 7, 'bricks'); fill(27, 19, 6, 29, 19, 7, 'polished_blackstone_slab[type=bottom]');
   // Skylights on the back slope: two over the main section, one over the wing.
-  for (const x of [10, 13, 28]) fill(x, 8, 4, x + 1, 8, 4, 'light_blue_stained_glass');
+  for (const x of [15, 20, 42]) fill(x, 10, 6, x + 2, 10, 6, 'light_blue_stained_glass');
   // Downspouts.
-  fill(-1, 1, 14, -1, 4, 14, 'pale_oak_fence'); fill(36, 1, 13, 36, 4, 13, 'pale_oak_fence'); fill(36, 1, -1, 36, 4, -1, 'pale_oak_fence');
+  fill(-1, 1, 21, -1, 5, 21, 'pale_oak_fence'); fill(54, 1, 19, 54, 5, 19, 'pale_oak_fence'); fill(54, 1, -1, 54, 5, -1, 'pale_oak_fence');
 
   // ---------- front planting ----------
   const leaf = (kind) => `${kind}_leaves[distance=7,persistent=true]`;
@@ -106,86 +109,91 @@ export function buildSuburban() {
       if (d <= 1.02 && !has(x, y, z)) set(x, y, z, leaf(kind));
     }
   };
-  // Weeping Japanese maple.
-  set(13, 1, 15, 'dark_oak_fence');
-  for (const [x, z] of [[12, 15], [13, 15], [14, 15], [13, 14], [13, 16]]) set(x, 2, z, 'nether_wart_block');
-  for (const [x, z] of [[11, 15], [15, 15], [12, 16], [14, 16]]) set(x, 1, z, 'nether_wart_block');
-  for (const [x, z] of [[11, 14], [11, 16], [12, 14], [14, 17]]) if (!has(x, 1, z)) set(x, 1, z, 'azalea');
-  bush(18.5, 20, 1.3, 2, 'dark_oak'); bush(22, 14.5, 1, 1, 'oak'); bush(25, 14.5, 1, 1, 'oak');
-  bush(28.5, 15.5, 2, 3, 'azalea'); bush(33, 14.5, 1.2, 2, 'oak');
-  for (const [x, z] of [[21, 17], [23, 17], [26, 18], [30, 17], [31, 16], [35, 15], [36, 15], [34, 17]]) if (!has(x, 1, z)) { set(x, 0, z, MULCH); set(x, 1, z, rnd(x, 5, z) < 0.6 ? 'azalea' : 'fern'); }
+  // Weeping Japanese maple: a flat crown with a drooping skirt.
+  fill(20, 1, 24, 20, 2, 24, 'dark_oak_fence');
+  for (let x = 17; x <= 23; x++) for (let z = 21; z <= 27; z++) {
+    const d = Math.hypot(x - 20, z - 24);
+    if (d <= 2.3) set(x, 3, z, 'nether_wart_block');
+    else if (d <= 3.2) { set(x, 2, z, 'nether_wart_block'); if (rnd(x, 1, z) < 0.45) set(x, 1, z, 'nether_wart_block'); }
+  }
+  for (const [x, z] of [[16, 21], [17, 21], [16, 22], [16, 25], [23, 21], [17, 26]]) if (!has(x, 1, z)) set(x, 1, z, 'azalea');
+  bush(29, 31, 2, 3, 'dark_oak'); bush(33, 21.5, 1.5, 2, 'oak'); bush(38, 21.5, 1.5, 2, 'oak');
+  bush(43, 23, 3, 4, 'azalea'); bush(50, 21.5, 1.8, 3, 'oak');
+  for (const [x, z] of [[31, 25], [32, 24], [35, 25], [36, 24], [39, 26], [40, 25], [46, 25], [47, 24], [47, 21], [52, 23], [53, 22], [54, 22], [55, 23], [51, 25], [54, 20]]) if (!has(x, 1, z)) { set(x, 0, z, MULCH); set(x, 1, z, rnd(x, 5, z) < 0.6 ? 'azalea' : 'fern'); }
 
   // Dogwood on the front lawn: short trunk and flat, layered branches.
   const disc = (cx, y, cz, r, b, holes = 0.1) => { for (let x = Math.floor(cx - r); x <= cx + r; x++) for (let z = Math.floor(cz - r); z <= cz + r; z++) { const d = Math.hypot(x - cx, z - cz); if (d <= r + 0.2 && !(d > r - 1 && rnd(x, y, z) < holes * 3) && !has(x, y, z)) set(x, y, z, b); } };
-  fill(23, 1, 23, 23, 5, 23, 'oak_log[axis=y]');
-  disc(23, 3, 23, 2.2, leaf('oak'), 0.2); disc(23, 4, 23, 3.2, leaf('oak')); disc(23, 5, 23, 2.6, leaf('oak')); disc(23, 6, 23, 2, leaf('oak')); disc(23, 7, 23, 1, leaf('oak'), 0);
+  fill(35, 1, 35, 35, 8, 35, 'oak_log[axis=y]');
+  for (const [y, r, holes] of [[5, 3.3, 0.2], [6, 4.8, 0.1], [7, 4.4, 0.1], [8, 3.8, 0.1], [9, 3, 0.1], [10, 1.5, 0]]) disc(35, y, 35, r, leaf('oak'), holes);
 
   // ---------- sheds ----------
   const shed = (x, z, w, d, { door, windows, roofBlock }) => { // south-facing, ridge along x
     const x2 = x + w - 1, z2 = z + d - 1;
     fill(x, 0, z, x2, 0, z2, 'spruce_planks');
-    fill(x, 1, z, x2, 3, z2, SIDING); fill(x + 1, 1, z + 1, x2 - 1, 3, z2 - 1, 'air');
-    for (const cx of [x, x2]) for (const cz of [z, z2]) fill(cx, 1, cz, cx, 3, cz, BIRCH);
+    fill(x, 1, z, x2, 4, z2, SIDING); fill(x + 1, 1, z + 1, x2 - 1, 4, z2 - 1, 'air');
+    for (const cx of [x, x2]) for (const cz of [z, z2]) fill(cx, 1, cz, cx, 4, cz, BIRCH);
     for (const [i, hinge] of [[0, 'left'], [1, 'right']]) for (const [y, half] of [[1, 'lower'], [2, 'upper']]) set(x + door + i, y, z2, `birch_door[facing=north,half=${half},hinge=${hinge},open=false]`);
-    for (const wx of windows) set(x + wx, 2, z2, GLASS);
+    for (const wx of windows) fill(x + wx, 2, z2, x + wx, 3, z2, GLASS);
     for (let k = z - 1; k <= z2 + 1; k++) {
-      const i = Math.min(k - z + 1, z2 + 1 - k), y = 3 + i, mid = (z2 + 1 - k) === (k - z + 1);
+      const i = Math.min(k - z + 1, z2 + 1 - k), y = 4 + i, mid = (z2 + 1 - k) === (k - z + 1);
       for (let xx = x - 1; xx <= x2 + 1; xx++) {
         const r = roofBlock(xx, k);
         set(xx, y, k, mid ? `${r}_slab[type=bottom]` : `${r}_stairs[facing=${k < (z + z2) / 2 ? 'south' : 'north'},half=bottom,shape=straight]`);
       }
-      for (const gx of [x, x2]) for (let yy = 4; yy < y; yy++) set(gx, yy, k, SIDING);
+      for (const gx of [x, x2]) for (let yy = 5; yy < y; yy++) set(gx, yy, k, SIDING);
     }
   };
-  shed(-12, 13, 7, 5, { door: 1, windows: [5], roofBlock: (x, z) => rnd(x, 9, z) < 0.35 ? 'mossy_cobblestone' : 'spruce' });
-  shed(1, -22, 9, 5, { door: 3, windows: [1, 7], roofBlock: () => 'cobbled_deepslate' });
-  bush(2, -16, 0.8, 1, 'dark_oak'); bush(8, -16, 0.8, 1, 'dark_oak');
+  shed(-18, 20, 11, 7, { door: 2, windows: [6, 7, 8], roofBlock: (x, z) => rnd(x, 9, z) < 0.35 ? 'mossy_cobblestone' : 'spruce' });
+  shed(2, -33, 13, 7, { door: 5, windows: [2, 3, 9, 10], roofBlock: () => 'cobbled_deepslate' });
+  bush(3, -25, 1, 1, 'dark_oak'); bush(14, -25, 1, 1, 'dark_oak');
   // Trash and recycling bins by the first shed.
-  for (const [x, lid] of [[-4, 'light_blue'], [-3, 'black']]) { set(x, 1, 14, 'blue_concrete'); set(x, 2, 14, `${lid}_carpet`); }
+  for (const [x, lid] of [[-6, 'light_blue'], [-5, 'black']]) { set(x, 1, 22, 'blue_concrete'); set(x, 2, 22, `${lid}_carpet`); }
 
   // ---------- backyard ----------
   // Deck behind the garage end: level with the house floor, railing, steps down to the patio.
-  fill(2, 1, -8, 11, 1, 0, 'spruce_planks');
-  fill(2, 2, -8, 11, 2, -8, 'spruce_fence'); fill(2, 2, -8, 2, 2, 0, 'spruce_fence'); fill(11, 2, -8, 11, 2, -5, 'spruce_fence'); fill(11, 2, -1, 11, 2, 0, 'spruce_fence');
-  fill(12, 1, -4, 12, 1, -2, 'spruce_stairs[facing=west,half=bottom,shape=straight]');
-  for (const z of [-6, -4]) set(4, 2, z, 'acacia_stairs[facing=west,half=bottom,shape=straight]');
-  for (const [x, z] of [[2, -8], [11, -8]]) set(x, 3, z, 'lantern[hanging=false]');
+  fill(3, 1, -12, 17, 1, 0, 'spruce_planks');
+  fill(3, 2, -12, 17, 2, -12, 'spruce_fence'); fill(3, 2, -12, 3, 2, 0, 'spruce_fence'); fill(17, 2, -12, 17, 2, -7, 'spruce_fence'); fill(17, 2, -2, 17, 2, 0, 'spruce_fence');
+  fill(18, 1, -6, 18, 1, -3, 'spruce_stairs[facing=west,half=bottom,shape=straight]');
+  for (const z of [-9, -7, -5]) set(6, 2, z, 'acacia_stairs[facing=west,half=bottom,shape=straight]');
+  for (const [x, z] of [[3, -12], [10, -12], [17, -12]]) set(x, 3, z, 'lantern[hanging=false]');
   // Paver patio with a pebble strip along the house.
-  for (let x = 12; x <= 25; x++) for (let z = -9; z <= -1; z++) {
-    if (Math.hypot(Math.max(0, x - 20), Math.max(0, -4 - z)) > 5.4) continue;
+  for (let x = 18; x <= 38; x++) for (let z = -14; z <= -1; z++) {
+    if (Math.hypot(Math.max(0, x - 30), Math.max(0, -6 - z)) > 8.2) continue;
     const r = rnd(x, 3, z); set(x, 0, z, r < 0.6 ? 'polished_andesite' : r < 0.82 ? 'andesite' : 'polished_granite');
   }
-  fill(12, 0, 0, 15, 0, 0, 'gravel');
+  fill(18, 0, 0, 23, 0, 0, 'gravel');
   // Landing and steps at the slider, with dark railings.
-  fill(16, 1, -1, 19, 1, 0, 'mud_bricks');
-  fill(17, 1, -2, 18, 1, -2, 'mud_brick_stairs[facing=south,half=bottom,shape=straight]');
-  for (const x of [16, 19]) { fill(x, 2, -1, x, 2, 0, 'dark_oak_fence'); set(x, 1, -2, 'dark_oak_fence'); }
+  fill(24, 1, -2, 29, 1, 0, 'mud_bricks');
+  fill(25, 1, -3, 28, 1, -3, 'mud_brick_stairs[facing=south,half=bottom,shape=straight]');
+  for (const x of [24, 29]) { fill(x, 2, -2, x, 2, 0, 'dark_oak_fence'); set(x, 1, -3, 'dark_oak_fence'); }
   // Pellet smoker, side table and the green Adirondack chair.
-  fill(13, 1, -1, 14, 1, -1, 'polished_basalt[axis=x]'); set(13, 2, -1, 'polished_blackstone_wall[up=true]');
-  set(15, 1, -4, 'dark_oak_fence'); set(15, 2, -4, 'dark_oak_pressure_plate');
-  set(16, 1, -5, 'waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]');
+  fill(20, 1, -2, 21, 1, -2, 'polished_basalt[axis=x]'); set(20, 2, -2, 'polished_blackstone_wall[up=true]');
+  set(23, 1, -7, 'dark_oak_fence'); set(23, 2, -7, 'dark_oak_pressure_plate');
+  set(24, 1, -8, 'waxed_oxidized_cut_copper_stairs[facing=south,half=bottom,shape=straight]');
   // Outdoor AC unit.
-  set(27, 0, -1, 'smooth_stone'); set(27, 1, -1, 'light_gray_concrete'); set(27, 2, -1, 'iron_trapdoor[facing=north,half=bottom,open=false]');
-  // Stepping stones to the shed.
-  for (const [x, z] of [[13, -10], [12, -11], [10, -12], [9, -13], [7, -14], [6, -15], [5, -16], [4, -16]]) set(x, 0, z, 'cobblestone');
+  fill(41, 0, -1, 42, 0, -1, 'smooth_stone'); fill(41, 1, -1, 42, 1, -1, 'light_gray_concrete'); fill(41, 2, -1, 42, 2, -1, 'iron_trapdoor[facing=north,half=bottom,open=false]');
+  // Stepping stones to the shed, two wide.
+  for (const [x, z] of [[19, -15], [18, -17], [16, -18], [15, -20], [13, -21], [12, -23], [10, -24], [8, -25], [7, -26]]) fill(x, 0, z, x + 1, 0, z, 'cobblestone');
   // Fence line on the right side of the house.
-  fill(37, 1, 8, X1, 1, 8, 'iron_bars');
+  fill(55, 1, 12, X1, 1, 12, 'iron_bars');
 
   // ---------- trees ----------
+  // The widest trees get 2x2 trunks.
   const maple = (x, z, h, r, kind = 'oak') => {
-    fill(x, 1, z, x, h - 1, z, kind === 'dark_oak' ? 'spruce_log[axis=y]' : 'oak_log[axis=y]');
+    const w = r >= 6 ? 1 : 0;
+    fill(x, 1, z, x + w, h - 1, z + w, kind === 'dark_oak' ? 'spruce_log[axis=y]' : 'oak_log[axis=y]');
     const cy = h - 1, ry = r * 1.25;
     for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let xx = x - r; xx <= x + r; xx++) for (let zz = z - r; zz <= z + r; zz++) {
       const d = ((xx - x) / (r + .2)) ** 2 + ((y - cy) / ry) ** 2 + ((zz - z) / (r + .2)) ** 2;
       if (d <= 1 && !(d > 0.6 && rnd(xx, y, zz) < 0.28) && !has(xx, y, zz)) set(xx, y, zz, leaf(kind));
     }
   };
-  for (const t of [[-9, -23, 16, 4], [-2, -24, 18, 3, 'dark_oak'], [14, -23, 17, 4], [21, -24, 18, 3], [28, -22, 16, 4, 'dark_oak'], [35, -23, 18, 4], [41, -18, 16, 3], [-10, -13, 17, 3], [-9, -3, 16, 3, 'dark_oak'], [41, -6, 17, 3, 'dark_oak'], [41, 3, 16, 3]]) maple(...t);
+  for (const t of [[-13, -34, 24, 6], [-3, -36, 27, 5, 'dark_oak'], [21, -34, 25, 6], [31, -36, 27, 5], [42, -33, 24, 6, 'dark_oak'], [52, -34, 27, 6], [61, -27, 24, 5], [-15, -19, 25, 5], [-14, -4, 24, 5, 'dark_oak'], [61, -9, 25, 5, 'dark_oak'], [61, 5, 24, 5]]) maple(...t);
   // The big pine beside the driveway.
-  fill(-7, 1, 27, -7, 19, 27, 'spruce_log[axis=y]');
-  for (let y = 5; y <= 21; y++) disc(-7, y, 27, Math.max(y > 19 ? 0 : 1, (22 - y) / 3.4 - (y % 2 ? 1.1 : 0)), leaf('spruce'), y > 16 ? 0 : 0.1);
+  fill(-11, 1, 41, -11, 29, 41, 'spruce_log[axis=y]');
+  for (let y = 7; y <= 32; y++) disc(-11, y, 41, Math.max(y > 30 ? 0 : 1, (33 - y) / 3.4 - (y % 2 ? 1.4 : 0)), leaf('spruce'), y > 26 ? 0 : 0.1);
   // Wild edges along the lot.
-  for (let z = 22; z <= Z1; z++) for (const x of [X1, X1 - 1, X1 - 2]) if (rnd(x, 7, z) < 0.45 && !has(x, 1, z)) set(x, 1, z, rnd(x, 8, z) < 0.5 ? 'fern' : 'short_grass');
+  for (let z = 33; z <= Z1; z++) for (let x = X1 - 3; x <= X1; x++) if (rnd(x, 7, z) < 0.45 && !has(x, 1, z)) set(x, 1, z, rnd(x, 8, z) < 0.5 ? 'fern' : 'short_grass');
 
   connect(m);
   return m;
