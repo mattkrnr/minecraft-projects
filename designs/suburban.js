@@ -1,5 +1,5 @@
 // Suburban Home: a single-story blue-gray ranch at about 2.25 blocks per meter, with the
-// front yard, driveway, deck, patio and two sheds. Exterior only; the inside is empty.
+// front yard, driveway, deck, patio and two sheds. The main floor has walls and doors, no furniture yet.
 // World coords: x east, z south (the front faces south), y up. Back wall at z=0 to 1, lawn at y=0,
 // house floor at y=1, rooms at y=2 to 6, ceiling at y=7.
 import { Model } from '../model.js';
@@ -7,7 +7,7 @@ import { blockInfo, baseId } from '../blocks.js';
 
 const X0 = -20, X1 = 67, Z0 = -41, Z1 = 64, H = 36;
 const SIDING = 'clay', BIRCH = 'birch_planks', TRIM = 'smooth_quartz', ROOF = 'cobbled_deepslate', ROOF_SLAB = 'cobbled_deepslate_slab[type=bottom]', GLASS = 'gray_stained_glass_pane';
-const MULCH = 'coarse_dirt';
+const MULCH = 'coarse_dirt', WALL = 'polished_diorite';
 
 export function buildSuburban() {
   const m = new Model(X1 - X0 + 1, H, Z1 - Z0 + 1);
@@ -35,11 +35,11 @@ export function buildSuburban() {
   }
 
   // ---------- house shell ----------
-  fill(1, 1, 2, 52, 1, 17, 'spruce_planks'); fill(1, 1, 2, 14, 1, 19, 'smooth_stone'); // floors (garage is stone)
+  fill(1, 1, 2, 52, 1, 17, 'spruce_planks'); fill(1, 1, 11, 14, 1, 19, 'smooth_stone'); // floors (garage is stone)
   fill(0, 1, 1, 53, 6, 1, SIDING); fill(30, 1, 0, 38, 6, 0, SIDING); fill(0, 1, 1, 53, 1, 1, 'smooth_stone'); fill(30, 1, 0, 38, 1, 0, 'smooth_stone'); // back, on a concrete foundation
   fill(0, 1, 2, 0, 6, 20, SIDING); fill(53, 1, 2, 53, 6, 18, SIDING); // ends
   fill(0, 1, 20, 15, 6, 20, SIDING); // garage front
-  fill(15, 1, 2, 15, 6, 20, SIDING); // garage / porch side
+  fill(15, 1, 15, 15, 6, 20, SIDING); // garage / porch side
   fill(30, 1, 18, 53, 6, 18, SIDING); fill(30, 1, 15, 30, 6, 18, SIDING); // right wing
   fill(16, 1, 15, 29, 6, 15, BIRCH); // porch wall
   fill(1, 7, 1, 52, 7, 17, 'birch_planks'); fill(1, 7, 18, 30, 7, 19, 'birch_planks'); // ceiling
@@ -71,11 +71,35 @@ export function buildSuburban() {
     for (const x of [a - 1, b + 1]) for (const y of [3, 4, 5]) set(x, y, 19, 'dark_oak_trapdoor[facing=south,half=bottom,open=true]');
   };
   front(35, 40); front(47, 49);
-  // Back, east to west: window, small window, tall window in the bump-out, glass slider, two windows.
-  fill(45, 3, 1, 47, 5, 1, GLASS); fill(41, 4, 1, 42, 5, 1, GLASS);
-  fill(33, 2, 0, 35, 5, 0, GLASS); fill(33, 2, 1, 35, 5, 1, 'air');
-  fill(25, 2, 1, 28, 5, 1, GLASS); fill(20, 3, 1, 22, 5, 1, GLASS); fill(12, 3, 1, 13, 5, 1, GLASS);
-  fill(53, 3, 8, 53, 5, 11, GLASS); fill(0, 3, 9, 0, 5, 11, GLASS);
+  // Back, east to west: master bedroom, hall bath, back bedroom in the bump-out, kitchen.
+  fill(48, 3, 1, 50, 5, 1, GLASS); fill(40, 4, 1, 41, 5, 1, GLASS);
+  fill(34, 2, 0, 36, 5, 0, GLASS); fill(20, 3, 1, 22, 5, 1, GLASS);
+  // Sliders: kitchen to the backyard, fireplace room to the deck. The middle two are doors, so they open.
+  for (const x of [25, 6]) {
+    fill(x, 2, 1, x + 3, 5, 1, GLASS);
+    for (const [i, hinge] of [[1, 'right'], [2, 'left']]) for (const [y, half] of [[2, 'lower'], [3, 'upper']]) set(x + i, y, 1, `birch_door[facing=south,half=${half},hinge=${hinge},open=false]`);
+  }
+  fill(53, 3, 7, 53, 5, 9, GLASS); fill(0, 3, 14, 0, 5, 16, GLASS); // ends: master bedroom, garage
+
+  // ---------- rooms ----------
+  // Walls stand on the floor (y=1) and stop under the ceiling (y=7).
+  const wall = (x1, z1, x2, z2) => fill(x1, 2, z1, x2, 6, z2, WALL);
+  const open = (x1, z1, x2, z2) => fill(x1, 2, z1, x2, 4, z2, 'air'); // wide doorway, 3 tall
+  const door = (x, z, facing) => { for (const [y, half] of [[2, 'lower'], [3, 'upper']]) set(x, y, z, `birch_door[facing=${facing},half=${half},hinge=left,open=false]`); };
+  // The bump-out opens into the back bedroom and the stairwell.
+  for (const [a, b] of [[30, 31], [33, 38]]) { fill(a, 2, 1, b, 6, 1, 'air'); fill(a, 1, 1, b, 1, 1, 'spruce_planks'); }
+  wall(1, 10, 15, 10); fill(15, 1, 10, 15, 1, 14, 'smooth_stone'); wall(15, 10, 15, 14); // garage
+  wall(12, 2, 12, 9); wall(16, 2, 16, 9); wall(13, 4, 15, 4); wall(13, 7, 15, 7); // half bath, passage, laundry
+  open(12, 5, 12, 6); open(16, 5, 16, 6); door(14, 4, 'north'); door(14, 7, 'south'); door(14, 10, 'south');
+  wall(17, 9, 28, 9); open(25, 9, 27, 9); // kitchen
+  wall(23, 10, 23, 14); open(23, 11, 23, 13); // dining room
+  wall(30, 11, 47, 11); wall(30, 12, 30, 14); open(30, 12, 30, 13); wall(45, 12, 45, 17); door(47, 11, 'south'); // living room, front bedroom
+  wall(29, 2, 29, 8); wall(30, 8, 48, 8); wall(48, 9, 48, 11); wall(49, 11, 52, 11); // hall
+  wall(32, 2, 32, 7); wall(39, 2, 39, 7); wall(42, 2, 42, 7); wall(45, 2, 45, 7); wall(43, 5, 44, 5); // stairs, bedroom, hall bath, master bath over closet
+  door(30, 8, 'north'); door(34, 8, 'north'); door(40, 8, 'north'); door(47, 8, 'north'); door(45, 3, 'west'); door(45, 6, 'west');
+  // Fireplace on the end wall. The chimney runs straight up from it.
+  fill(0, 1, 4, 1, 6, 7, 'bricks'); fill(1, 2, 5, 1, 3, 6, 'air');
+  for (const z of [5, 6]) set(1, 2, z, 'campfire[facing=east,lit=true,signal_fire=false,waterlogged=false]');
 
   // ---------- roof ----------
   // Low pitch: half a block per row. Even rows are slabs, odd rows full blocks, so there are no gaps.
@@ -93,8 +117,8 @@ export function buildSuburban() {
   roof(30, 54, -1, 19); roof(-1, 30, -1, 21);
   // The main roof sits a block higher than the wing in front, so close the strip under its edge.
   for (let z = 11; z <= 18; z++) set(30, 6 + ((21 - z) >> 1), z, ROOF);
-  // Short chimney at the garage end; the tall one sits on the back slope where the two roofs meet.
-  fill(2, 8, 7, 4, 15, 8, 'bricks'); fill(2, 16, 7, 4, 16, 8, 'polished_blackstone_slab[type=bottom]');
+  // Fireplace chimney on the end wall; the tall stack on the back slope is a vent, with nothing under it.
+  fill(0, 7, 4, 1, 15, 7, 'bricks'); fill(0, 16, 4, 1, 16, 7, 'polished_blackstone_slab[type=bottom]');
   fill(27, 8, 6, 29, 18, 7, 'bricks'); fill(27, 19, 6, 29, 19, 7, 'polished_blackstone_slab[type=bottom]');
   // Skylights on the back slope: two over the main section, one over the wing.
   for (const x of [15, 20, 42]) fill(x, 10, 6, x + 2, 10, 6, 'light_blue_stained_glass');

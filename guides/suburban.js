@@ -5,7 +5,7 @@ import { baseId } from '../blocks.js';
 export const guide = {
   size: [88, 36, 106],
   offset: [-20, 0, -41],
-  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The rooms and basement are still being designed, so this covers the exterior, yard and sheds. Hold off on starting: adding the basement will move the origin.',
+  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The basement and furniture are still being designed, so this covers the exterior, main floor walls and doors, yard and sheds. Hold off on starting: adding the basement will move the origin.',
   site: 'Pick flat grass at least 88 blocks east–west and 106 north–south, with 36 blocks of open air above. The origin is the northwest corner. Set its Y to the height of your existing grass blocks, not the air above them, so the lawn you already have counts as built.',
   phases: [
     {
@@ -24,19 +24,30 @@ export const guide = {
       steps: [
         'Layer 1: lay the floors and the smooth stone foundation, including the brick porch floor.',
         'Layers 2 to 6: raise the walls one layer at a time, from inside, so you can stand on the floor.',
-        'The garage has no door in the design. Leave a 1-wide, 2-tall gap in the wall between the garage and the main house.',
-        'Put torches in the garage and main house. Fill the garage gap last.',
+        'Put torches in the garage and main house.',
         'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
       ],
       check: 'Stand in every room and look for dark corners. Run the Schematic Verifier before going up.',
       gather: 'The blue-gray walls are clay blocks. Each clay block you mine drops 4 balls, which craft back into 1 block. Smooth stone comes from a furnace. The porch wall and garage doors are birch planks.',
     },
     {
-      key: 'openings', name: 'Ceiling, windows and porch', access: 'Finish the inside first, then the porch. The front door keeps the main house open.',
+      key: 'rooms', name: 'Room walls and doors', access: 'Do this before the ceiling, so you can work from above and keep an eye on every room.',
+      steps: [
+        'Layer 2: lay out every wall first and walk through the rooms. The gaps are doorways.',
+        'Layers 2 to 6: raise the walls. The wide doorways are 3 blocks tall.',
+        'Place the doors by hand if Easy Place turns them the wrong way.',
+        'Build the fireplace on the left end wall. The bricks behind it are part of the outside wall.',
+        'Put a torch in every room, closets and stairwell included.',
+      ],
+      check: 'Walk from the front door to every room. The stairwell off the hall is empty until the basement is added.',
+      gather: 'Polished diorite: mine diorite underground, then turn 4 into 4 polished at a crafting table or use a stonecutter. A campfire is 3 sticks, 1 coal or charcoal and 3 logs.',
+    },
+    {
+      key: 'openings', name: 'Ceiling, windows and porch', access: 'Finish the inside first, then the porch. The front door and both sliders let you in and out.',
       steps: [
         'Layer 7: place the birch ceiling. Stand on top of the walls and work inward.',
         'Place torches on top of the ceiling, every 8 blocks along the middle. This is the attic floor, and the roof is about to close over it.',
-        'Fill in the window panes and place the front door from outside.',
+        'Fill in the window panes, then place the front door and the slider doors from outside.',
         'Build the porch: post, beam, step, two spruce chairs and the hanging lantern.',
         'Add the dark shutters beside the front windows. They are trapdoors, so right-click each one open.',
       ],
@@ -46,7 +57,7 @@ export const guide = {
     {
       key: 'roof', name: 'Roof and chimneys', access: 'The roof rises half a block per row, so you can walk up it as you build. No scaffolding needed beyond getting onto the first row.',
       steps: [
-        'Build both brick chimneys first. They start inside the attic.',
+        'Build both brick stacks first. The end one carries on up from the fireplace. The tall one starts inside the attic.',
         'Fill in the clay triangles at the two ends of the house.',
         'Layer 6: hang the quartz slabs along the front and back edges.',
         'Start at the back edge and work up, then do the front. Rows alternate: slab, full block, slab.',
@@ -113,6 +124,7 @@ export const guide = {
     if (y <= 6 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 54 || (z === 0 && !bump))) return 'backyard';
     if (y >= 7) return y === 7 && b === 'birch_planks' ? 'openings' : 'roof';
     if (b === 'smooth_quartz_slab' || !inHouse) return 'roof';
+    if (y >= 2 && b !== 'clay' && x >= 1 && x <= 52 && z >= 2 && z <= (x <= 15 ? 18 : x <= 29 ? 14 : 17)) return 'rooms';
     if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === 20 && x >= 16 && x <= 29 && y === 6)) return 'openings';
     return 'shell';
   },
