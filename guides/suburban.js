@@ -29,7 +29,7 @@ export const guide = {
         'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
       ],
       check: 'Stand in every room and look for dark corners. Run the Schematic Verifier before going up.',
-      gather: 'The blue-gray walls are clay blocks. Each clay block you mine drops 4 balls, which craft back into 1 block. Smooth stone and smooth sandstone come from a furnace.',
+      gather: 'The blue-gray walls are clay blocks. Each clay block you mine drops 4 balls, which craft back into 1 block. Smooth stone comes from a furnace. The porch wall and garage doors are birch planks.',
     },
     {
       key: 'openings', name: 'Ceiling, windows and porch', access: 'Finish the inside first, then the porch. The front door keeps the main house open.',
@@ -113,7 +113,7 @@ export const guide = {
     if (y <= 5 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 36 || (z === 0 && !bump))) return 'backyard';
     if (y >= 6) return y === 6 && b === 'birch_planks' ? 'openings' : 'roof';
     if (b === 'smooth_quartz_slab' || !inHouse) return 'roof';
-    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'smooth_sandstone_stairs' || (z === 13 && x >= 11 && x <= 19 && y === 5)) return 'openings';
+    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === 13 && x >= 11 && x <= 19 && y === 5)) return 'openings';
     return 'shell';
   },
 };

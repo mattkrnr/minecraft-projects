@@ -5,7 +5,7 @@ import { Model } from '../model.js';
 import { blockInfo, baseId } from '../blocks.js';
 
 const X0 = -13, X1 = 44, Z0 = -27, Z1 = 42, H = 24;
-const SIDING = 'clay', CREAM = 'smooth_sandstone', TRIM = 'smooth_quartz', ROOF = 'cobbled_deepslate', ROOF_SLAB = 'cobbled_deepslate_slab[type=bottom]', GLASS = 'gray_stained_glass_pane';
+const SIDING = 'clay', BIRCH = 'birch_planks', TRIM = 'smooth_quartz', ROOF = 'cobbled_deepslate', ROOF_SLAB = 'cobbled_deepslate_slab[type=bottom]', GLASS = 'gray_stained_glass_pane';
 const MULCH = 'coarse_dirt';
 
 export function buildSuburban() {
@@ -30,7 +30,7 @@ export function buildSuburban() {
   // Curved paver walk from the driveway to the porch step.
   for (let i = 0; i <= 60; i++) {
     const t = i / 60, x = (1 - t) ** 2 * 10 + 2 * t * (1 - t) * 17 + t * t * 17, z = (1 - t) ** 2 * 20 + 2 * t * (1 - t) * 20 + t * t * 14;
-    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = Math.floor(x + dx), zz = Math.floor(z + dz); if (xx >= 11 && zz >= 14) set(xx, 0, zz, 'cut_sandstone'); }
+    for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const xx = Math.floor(x + dx), zz = Math.floor(z + dz); if (xx >= 11 && zz >= 14) set(xx, 0, zz, 'polished_andesite'); }
   }
 
   // ---------- house shell ----------
@@ -40,14 +40,14 @@ export function buildSuburban() {
   fill(0, 1, 13, 10, 5, 13, SIDING); // garage front
   fill(10, 1, 2, 10, 5, 13, SIDING); // garage / porch side
   fill(20, 1, 12, 35, 5, 12, SIDING); fill(20, 1, 10, 20, 5, 12, SIDING); // right wing
-  fill(11, 1, 10, 19, 5, 10, CREAM); // porch wall
+  fill(11, 1, 10, 19, 5, 10, BIRCH); // porch wall
   fill(1, 6, 1, 34, 6, 11, 'birch_planks'); fill(1, 6, 12, 20, 6, 12, 'birch_planks'); // ceiling
 
   // Garage doors with clipped top corners.
   for (const x of [1, 6]) {
-    fill(x, 1, 13, x + 3, 3, 13, 'cut_sandstone'); fill(x, 4, 13, x + 3, 4, 13, TRIM);
+    fill(x, 1, 13, x + 3, 3, 13, BIRCH); fill(x, 4, 13, x + 3, 4, 13, TRIM);
     set(x, 3, 13, 'quartz_stairs[facing=west,half=top,shape=straight]'); set(x + 3, 3, 13, 'quartz_stairs[facing=east,half=top,shape=straight]');
-    set(x, 3, 12, 'cut_sandstone'); set(x + 3, 3, 12, 'cut_sandstone'); // backs the notch under each stair
+    set(x, 3, 12, BIRCH); set(x + 3, 3, 12, BIRCH); // backs the notch under each stair
   }
   set(5, 5, 13, 'sea_lantern');
 
@@ -55,8 +55,8 @@ export function buildSuburban() {
   fill(11, 1, 11, 19, 1, 13, 'bricks');
   fill(16, 1, 14, 18, 1, 14, 'smooth_stone_slab[type=bottom]');
   fill(19, 2, 13, 19, 4, 13, 'pale_oak_fence');
-  fill(11, 5, 13, 19, 5, 13, 'smooth_sandstone_slab[type=top]');
-  set(11, 5, 13, 'smooth_sandstone_stairs[facing=west,half=top,shape=straight]'); set(19, 5, 13, CREAM); set(18, 5, 13, 'smooth_sandstone_stairs[facing=east,half=top,shape=straight]');
+  fill(11, 5, 13, 19, 5, 13, 'birch_slab[type=top]');
+  set(11, 5, 13, 'birch_stairs[facing=west,half=top,shape=straight]'); set(19, 5, 13, BIRCH); set(18, 5, 13, 'birch_stairs[facing=east,half=top,shape=straight]');
   fill(12, 3, 10, 15, 4, 10, GLASS);
   for (let x = 12; x <= 15; x++) set(x, 2, 11, 'dark_oak_trapdoor[facing=south,half=top,open=false]');
   fill(16, 2, 10, 18, 4, 10, TRIM);
@@ -125,7 +125,7 @@ export function buildSuburban() {
     const x2 = x + w - 1, z2 = z + d - 1;
     fill(x, 0, z, x2, 0, z2, 'spruce_planks');
     fill(x, 1, z, x2, 3, z2, SIDING); fill(x + 1, 1, z + 1, x2 - 1, 3, z2 - 1, 'air');
-    for (const cx of [x, x2]) for (const cz of [z, z2]) fill(cx, 1, cz, cx, 3, cz, CREAM);
+    for (const cx of [x, x2]) for (const cz of [z, z2]) fill(cx, 1, cz, cx, 3, cz, BIRCH);
     for (const [i, hinge] of [[0, 'left'], [1, 'right']]) for (const [y, half] of [[1, 'lower'], [2, 'upper']]) set(x + door + i, y, z2, `birch_door[facing=north,half=${half},hinge=${hinge},open=false]`);
     for (const wx of windows) set(x + wx, 2, z2, GLASS);
     for (let k = z - 1; k <= z2 + 1; k++) {
