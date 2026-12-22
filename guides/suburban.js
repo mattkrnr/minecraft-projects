@@ -3,11 +3,24 @@
 import { baseId } from '../blocks.js';
 
 export const guide = {
-  size: [88, 36, 106],
-  offset: [-20, 0, -41],
-  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. The basement and furniture are still being designed, so this covers the exterior, main floor walls and doors, yard and sheds. Hold off on starting: adding the basement will move the origin.',
-  site: 'Pick flat grass at least 88 blocks east–west and 106 north–south, with 36 blocks of open air above. The origin is the northwest corner. Set its Y to the height of your existing grass blocks, not the air above them, so the lawn you already have counts as built.',
+  size: [88, 41, 106],
+  offset: [-20, -5, -41],
+  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. Covers the basement, the exterior, the main floor walls, doors and floors, the yard and the sheds. Furniture is in the separate Suburban Home Interior project, at the same origin.',
+  site: 'Pick flat grass at least 88 blocks east–west and 106 north–south, with 36 blocks of open air above. The origin is the northwest corner at the basement floor. Set its Y to 5 below your grass blocks, so the lawn you already have counts as built.',
   phases: [
+    {
+      key: 'basement', name: 'Basement', access: 'Dig it out first, while there’s nothing above you. The stairs come up into the kitchen later.',
+      steps: [
+        'Dig the basement 6 blocks deep under the house. The garage and the front porch have no basement.',
+        'Layer 0 (the basement floor): dark oak, with smooth stone in the boiler room and storage.',
+        'Layers 1 to 4: outer walls, then the storage, boiler and gaming nook walls. The bar wall is white quartz.',
+        'Build the stairs inside the boiler room. Fill under each step as you go.',
+        'Layer 5: the white ceiling and glowstone lights. Over the storage room, joists go on every other row.',
+        'Add the beam and columns, the bar, the furniture and the barrels.',
+      ],
+      check: 'Walk from the bottom of the stairs to every area. Light every dark corner before the main floor closes the top.',
+      gather: 'Green terracotta: 8 terracotta + 1 green dye (cactus smelted). Quartz and glowstone come from the Nether. Nothing in the basement uses sand.',
+    },
     {
       key: 'ground', name: 'Ground and paths', access: 'Everything is on one layer, so nothing can trap you.',
       steps: [
@@ -114,7 +127,8 @@ export const guide = {
   // Which phase a block belongs to. Works from position and type, so edits to the build still land somewhere sensible.
   phaseOf(x, y, z, state) {
     const b = baseId(state), leaf = b.endsWith('_leaves');
-    if (y === 0) return 'ground';
+    if (y < 0 || (y === 0 && x >= 0 && x <= 53 && z >= 1 && z <= 18 && b !== 'dirt')) return 'basement';
+    if (y <= 0) return 'ground';
     if (b.endsWith('_log')) return 'trees';
     if (leaf) return y <= 4 ? 'planting' : 'trees';
     if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 20 && z === 24)) return 'planting';
