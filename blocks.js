@@ -75,7 +75,7 @@ for (const [c, hex] of Object.entries(dyes)) {
   add('concrete', [[`${c}_concrete`, shade(hex, -0.08)], [`${c}_concrete_powder`, shade(hex, 0.1)]]);
   add('glass', [[`${c}_stained_glass`, hex, { see: true }], [`${c}_stained_glass_pane`, hex, { see: true, shape: 'pane' }]]);
   add('terracotta', [[`${c}_terracotta`, terracottas[c]], [`${c}_glazed_terracotta`, shade(hex, -0.05)]]);
-  add('utility', [[`${c}_shulker_box`, hex, { stack: 1 }], [`${c}_bed`, hex, { stack: 1, shape: 'half' }]]);
+  add('utility', [[`${c}_shulker_box`, hex, { stack: 1 }], [`${c}_bed`, hex, { stack: 1, shape: 'half' }], [`${c}_wall_banner`, hex, { shape: 'small', stack: 16 }], [`${c}_candle`, hex, { shape: 'small' }]]);
 }
 add('glass', [['glass', '#c2dde3', { see: true }], ['glass_pane', '#c2dde3', { see: true, shape: 'pane' }], ['tinted_glass', '#2c2630', { see: true }]]);
 add('natural', [
@@ -85,7 +85,7 @@ add('natural', [
   ['soul_sand', '#513e32'], ['soul_soil', '#4b392e'], ['glowstone', '#ab8654'], ['shroomlight', '#f19347'], ['sea_lantern', '#acc8be'],
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
   ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
-  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
+  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
   ['farmland', '#5a3a20'], ['nether_portal', '#8a35d6', { see: true }], ['melon', '#72931e'], ['pumpkin', '#c67618'], ['carved_pumpkin', '#c67618'],
   ['hay_block', '#a68b0c'], ['bone_block', '#e1ddc9'], ['honeycomb_block', '#e5941e'], ['slime_block', '#70c05a', { see: true }],
 ]);
@@ -109,7 +109,7 @@ add('utility', [
   ['crafting_table', '#81613a'], ['furnace', '#6e6e6e'], ['blast_furnace', '#59585a'], ['smoker', '#6b5a46'], ['smithing_table', '#3a3c4a'],
   ['stonecutter', '#7a7471', { shape: 'half' }], ['loom', '#8f7a5d'], ['cartography_table', '#685140'], ['fletching_table', '#c5b484'],
   ['anvil', '#444444', { shape: 'small' }], ['enchanting_table', '#3f1a25', { shape: 'half' }], ['bookshelf', '#75603e'], ['lectern', '#ad8a52', { shape: 'half' }],
-  ['composter', '#7e5a2c'], ['cauldron', '#3d3d3f'], ['beacon', '#75dcd7', { see: true }], ['ender_chest', '#1c2b2e', { shape: 'small' }],
+  ['composter', '#7e5a2c'], ['cauldron', '#3d3d3f'], ['water_cauldron', '#3f76e4'], ['grindstone', '#8e8e8e', { shape: 'half' }], ['beacon', '#75dcd7', { see: true }], ['ender_chest', '#1c2b2e', { shape: 'small' }],
   ['torch', '#ffd25e', { shape: 'small' }], ['soul_torch', '#6ce0e8', { shape: 'small' }], ['lantern', '#e2a24a', { shape: 'small' }],
   ['soul_lantern', '#53b8bd', { shape: 'small' }], ['end_rod', '#e8dfd2', { shape: 'small' }], ['ladder', '#7d6439', { shape: 'flat' }],
   ['scaffolding', '#c8a560', { see: true }], ['flower_pot', '#7a4130', { shape: 'small' }], ['oak_sign', '#a2834f', { shape: 'small', stack: 16 }],

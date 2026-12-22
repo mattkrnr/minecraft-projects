@@ -239,61 +239,122 @@ export function buildSuburban({ furnished = false } = {}) {
   // ---------- basement ----------
   // Under everything but the garage and porch. Open room with a boxed beam and columns, gaming nook and boiler room
   // along the back, storage under the fireplace room. Walls y=-4 to -1, white ceiling at y=0.
-  // ---------- main floor furniture (the furnished version only) ----------
+  // ---------- furniture (the furnished version only), matched to the photos of the real house ----------
   function furnish() {
-    const st = (b, f) => `${b}_stairs[facing=${f},half=bottom,shape=straight]`;
-    const bed = (x, z, f, color = 'white') => { const d = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] }[f]; set(x, 2, z, `${color}_bed[facing=${f},occupied=false,part=head]`); set(x + d[0], 2, z + d[1], `${color}_bed[facing=${f},occupied=false,part=foot]`); };
-    const lamp = (x, z) => set(x, 6, z, 'lantern[hanging=true]');
-    const top = 'polished_granite_slab[type=bottom]', CAB = 'quartz_bricks';
-    // Kitchen: white cabinets with granite tops, sink under the window, stove, fridge, peninsula with two stools, pantry.
-    fill(17, 2, 2, 23, 2, 2, CAB); fill(17, 2, 3, 17, 2, 5, CAB); fill(19, 2, 6, 22, 2, 6, CAB);
-    fill(17, 3, 2, 23, 3, 2, top); fill(17, 3, 3, 17, 3, 5, top); fill(19, 3, 6, 22, 3, 6, top);
-    set(21, 2, 2, 'cauldron'); set(21, 3, 2, 'air'); set(17, 2, 4, 'smoker[facing=east,lit=false]'); set(17, 3, 4, 'air');
-    fill(17, 5, 2, 19, 5, 2, CAB); set(23, 5, 2, CAB); fill(24, 2, 2, 24, 3, 2, 'iron_block'); fill(17, 2, 8, 17, 3, 8, CAB);
-    for (const x of [20, 21]) set(x, 2, 7, st('birch', 'south'));
-    lamp(21, 4);
-    // Dining room: table with the brown cloth, six chairs, two china hutches and a sideboard.
-    fill(18, 2, 11, 20, 2, 13, 'dark_oak_slab[type=top]'); fill(18, 3, 11, 20, 3, 13, 'brown_carpet');
-    for (let z = 11; z <= 13; z++) { set(17, 2, z, st('dark_oak', 'west')); set(21, 2, z, st('dark_oak', 'east')); }
-    for (const z of [11, 13]) { set(16, 2, z, 'dark_oak_planks'); fill(16, 3, z, 16, 4, z, 'brown_stained_glass'); }
-    set(16, 2, 12, 'dark_oak_slab[type=top]'); lamp(19, 12);
-    // Foyer: shoe bench by the front door.
-    fill(28, 2, 14, 29, 2, 14, st('dark_oak', 'south')); lamp(26, 12);
-    // Living room: L-shaped gray sectional, ottoman, two armchairs and a footstool by the window, the tree, and the dog bed.
-    fill(34, 2, 13, 41, 2, 16, 'light_gray_carpet');
-    fill(38, 2, 12, 43, 2, 12, st('andesite', 'north')); set(44, 2, 12, 'polished_andesite'); fill(44, 2, 13, 44, 2, 15, st('andesite', 'east'));
-    set(41, 2, 14, 'light_gray_wool'); for (const x of [35, 37]) set(x, 2, 17, st('andesite', 'south')); set(36, 2, 16, 'white_wool');
+    const st = (b, f, half = 'bottom', shape = 'straight') => `${b}_stairs[facing=${f},half=${half},shape=${shape}]`;
+    const td = (b, f, open = true, half = 'bottom') => `${b}_trapdoor[facing=${f},half=${half},open=${open}]`;
+    const bed = (x, z, f, color = 'white', y = 2) => { const d = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] }[f]; set(x, y, z, `${color}_bed[facing=${f},occupied=false,part=head]`); set(x + d[0], y, z + d[1], `${color}_bed[facing=${f},occupied=false,part=foot]`); };
+    const door2 = (x, y, z, b, f, hinge = 'left') => { set(x, y, z, `${b}_door[facing=${f},half=lower,hinge=${hinge},open=false]`); set(x, y + 1, z, `${b}_door[facing=${f},half=upper,hinge=${hinge},open=false]`); };
+    const banner = (x, y, z, f, c) => set(x, y, z, `${c}_wall_banner[facing=${f}]`);
+    const hook = (x, y, z, f) => set(x, y, z, `tripwire_hook[attached=false,facing=${f},powered=false]`);
+    // Ceiling fan: light in the middle, four blades just under the ceiling.
+    const fan = (x, z, blade, y = 6) => { set(x, y, z, 'lantern[hanging=true]'); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(x + dx, y, z + dz, td(blade, 'north', false, 'top')); };
+    // Crown molding: white upside-down stairs along every wall of a room, just under the ceiling.
+    const crown = (x1, z1, x2, z2, y = 6) => {
+      for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) {
+        if (at(x, y, z) !== 'air') continue;
+        for (const [dx, dz, f] of [[0, -1, 'north'], [0, 1, 'south'], [-1, 0, 'west'], [1, 0, 'east']]) {
+          const w = at(x + dx, y, z + dz);
+          if (w !== 'air' && !w.includes('glass')) { set(x, y, z, st('smooth_quartz', f, 'top')); break; }
+        }
+      }
+    };
+    const GRANITE = 'polished_granite_slab[type=bottom]', CAB = 'quartz_bricks', WHITE = 'smooth_quartz';
+
+    // Kitchen: white cabinets with granite tops along the back and side walls, a peninsula with two stools; sink under the window,
+    // white stove with the microwave above, dishwasher, glass-front uppers by the window, tall pantry by the slider,
+    // fridge and coffee counter on the far wall, pendant lights over the peninsula and a ceiling fan.
+    fill(17, 2, 2, 24, 2, 2, CAB); set(17, 2, 3, CAB); fill(19, 2, 6, 22, 2, 6, CAB);
+    fill(17, 3, 2, 24, 3, 2, GRANITE); set(17, 3, 3, GRANITE); fill(19, 3, 6, 22, 3, 6, GRANITE);
+    set(21, 2, 2, 'water_cauldron[level=3]'); set(21, 3, 2, 'air'); set(22, 2, 2, WHITE);
+    set(17, 2, 4, WHITE); set(17, 3, 4, 'black_carpet'); set(18, 2, 4, td('iron', 'east')); set(17, 5, 4, WHITE);
+    set(17, 5, 3, CAB); set(17, 5, 2, CAB); fill(18, 5, 2, 19, 5, 2, 'white_stained_glass'); fill(23, 5, 2, 24, 5, 2, CAB);
+    fill(28, 2, 2, 28, 5, 2, CAB);
+    fill(28, 2, 4, 28, 3, 4, WHITE); set(28, 4, 4, CAB); hook(27, 3, 4, 'west');
+    set(28, 2, 5, CAB); set(28, 3, 5, GRANITE);
+    for (const x of [20, 21]) { set(x, 2, 7, 'birch_fence'); set(x, 3, 7, 'white_carpet'); }
+    for (const x of [19, 21]) set(x, 6, 5, 'lantern[hanging=true]');
+    fan(23, 4, 'birch');
+    // Dining room: table with the brown cloth and six chairs, chandelier on a ceiling medallion,
+    // two glass-front china hutches with a sideboard between them, crown molding.
+    fill(19, 2, 11, 20, 2, 13, 'dark_oak_slab[type=top]'); fill(19, 3, 11, 20, 3, 13, 'brown_carpet');
+    for (let z = 11; z <= 13; z++) { set(18, 2, z, st('dark_oak', 'west')); set(21, 2, z, st('dark_oak', 'east')); }
+    for (const z of [10, 11, 13, 14]) { set(16, 2, z, 'spruce_planks'); fill(16, 3, z, 16, 4, z, 'glass'); set(16, 5, z, 'spruce_slab[type=bottom]'); set(17, 2, z, td('spruce', 'east')); }
+    set(16, 2, 12, 'spruce_planks'); set(17, 2, 12, td('spruce', 'east')); set(16, 3, 12, 'white_candle[candles=3,lit=false,waterlogged=false]');
+    set(19, 7, 12, 'chiseled_quartz_block'); set(19, 6, 12, 'chain[axis=y]'); set(19, 5, 12, 'lantern[hanging=true]');
+    // Foyer: stained-glass pendant, dark wood coat closet, shoe bench with a cushion, coat hooks, door mat.
+    set(26, 7, 12, 'glowstone'); set(26, 6, 12, 'orange_stained_glass');
+    door2(24, 2, 14, 'spruce', 'east'); fill(28, 2, 14, 29, 2, 14, 'dark_oak_slab[type=top]'); fill(28, 3, 14, 29, 3, 14, 'light_gray_carpet');
+    hook(27, 4, 14, 'north'); hook(28, 4, 14, 'north'); set(25, 2, 14, 'gray_carpet');
+    // Living room: cream rug, gray L sectional with a chaise and arms, ottoman with a blanket, side table and lamp,
+    // two blue-gray armchairs and a footstool by the window, floor lamp, the tree in the corner, Genny's bed and toy basket.
+    fill(33, 2, 13, 42, 2, 16, 'white_carpet');
+    fill(37, 2, 12, 43, 2, 12, st('stone', 'north')); set(44, 2, 12, st('stone', 'north', 'bottom', 'inner_right')); fill(44, 2, 13, 44, 2, 15, st('stone', 'east'));
+    set(36, 2, 12, td('iron', 'west')); set(44, 2, 16, td('iron', 'south'));
+    fill(40, 2, 14, 41, 2, 14, 'gray_wool'); set(40, 3, 14, 'white_carpet');
+    set(35, 2, 12, 'spruce_slab[type=top]'); set(35, 3, 12, 'lantern[hanging=false]');
+    for (const x of [35, 37]) set(x, 2, 17, st('polished_andesite', 'south')); set(36, 2, 16, 'birch_fence'); set(36, 3, 16, 'white_carpet');
+    fill(44, 2, 17, 44, 3, 17, 'spruce_fence'); set(44, 4, 17, 'lantern[hanging=false]');
     const needles = 'spruce_leaves[distance=7,persistent=true]';
-    fill(31, 2, 15, 33, 3, 17, needles); fill(32, 2, 16, 32, 4, 16, 'spruce_log[axis=y]');
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(32 + dx, 4, 16 + dz, needles);
-    set(32, 5, 16, needles); set(31, 3, 15, 'glowstone'); set(33, 2, 17, 'glowstone');
-    fill(42, 2, 17, 43, 2, 17, 'brown_carpet'); lamp(38, 14);
-    // Fireplace room: mantel, white sofa facing the fire, piano and bench, rocking chair, floor lamp.
-    fill(2, 4, 4, 2, 4, 7, 'spruce_slab[type=top]');
-    fill(3, 2, 4, 8, 2, 7, 'light_gray_carpet'); fill(3, 2, 9, 7, 2, 9, st('quartz', 'south'));
-    fill(2, 2, 2, 4, 2, 2, 'note_block'); set(3, 2, 3, 'dark_oak_slab[type=bottom]');
-    set(9, 2, 8, st('spruce', 'east')); set(10, 2, 9, 'oak_fence'); set(10, 3, 9, 'lantern[hanging=false]'); lamp(6, 5);
-    // Half bath, laundry.
-    set(13, 2, 2, st('quartz', 'west')); set(15, 2, 2, 'spruce_planks');
-    fill(13, 2, 8, 13, 2, 9, 'quartz_block'); fill(13, 4, 8, 13, 4, 9, 'birch_slab[type=top]'); set(15, 2, 8, 'barrel[facing=up,open=false]');
-    // Hall lights.
-    lamp(35, 9); lamp(44, 9);
-    // Red room: bed under the window, desk with a monitor, bookshelf, plant, red ceiling light.
-    bed(36, 2, 'north'); bed(37, 2, 'north');
-    fill(30, 2, 3, 30, 2, 4, 'spruce_slab[type=top]'); set(30, 3, 3, 'black_stained_glass'); set(31, 2, 4, st('spruce', 'east'));
-    fill(38, 2, 5, 38, 3, 5, 'bookshelf'); set(38, 2, 7, 'azalea'); set(34, 7, 4, 'shroomlight');
-    // Spare: bed on the side wall, desk under the front window, dressers.
-    bed(52, 14, 'east', 'gray'); bed(52, 15, 'east', 'gray');
-    fill(48, 2, 17, 49, 2, 17, 'birch_slab[type=top]'); set(48, 3, 17, 'black_stained_glass'); set(48, 2, 16, st('birch', 'north'));
-    fill(46, 2, 13, 46, 2, 14, 'dark_oak_planks'); lamp(49, 14);
-    // Master: king bed with nightstands and lamps, rug, dresser.
-    bed(52, 4, 'east'); bed(52, 5, 'east');
-    for (const z of [3, 6]) { set(52, 2, z, 'spruce_slab[type=top]'); set(52, 3, z, 'lantern[hanging=false]'); }
-    fill(48, 2, 3, 49, 2, 6, 'light_gray_carpet'); fill(50, 2, 2, 51, 2, 2, 'dark_oak_planks'); lamp(49, 5);
-    // Walk-in closet drawers; master bath and hall bath fixtures.
-    fill(43, 2, 6, 43, 2, 7, 'quartz_bricks');
-    set(43, 2, 4, st('quartz', 'west')); set(44, 2, 4, 'quartz_bricks');
-    fill(40, 2, 2, 41, 2, 2, 'cauldron'); set(41, 2, 5, st('quartz', 'east')); set(41, 2, 6, 'spruce_planks');
+    fill(31, 2, 15, 33, 2, 17, 'red_carpet'); fill(31, 3, 15, 33, 4, 17, needles); fill(32, 2, 16, 32, 4, 16, 'spruce_log[axis=y]');
+    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) set(32 + dx, 5, 16 + dz, needles);
+    set(32, 6, 16, 'glowstone'); set(31, 3, 15, 'shroomlight'); set(33, 4, 17, 'glowstone'); set(33, 3, 15, 'sea_lantern'); set(31, 4, 17, 'shroomlight');
+    fill(32, 2, 12, 33, 2, 12, 'brown_carpet'); set(34, 2, 12, 'composter[level=0]');
+    fan(38, 14, 'dark_oak');
+    // Fireplace room: brick surround with glass doors and a raised hearth, wood mantel with candles and a plant,
+    // cream leather sofa with arms, end table and lamp, floor lamp, striped rug, black digital piano with a bench and
+    // the orange amp, rocking chair, Genny's crate, ceiling fan.
+    fill(2, 2, 5, 2, 3, 6, 'glass_pane'); for (const z of [4, 7]) fill(2, 2, z, 2, 3, z, 'bricks');
+    fill(3, 2, 4, 3, 2, 7, 'brick_slab[type=bottom]'); fill(2, 4, 4, 2, 4, 7, 'spruce_slab[type=top]');
+    set(2, 5, 4, 'white_candle[candles=2,lit=false,waterlogged=false]'); set(2, 5, 7, 'potted_azalea_bush');
+    fill(4, 2, 4, 8, 2, 7, 'light_gray_carpet');
+    fill(3, 2, 9, 6, 2, 9, st('smooth_quartz', 'south')); set(2, 2, 9, td('birch', 'west')); set(7, 2, 9, td('birch', 'east'));
+    set(8, 2, 9, 'spruce_slab[type=top]'); set(8, 3, 9, 'lantern[hanging=false]');
+    fill(2, 2, 8, 2, 3, 8, 'spruce_fence'); set(2, 4, 8, 'lantern[hanging=false]');
+    fill(2, 2, 2, 4, 2, 2, 'polished_blackstone_slab[type=top]'); fill(2, 3, 2, 4, 3, 2, 'white_carpet'); set(3, 2, 3, 'polished_blackstone_slab[type=bottom]'); set(5, 2, 2, 'orange_terracotta');
+    set(9, 2, 6, st('spruce', 'east'));
+    fill(10, 2, 2, 11, 2, 3, 'iron_bars'); fill(10, 3, 2, 11, 3, 3, td('iron', 'north', false));
+    fan(6, 5, 'dark_oak');
+    // Half bath: wood vanity with a white top, toilet, ceiling light. Laundry: washer and dryer, shelf, basket.
+    set(13, 2, 2, 'oak_planks'); set(13, 3, 2, 'white_carpet'); set(15, 2, 2, st('quartz', 'north')); set(14, 7, 3, 'glowstone');
+    fill(13, 2, 8, 13, 2, 9, WHITE); fill(13, 4, 8, 13, 4, 9, 'birch_slab[type=top]'); set(15, 2, 9, 'composter[level=0]');
+    // Hall: flush ceiling lights.
+    set(34, 7, 10, 'glowstone'); set(43, 7, 9, 'glowstone');
+    // Red room: white bed under the tall window with a slatted wood headboard, white nightstand and lamp,
+    // ladder bookshelf with a plant, dark desk with a wide monitor and white chair, big plants, red-glowing fan light.
+    bed(35, 1, 'north'); bed(36, 1, 'north'); fill(35, 3, 1, 36, 3, 1, 'birch_fence');
+    set(34, 2, 1, WHITE); set(34, 3, 1, 'lantern[hanging=false]');
+    fill(37, 2, 1, 37, 3, 1, 'bookshelf'); set(37, 4, 1, 'potted_fern');
+    fill(30, 2, 3, 30, 2, 4, 'dark_oak_slab[type=top]'); set(30, 2, 5, 'dark_oak_planks'); fill(30, 3, 3, 30, 3, 4, 'black_stained_glass'); set(31, 2, 4, st('quartz', 'east'));
+    set(38, 2, 7, 'azalea'); set(38, 2, 6, 'flowering_azalea');
+    set(34, 7, 4, 'shroomlight'); fan(34, 4, 'birch');
+    // Spare: gray upholstered bed, light wood corner desk under the window, black dresser, tall brown dresser,
+    // white bifold closet, blue curtains, ceiling fan.
+    bed(50, 17, 'south', 'light_gray'); bed(51, 17, 'south', 'light_gray'); fill(50, 3, 17, 51, 3, 17, 'gray_wool');
+    fill(46, 2, 17, 47, 2, 17, 'birch_slab[type=top]'); set(46, 2, 16, 'birch_slab[type=top]'); set(46, 3, 17, 'black_stained_glass');
+    fill(46, 2, 13, 46, 2, 14, 'polished_blackstone'); fill(52, 2, 12, 52, 3, 12, 'spruce_planks');
+    door2(49, 2, 12, 'birch', 'south', 'left'); door2(50, 2, 12, 'birch', 'south', 'right');
+    banner(46, 5, 17, 'north', 'light_blue'); banner(50, 5, 17, 'north', 'light_blue');
+    fan(49, 14, 'dark_oak');
+    // Master: king bed with a cream channel headboard, dark nightstand and lamp, gray rug, floor-length curtains on
+    // both windows, long white bifold closet, white ceiling fan.
+    bed(52, 4, 'east'); bed(52, 5, 'east'); fill(52, 3, 4, 52, 4, 5, td('birch', 'west'));
+    set(52, 2, 3, 'dark_oak_planks'); set(52, 3, 3, 'lantern[hanging=false]');
+    fill(49, 2, 3, 50, 2, 6, 'light_gray_carpet'); set(51, 2, 3, 'light_gray_carpet'); set(51, 2, 6, 'light_gray_carpet');
+    for (const x of [47, 51]) for (const y of [3, 5]) banner(x, y, 2, 'south', 'light_gray');
+    for (const z of [6, 10]) for (const y of [3, 5]) banner(52, y, z, 'west', 'light_gray');
+    for (let x = 49; x <= 51; x++) door2(x, 2, 10, 'birch', 'south', x % 2 ? 'left' : 'right');
+    fan(49, 5, 'birch');
+    // Walk-in closet: white drawers with a marble top, hanging clothes on a rod.
+    fill(43, 2, 7, 44, 2, 7, CAB); fill(43, 3, 7, 44, 3, 7, 'white_carpet'); fill(43, 5, 6, 43, 5, 7, 'chain[axis=z]'); set(43, 4, 6, 'blue_wool'); set(43, 3, 6, 'green_wool');
+    // Master bath: corner shower behind frosted glass, toilet with a cabinet above, pedestal sink, light.
+    fill(44, 2, 2, 44, 4, 2, 'white_stained_glass_pane'); set(43, 1, 2, WHITE); hook(43, 4, 2, 'south');
+    set(43, 2, 4, st('quartz', 'west')); set(43, 5, 4, CAB); set(44, 2, 4, 'smooth_quartz_slab[type=top]'); set(44, 7, 3, 'glowstone');
+    // Hall bath: jetted tub under the skylight with a shower rod, toilet, cherry vanity with a white top, light.
+    fill(40, 2, 2, 41, 2, 3, 'water_cauldron[level=3]'); fill(40, 5, 4, 41, 5, 4, 'chain[axis=x]');
+    set(41, 2, 5, st('quartz', 'east')); set(41, 2, 6, 'spruce_planks'); set(41, 3, 6, 'white_carpet'); set(40, 7, 4, 'glowstone');
+    // Crown molding where the house has it.
+    crown(17, 2, 24, 8); crown(25, 2, 28, 5); crown(16, 10, 22, 14); crown(31, 12, 44, 17); crown(1, 2, 11, 9); crown(13, 2, 15, 3);
   }
 
   function basement() {
@@ -330,29 +391,44 @@ export function buildSuburban({ furnished = false } = {}) {
     for (const x of [22, 29, 33, 39, 45, 51]) fill(x, -4, 10, x, -2, 10, 'quartz_pillar[axis=y]');
     fill(23, -4, 10, 24, -4, 10, 'iron_block'); fill(25, -4, 10, 28, -4, 10, 'quartz_bricks');
     if (furnished) {
-      // Storage barrels and workbench; gaming nook desk, monitors, chair and the snow golem.
-      fill(2, -4, 2, 10, -3, 2, 'barrel[facing=up,open=false]'); fill(1, -4, 3, 1, -3, 8, 'barrel[facing=up,open=false]');
-      set(4, -4, 9, 'crafting_table'); set(5, -4, 9, 'smithing_table'); fill(6, -4, 9, 8, -4, 9, 'spruce_slab[type=top]');
-      fill(15, -4, 2, 19, -4, 2, 'dark_oak_slab[type=top]'); fill(20, -4, 2, 20, -4, 4, 'dark_oak_slab[type=top]');
+      const st = (b, f, half = 'bottom') => `${b}_stairs[facing=${f},half=${half},shape=straight]`;
+      const td = (b, f, open = true, half = 'bottom') => `${b}_trapdoor[facing=${f},half=${half},open=${open}]`;
+      // Storage: wood shelving with bins along the back wall, black wire rack on the end wall, workbench with tools.
+      fill(2, -4, 2, 10, -4, 2, 'spruce_slab[type=top]'); fill(2, -3, 2, 10, -3, 2, 'barrel[facing=up,open=false]');
+      fill(2, -2, 2, 10, -2, 2, 'spruce_slab[type=top]'); fill(2, -1, 2, 10, -1, 2, 'barrel[facing=up,open=false]');
+      fill(1, -4, 3, 1, -4, 8, td('iron', 'north', false, 'top')); fill(1, -3, 3, 1, -3, 8, 'barrel[facing=up,open=false]'); fill(1, -2, 3, 1, -2, 8, td('iron', 'north', false, 'top'));
+      fill(3, -4, 9, 8, -4, 9, 'spruce_slab[type=top]'); set(4, -4, 9, 'crafting_table'); set(5, -4, 9, 'smithing_table');
+      set(6, -4, 9, 'stonecutter[facing=north]'); set(7, -4, 9, 'grindstone[face=floor,facing=north]');
+      // Gaming nook: L-desk (white on the left, black on the right), three monitors, PC tower, black gaming chair, the snow golem.
+      fill(15, -4, 2, 16, -4, 2, 'smooth_quartz_slab[type=top]'); fill(17, -4, 2, 19, -4, 2, 'polished_blackstone_slab[type=top]'); fill(20, -4, 2, 20, -4, 4, 'polished_blackstone_slab[type=top]');
       for (const [x, z] of [[16, 2], [17, 2], [20, 3]]) set(x, -3, z, 'black_stained_glass');
-      set(17, -4, 4, 'spruce_stairs[facing=south,half=bottom,shape=straight]');
+      set(14, -4, 2, 'tinted_glass'); set(17, -4, 3, st('polished_blackstone', 'south'));
       set(14, -4, 8, 'snow_block'); set(14, -3, 8, 'snow_block'); set(14, -2, 8, 'carved_pumpkin[facing=east]');
-      // Darts on the back wall, facing the stairs.
-      set(33, -2, 2, 'target');
-      // TV wall, rug and two couches facing it.
-      fill(39, -4, 2, 43, -4, 2, 'dark_oak_planks'); fill(40, -3, 2, 42, -2, 2, 'polished_blackstone');
-      fill(38, -4, 3, 45, -4, 5, 'light_gray_carpet');
-      fill(37, -4, 6, 44, -4, 6, 'spruce_stairs[facing=south,half=bottom,shape=straight]');
-      fill(46, -4, 3, 46, -4, 5, 'spruce_stairs[facing=east,half=bottom,shape=straight]');
-      // Ping pong at the front.
-      fill(40, -4, 13, 46, -4, 15, 'smooth_stone_slab[type=top]'); fill(43, -3, 13, 43, -3, 15, 'white_carpet');
-      // Game table with the holiday tablecloth, and the board game shelves.
+      // Dartboard with open scoreboard doors, beside the stairs.
+      set(33, -2, 2, 'target'); for (const x of [32, 34]) set(x, -2, 2, td('dark_oak', 'south'));
+      // TV area: console with cabinet doors, TV and console, cream rug, pink bean bag, brown leather recliner sofa
+      // facing the TV and a loveseat along the side wall, both with arms, and a side table.
+      fill(39, -4, 2, 43, -4, 2, 'dark_oak_planks'); fill(39, -4, 3, 43, -4, 3, td('dark_oak', 'south'));
+      fill(40, -3, 2, 42, -2, 2, 'polished_blackstone'); set(43, -3, 2, 'quartz_pillar[axis=y]');
+      fill(38, -4, 4, 47, -4, 5, 'white_carpet'); set(45, -4, 4, 'pink_wool');
+      fill(38, -4, 6, 42, -4, 6, st('spruce', 'south')); set(37, -4, 6, td('spruce', 'west')); set(43, -4, 6, td('spruce', 'east'));
+      fill(52, -4, 3, 52, -4, 4, st('spruce', 'east')); set(52, -4, 2, td('spruce', 'north')); set(52, -4, 5, td('spruce', 'south')); set(52, -4, 6, 'spruce_slab[type=top]');
+      // Ping pong: gray top on legs, white center line, net.
+      fill(40, -4, 13, 46, -4, 15, 'smooth_stone_slab[type=top]'); fill(40, -3, 13, 46, -3, 15, 'gray_carpet'); fill(40, -3, 14, 46, -3, 14, 'white_carpet');
+      fill(43, -3, 13, 43, -3, 15, 'iron_bars');
+      // Game table with the holiday tablecloth; white cube shelf of board games.
       fill(33, -4, 12, 36, -4, 14, 'spruce_slab[type=top]');
       for (let x = 33; x <= 36; x++) for (let z = 12; z <= 14; z++) set(x, -3, z, ['red_carpet', 'green_carpet', 'white_carpet'][(x + z) % 3]);
-      fill(31, -4, 17, 32, -3, 17, 'bookshelf');
-      // Gym corner: rubber mats with two exercise mats, and the dumbbell rack.
+      fill(31, -4, 17, 32, -3, 17, 'bookshelf'); fill(31, -2, 17, 32, -2, 17, 'smooth_quartz_slab[type=bottom]');
+      // Gym: black rubber mats with blue and green exercise mats, dumbbell rack, step platform, exercise ball, foam roller.
       fill(16, -4, 11, 21, -4, 14, 'black_carpet'); fill(17, -4, 12, 17, -4, 14, 'blue_carpet'); fill(20, -4, 12, 20, -4, 14, 'green_carpet');
-      fill(16, -4, 10, 17, -4, 10, 'polished_blackstone_slab[type=bottom]');
+      fill(16, -4, 10, 17, -4, 10, 'polished_blackstone_slab[type=top]'); fill(16, -3, 10, 17, -3, 10, 'chain[axis=x]');
+      fill(16, -4, 13, 16, -4, 14, 'polished_blackstone_slab[type=bottom]'); set(21, -4, 11, 'gray_wool'); set(21, -4, 12, 'orange_terracotta');
+      // Bar: white quartz counter over the cabinets and beverage fridge.
+      fill(23, -3, 10, 28, -3, 10, 'smooth_quartz_slab[type=bottom]');
+      // Boiler room: blue boiler with its flue, expansion tank, copper pipes.
+      fill(23, -4, 3, 23, -3, 3, 'light_blue_terracotta'); fill(23, -2, 3, 23, -1, 3, 'chain[axis=y]'); set(24, -2, 3, 'iron_block');
+      fill(25, -4, 2, 25, -2, 2, 'lightning_rod[facing=up]'); fill(23, -1, 2, 25, -1, 2, 'lightning_rod[facing=east]');
     }
     // Recessed lights.
     for (const x of [16, 25, 35, 41, 48]) for (const z of [4, 8, 13, 16]) if (inside(x, z) && !storage(x, z) && at(x, 0, z) === 'smooth_quartz') set(x, 0, z, 'glowstone');
