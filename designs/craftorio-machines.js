@@ -133,3 +133,110 @@ function clock({ set }) {
   set(0, 1, 1, 'piston[extended=false,facing=east]'); set(3, 1, 1, 'piston[extended=false,facing=west]');
   set(1, 1, 1, 'redstone_block'); set(2, 1, 2, dust('north', 'south'));
 }
+
+// ---------- iron ----------
+// 22 × 22 with a 3-wide control strip on the west (local x -3 to -1). Two golem cells, 28 blocks apart so
+// neither notices the other's golems. In each: 3 villagers in a glass pod see a zombie, panic, and a golem
+// lands on the platform below (everything else in reach is glass, which golems can't spawn on). Water takes it
+// to a 4 × 4 hole, where lava held up by open fence gates burns its head while the iron drops clear underneath.
+//
+// Villagers must sleep once a day and can't while they see the zombie. Two inverted daylight detectors close a
+// shutter between them when the sky signal is 4 to 8, about half a minute at dusk and again at dawn. Rain (3)
+// doesn't trip it. A torch tower carries the same signal to the upper cell.
+export const IRON = { cells: [6, 34], V: 6 };
+export function ironFarm(t) {
+  const { set, fill } = t, rep = (f) => `repeater[delay=1,facing=${f},locked=false,powered=false]`;
+  fill(-3, 0, 0, 21, 0, 21, 'smooth_stone'); for (const k of [0, 21]) fill(-3, 0, k, 21, 0, k, 'iron_block'); fill(-3, 0, 0, -3, 0, 21, 'iron_block'); fill(21, 0, 0, 21, 0, 21, 'iron_block');
+  for (const x of [0, 21]) for (const z of [0, 21]) fill(x, 1, z, x, IRON.cells[1] + 2, z, DEEP);
+  for (const P of IRON.cells) {
+    const V = P + IRON.V, C = V + 4;
+    // Platform: water from the east and west edges into a trench one block down, then along it to the hole.
+    fill(1, P, 1, 20, P, 20, 'smooth_stone'); fill(9, P - 1, 1, 12, P - 1, 20, 'smooth_stone'); fill(9, P, 1, 12, P, 20, 'air');
+    fill(8, P - 1, 0, 8, P - 1, 21, 'stone_bricks'); fill(13, P - 1, 0, 13, P - 1, 21, 'stone_bricks'); fill(9, P - 1, 0, 12, P, 0, 'stone_bricks'); fill(9, P - 1, 21, 12, P, 21, 'stone_bricks');
+    for (let y = P; y <= P + 2; y++) { const b = y === P + 2 ? 'glass' : 'stone_bricks'; fill(0, y, 0, 21, y, 0, b); fill(0, y, 21, 21, y, 21, b); fill(0, y, 0, 0, y, 21, b); fill(21, y, 0, 21, y, 21, b); }
+    for (let z = 1; z <= 20; z++) for (let i = 0; i < 8; i++) for (const x of [1 + i, 20 - i]) set(x, P + 1, z, `water[level=${i}]`);
+    for (let x = 9; x <= 12; x++) for (let i = 0; i < 8; i++) for (const z of [1 + i, 20 - i]) set(x, P, z, `water[level=${i}]`);
+    // Kill chamber.
+    const h = P - 5;
+    for (let y = h; y <= P - 1; y++) { fill(8, y, 8, 13, y, 13, y === h + 3 ? 'stone_bricks' : y >= h + 1 && y < P - 1 ? 'glass' : 'stone_bricks'); fill(9, y, 9, 12, y, 12, 'air'); }
+    for (let x = 9; x <= 12; x++) for (let z = 9; z <= 12; z++) {
+      const edge = (x === 9 || x === 12) + (z === 9 || z === 12);
+      set(x, h, z, hop(z > 9 ? 'north' : 'west'));
+      set(x, h + 2, z, 'crimson_fence_gate[facing=north,in_wall=false,open=true,powered=false]'); set(x, h + 3, z, `lava[level=${edge * 2}]`);
+    }
+    set(8, h, 9, hop('west')); if (h === 1) { fill(7, h, 9, 1, h, 9, hop('west')); set(0, h, 9, BARREL); }
+    // Pod: beds along the north, floor of glass, window with a shutter, zombie behind it.
+    fill(8, V - 1, 8, 12, V + 3, 14, 'glass'); fill(9, V, 9, 11, V + 2, 11, 'air');
+    for (const x of [9, 10, 11]) { set(x, V, 9, 'white_bed[facing=north,occupied=false,part=head]'); set(x, V, 10, 'white_bed[facing=north,occupied=false,part=foot]'); set(x, V + 1, 12, 'air'); set(x, V + 2, 12, 'smooth_stone'); set(x, V + 3, 12, 'sticky_piston[extended=false,facing=down]'); set(x, V + 4, 12, 'glass'); }
+    fill(9, V - 1, 13, 11, V + 3, 13, 'smooth_stone'); fill(10, V, 13, 10, V + 1, 13, 'air'); fill(8, V, 14, 12, V + 2, 14, 'smooth_stone'); fill(9, V - 1, 13, 11, V - 1, 13, 'glass');
+    fill(8, V + 3, 14, 12, V + 3, 14, 'glass'); fill(8, V, 14, 12, V + 2, 14, 'glass');
+    // Signal line in from the control strip, on glass, over to the blocks behind the pistons.
+    fill(0, C - 1, 13, 8, C - 1, 13, 'glass'); set(0, C, 13, rep('west')); for (let x = 1; x <= 11; x++) set(x, C, 13, dust('east', 'west'));
+  }
+  // Control strip, on the lower cell's level.
+  const C = IRON.cells[0] + IRON.V + 4, D = 'daylight_detector[inverted=true,power=0]';
+  fill(-3, C - 1, 0, -1, C - 1, 13, 'glass'); for (const [x, z] of [[-3, 0], [-1, 0], [-3, 13]]) fill(x, 1, z, x, C - 2, z, DEEP);
+  set(-1, C, 0, D); set(-1, C, 1, dust('north', 'south')); set(-1, C, 2, 'comparator[facing=north,mode=subtract,powered=false]');
+  for (let z = 3; z <= 6; z++) set(-1, C, z, dust('north', 'south')); set(-1, C, 7, rep('north')); for (let z = 8; z <= 12; z++) set(-1, C, z, dust('north', 'south'));
+  set(-3, C, 13, D); for (let z = 4; z <= 12; z++) set(-3, C, z, dust('north', 'south')); set(-3, C, 3, rep('south'));
+  set(-3, C, 2, dust('east', 'south')); set(-2, C, 2, dust('east', 'west'));
+  pipe(t);
+  const top = IRON.cells[1] + IRON.V + 4;
+  for (let y = C; y <= top; y++) set(-1, y, 13, (y - C) % 2 ? `redstone_torch[lit=${(y - C) % 4 === 1}]` : DEEP);
+}
+// The upper cell's iron: out through the west rim, then down the strip to the shared barrel.
+function pipe({ set, fill }) {
+  const h = IRON.cells[1] - 5;
+  for (let x = 7; x >= 0; x--) set(x, h, 9, hop('west')); set(-1, h, 9, hop('west')); set(-2, h, 9, hop('down'));
+  for (let y = h - 1; y >= 2; y--) set(-2, y, 9, hop('down')); set(-2, 1, 9, hop('east')); set(-1, 1, 9, hop('east'));
+}
+
+// ---------- wheat ----------
+// 24 × 24, three storeys of four fields. Each field is 10 × 10 with one farmer whose pockets are full of seeds:
+// he keeps replanting but can't pick up wheat, so it stays on the ground for the hopper minecarts looping
+// underneath. Water is a waterlogged slab, so the rails below stay dry.
+export const WHEAT = { tiers: 3, tier: 6, at: [1, 13] };
+export function wheatFarm(t, accent = 'hay_block') {
+  const { set, fill } = t;
+  for (let n = 0; n < WHEAT.tiers; n++) {
+    const y = n * WHEAT.tier; fill(0, y, 0, 23, y + 2, 23, 'smooth_stone'); fill(0, y + 3, 0, 23, y + 5, 23, 'glass');
+    for (const k of [0, 23]) { fill(0, y + 2, k, 23, y + 2, k, accent); fill(k, y + 2, 0, k, y + 2, 23, accent); }
+    for (const x of [0, 11, 12, 23]) for (const z of [0, 11, 12, 23]) fill(x, y + 1, z, x, y + 5, z, 'stripped_spruce_log[axis=y]');
+    for (const X of WHEAT.at) for (const Z of WHEAT.at) {
+      fill(X, y + 2, Z, X + 9, y + 2, Z + 9, 'farmland[moisture=7]'); fill(X, y + 3, Z, X + 9, y + 3, Z + 9, 'wheat[age=7]'); fill(X, y + 4, Z, X + 9, y + 5, Z + 9, 'air');
+      for (const k of [4, 5]) { set(X + k, y + 2, Z + k, 'smooth_stone_slab[type=bottom,waterlogged=true]'); set(X + k, y + 3, Z + k, 'air'); }
+      set(X, y + 2, Z + 9, 'smooth_stone'); set(X, y + 3, Z + 9, 'composter[level=0]'); set(X + 9, y + 2, Z, 'smooth_stone'); set(X + 9, y + 3, Z, 'air');
+      for (const a of [2, 7]) for (const b of [2, 7]) set(X + a, y + 5, Z + b, 'lantern[hanging=true,waterlogged=false]');
+      for (let k = 0; k < 10; k += 2) for (const [x, east] of [[X + k, 1], [X + k + 1, 0]]) for (let i = 0; i < 10; i++) {
+        const s = i === 0 ? (east ? 'south_east' : 'south_west') : i === 9 ? (east ? 'north_east' : 'north_west') : 'north_south', boost = i === 5;
+        if (boost) set(x, y, Z + i, 'redstone_block'); else if (east && i < 3) set(x, y, Z + i, hop('north'));
+        set(x, y + 1, Z + i, boost ? 'powered_rail[powered=true,shape=north_south,waterlogged=false]' : rail(s));
+      }
+    }
+    for (const z of [0, 12]) { fill(1, y, z, 22, y, z, hop('east')); if (n) set(23, y, z, hop('down')); if (n < WHEAT.tiers - 1) for (let q = y + 1; q <= y + 5; q++) set(23, q, z, hop('down')); }
+  }
+  for (const z of [0, 12]) set(23, 0, z, BARREL);
+  const top = WHEAT.tiers * WHEAT.tier; fill(0, top, 0, 23, top, 23, 'smooth_stone_slab[type=bottom,waterlogged=false]');
+}
+
+// ---------- sorting annex ----------
+// The Hub's golem bays again (see craftorio-hub.js), three rows of three on each of three floors. Items the Hub
+// didn't know arrive over the top floor's first copper chest. Rows snake back and forth and each floor drops into
+// the one below, so anything nobody knows ends in one Misc barrel at the bottom.
+export const ANNEX = { floors: [10, 5, 0], bays: 3, rows: 3, perBay: 8 };
+export function annexFloor(t, last) {
+  const { set } = t, row = (r) => {
+    for (let n = 0; n < ANNEX.bays; n++) {
+      const x = -7 * n, ch = (id, f, ty) => `${id}[facing=${f},type=${ty},waterlogged=false]`;
+      for (const w of [x, x - 5, x - 6]) for (const s of [0, 3]) { r.fill(w, 1, s, w, 2, s, DEEP); r.set(w, 3, s, 'waxed_cut_copper_slab[type=bottom,waterlogged=false]'); }
+      r.set(x, 1, 1, ch('waxed_copper_chest', 'west', 'right')); r.set(x, 1, 2, ch('waxed_copper_chest', 'west', 'left')); r.fill(x, 2, 1, x, 2, 2, 'glass');
+      for (const e of [x - 1, x - 3]) for (const y of [1, 2]) { r.set(e, y, 0, ch('chest', 'south', 'left')); r.set(e - 1, y, 0, ch('chest', 'south', 'right')); r.set(e, y, 3, ch('chest', 'north', 'right')); r.set(e - 1, y, 3, ch('chest', 'north', 'left')); }
+      r.set(x - 5, 1, 1, hop('west')); r.set(x - 5, 1, 2, DEEP); r.set(x - 5, 2, 1, ch('chest', 'east', 'left')); r.set(x - 5, 2, 2, ch('chest', 'east', 'right'));
+      r.set(x - 6, 1, 1, hop('west')); r.set(x - 6, 1, 2, DEEP); r.fill(x - 6, 2, 1, x - 6, 2, 2, 'glass');
+    }
+  };
+  row(placed(t, [0, 0, 0], 0)); row(placed(t, [-20, 0, 10], 2)); row(placed(t, [0, 0, 14], 0));
+  for (let z = 1; z <= 7; z++) set(-20, 1, z, hop('south'));
+  for (let z = 9; z <= 14; z++) set(0, 1, z, hop('south'));
+  if (last) set(-20, 1, 15, BARREL); else for (let y = 1; y >= -3; y--) set(-20, y, 15, hop('down'));
+}
