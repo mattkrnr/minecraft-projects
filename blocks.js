@@ -87,6 +87,9 @@ add('natural', [
   ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
   ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
   ['farmland', '#5a3a20'], ['nether_portal', '#8a35d6', { see: true }], ['melon', '#72931e'], ['pumpkin', '#c67618'], ['carved_pumpkin', '#c67618'],
+  ['sugar_cane', '#95c165', { shape: 'small' }], ['bamboo', '#6f9a2b', { shape: 'small' }], ['kelp', '#578c2d', { shape: 'small' }], ['kelp_plant', '#578c2d', { shape: 'small' }],
+  ['wheat', '#c9ab45', { shape: 'small' }], ['oak_sapling', '#4f7a2c', { shape: 'small' }], ['dried_kelp_block', '#323a26'], ['magma_block', '#8e3f1f'], ['crimson_nylium', '#821f1f'],
+  ['spawner', '#24343f', { see: true }], ['cobweb', '#e4e9ea', { see: true }],
   ['hay_block', '#a68b0c'], ['bone_block', '#e1ddc9'], ['honeycomb_block', '#e5941e'], ['slime_block', '#70c05a', { see: true }],
 ]);
 add('metal', [

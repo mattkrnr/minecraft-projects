@@ -75,6 +75,11 @@ async function generate(design) {
   const fn = Object.values(mod).find(f => typeof f === 'function' && /^build/.test(f.name));
   return fn();
 }
+// Designs can name the parts of a big site, so the 3D tab can list them and fly to each one.
+async function designPlaces(design) {
+  if (!design) return [];
+  try { return (await import(`./designs/${design}.js`)).places?.() || []; } catch { return []; }
+}
 async function saveProject(p, fields) {
   const { error } = await sb.from('mc_projects').update({ ...fields, updated_at: new Date().toISOString() }).eq('id', p.id);
   if (fail(error, 'save')) return false;
@@ -263,7 +268,8 @@ function render3D(p, model) {
       <button class="btn ghost sm" id="expLit">Download .litematic</button>
       <button class="btn ghost sm" id="expJson">Build JSON</button>
     </div>
-    <p class="small muted" id="info"></p>`;
+    <p class="small muted" id="info"></p>
+    <div id="places"></div>`;
   let viewer;
   try {
     viewer = new Viewer(el.querySelector('#cv'), model, {
@@ -320,6 +326,22 @@ function render3D(p, model) {
   }
   el.querySelector('#expLit').onclick = async () => download(`${fileName(p.name)}.litematic`, await writeLitematic(model, p.name, 'Matt'), 'application/octet-stream');
   el.querySelector('#expJson').onclick = () => download(`${fileName(p.name)}.json`, JSON.stringify(model.toJSON()), 'application/json');
+  designPlaces(p.design).then((list) => {
+    const box = el.querySelector('#places'); if (!box || !list.length) return;
+    const groups = [['afk', 'AFK spot', '#67aa17'], ['main', 'Run from the AFK spot', '#3fb0a4'], ['hands', 'You work these by hand', '#f8c527'], ['nether', 'Nether plot', '#c0392b'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
+    box.innerHTML = groups.map(([kind, label, color]) => {
+      const items = list.map((x, i) => [x, i]).filter(([x]) => x.kind === kind); if (!items.length) return '';
+      return `<h2>${label}</h2><div class="swatches">${items.map(([x, i]) => `<button class="swb" data-place="${i}"><span class="sw" style="background:${color}"></span>${esc(x.name)}</button>`).join('')}</div>`;
+    }).join('') + `<p class="small muted">Tap a name to fly to it. Fit goes back to the whole site.</p>`;
+    // The note sits right under the 3D view, so it's readable on a phone after the page scrolls up.
+    const note = document.createElement('p'); note.className = 'small hidden'; el.querySelector('#vw').after(note);
+    box.querySelectorAll('[data-place]').forEach(b => b.onclick = () => {
+      const x = list[+b.dataset.place]; viewer.focus(x.lo, x.hi);
+      box.querySelectorAll('[data-place]').forEach(o => o.classList.toggle('on', o === b));
+      note.innerHTML = `<b>${esc(x.name)}:</b> ${esc(x.text)}`; note.classList.remove('hidden');
+      el.querySelector('#vw').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
   updateDirty();
   document.onkeydown = (e) => {
     if (route().tab !== '3d' || !admin || e.target.closest('input,textarea')) return;
