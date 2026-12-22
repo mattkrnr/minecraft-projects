@@ -1,12 +1,16 @@
 // Survival build guide for Suburban Home. Coordinates are the ones used in designs/suburban.js
 // (x east, z south, y up); `offset` turns model cells into them.
 import { baseId } from '../blocks.js';
+import { suburbanLayout } from '../designs/suburban.js';
 
-export const guide = {
-  size: [88, 41, 106],
+// One guide for every version of the house: positions come from the same layout numbers as the design.
+export function makeSuburbanGuide(opts = {}) {
+  const L = suburbanLayout(opts), { zb, zp, zf, zg, yc, dz } = L, depth = L.Z1 + 42, high = L.H - 5;
+  return {
+  size: [88, L.H, depth],
   offset: [-20, -5, -41],
-  intro: 'An 88 × 106 lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. Covers the basement, the exterior, the main floor walls, doors and floors, the yard and the sheds. Furniture is in the separate Suburban Home Interior project, at the same origin.',
-  site: 'Pick flat grass at least 88 blocks east–west and 106 north–south, with 36 blocks of open air above. The origin is the northwest corner at the basement floor. Set its Y to 5 below your grass blocks, so the lawn you already have counts as built.',
+  intro: `An 88 × ${depth} lot with the front facing south. Needs Minecraft 1.21.4 or later, for the pale oak fences. Covers the basement, the exterior, the main floor walls, doors and floors, the yard and the sheds. The furnished versions add furniture at the same origin.`,
+  site: `Pick flat grass at least 88 blocks east–west and ${depth} north–south, with ${high} blocks of open air above. The origin is the northwest corner at the basement floor. Set its Y to 5 below your grass blocks, so the lawn you already have counts as built.`,
   phases: [
     {
       key: 'basement', name: 'Basement', access: 'Dig it out first, while there’s nothing above you. The stairs come up into the kitchen later.',
@@ -127,19 +131,22 @@ export const guide = {
   // Which phase a block belongs to. Works from position and type, so edits to the build still land somewhere sensible.
   phaseOf(x, y, z, state) {
     const b = baseId(state), leaf = b.endsWith('_leaves');
-    if (y < 0 || (y === 0 && x >= 0 && x <= 53 && z >= 1 && z <= 18 && b !== 'dirt')) return 'basement';
+    if (y < 0 || (y === 0 && x >= 0 && x <= 53 && z >= 1 && z <= zf && b !== 'dirt')) return 'basement';
     if (y <= 0) return 'ground';
     if (b.endsWith('_log')) return 'trees';
     if (leaf) return y <= 4 ? 'planting' : 'trees';
-    if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 20 && z === 24)) return 'planting';
-    if ((x <= -5 && z >= 19 && z <= 27) || (z <= -26 && x >= 1 && x <= 15)) return 'sheds';
-    const inHouse = x >= 0 && x <= 53 && z >= 0 && z <= 21;
-    const bump = z === 0 && x >= 30 && x <= 38;
-    if (y <= 6 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 54 || (z === 0 && !bump))) return 'backyard';
-    if (y >= 7) return y === 7 && b === 'birch_planks' ? 'openings' : 'roof';
+    if (['azalea', 'fern', 'short_grass', 'nether_wart_block'].includes(b) || (x === 20 && z === 24 + dz)) return 'planting';
+    if ((x <= -5 && z >= 19 + dz && z <= 27 + dz) || (z <= -26 && x >= 1 && x <= 15)) return 'sheds';
+    const inHouse = x >= 0 && x <= 53 && z >= 0 && z <= zg + 1;
+    const bump = z === 0 && x >= 30 && x <= 36;
+    if (y <= yc - 1 && b !== 'smooth_quartz_slab' && b !== 'pale_oak_fence' && (z < 0 || x > 54 || (z === 0 && !bump))) return 'backyard';
+    if (y >= yc) return y === yc && b === 'birch_planks' ? 'openings' : 'roof';
     if (b === 'smooth_quartz_slab' || !inHouse) return 'roof';
-    if (y >= 2 && b !== 'clay' && x >= 1 && x <= 52 && z >= 2 && z <= (x <= 15 ? 18 : x <= 29 ? 14 : 17)) return 'rooms';
-    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === 20 && x >= 16 && x <= 29 && y === 6)) return 'openings';
+    if (y >= 2 && b !== 'clay' && x >= 1 && x <= 52 && z >= 2 && z <= (x <= 15 ? zg - 1 : x <= 29 ? zp - 1 : zf - 1)) return 'rooms';
+    if (/(_pane|_door|_trapdoor|_fence|_slab)$/.test(b) || b === 'lantern' || b === 'spruce_stairs' || b === 'birch_stairs' || (z === zg && x >= 16 && x <= 29 && y === yc - 1)) return 'openings';
     return 'shell';
   },
 };
+}
+
+export const guide = makeSuburbanGuide();

@@ -109,7 +109,7 @@ add('utility', [
   ['crafting_table', '#81613a'], ['furnace', '#6e6e6e'], ['blast_furnace', '#59585a'], ['smoker', '#6b5a46'], ['smithing_table', '#3a3c4a'],
   ['stonecutter', '#7a7471', { shape: 'half' }], ['loom', '#8f7a5d'], ['cartography_table', '#685140'], ['fletching_table', '#c5b484'],
   ['anvil', '#444444', { shape: 'small' }], ['enchanting_table', '#3f1a25', { shape: 'half' }], ['bookshelf', '#75603e'], ['lectern', '#ad8a52', { shape: 'half' }],
-  ['composter', '#7e5a2c'], ['cauldron', '#3d3d3f'], ['water_cauldron', '#3f76e4'], ['grindstone', '#8e8e8e', { shape: 'half' }], ['beacon', '#75dcd7', { see: true }], ['ender_chest', '#1c2b2e', { shape: 'small' }],
+  ['composter', '#7e5a2c'], ['cauldron', '#3d3d3f'], ['water_cauldron', '#3f76e4'], ['brewing_stand', '#7a7a6e', { shape: 'small' }], ['grindstone', '#8e8e8e', { shape: 'half' }], ['beacon', '#75dcd7', { see: true }], ['ender_chest', '#1c2b2e', { shape: 'small' }],
   ['torch', '#ffd25e', { shape: 'small' }], ['soul_torch', '#6ce0e8', { shape: 'small' }], ['lantern', '#e2a24a', { shape: 'small' }],
   ['soul_lantern', '#53b8bd', { shape: 'small' }], ['end_rod', '#e8dfd2', { shape: 'small' }], ['ladder', '#7d6439', { shape: 'flat' }],
   ['scaffolding', '#c8a560', { see: true }], ['flower_pot', '#7a4130', { shape: 'small' }], ['oak_sign', '#a2834f', { shape: 'small', stack: 16 }],
