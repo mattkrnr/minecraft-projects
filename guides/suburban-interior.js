@@ -5,10 +5,10 @@ import { buildSuburban, SUBURBAN_VERSIONS } from '../designs/suburban.js';
 
 const INTROS = {
   base: 'The Suburban Home with furniture in every room, upstairs and in the basement.',
-  v1: 'Version 1: calcite walls, honey oak floors and white tile.',
-  v2: 'Version 2: calcite walls, birch plank floors and gray stone tile.',
-  v3: 'Version 3: calcite walls, stripped birch board floors and white tile.',
-  v4: 'Version 4: calcite walls, pale whitewashed floors and gray stone tile.',
+  v1: 'Version 1: calcite walls, oak floors and white tile.',
+  v2: 'Version 2: birch plank walls, oak floors and gray stone tile.',
+  v3: 'Version 3: stripped birch walls, oak floors and white tile.',
+  v4: 'Version 4: stripped birch walls, dark spruce floors and gray stone tile.',
 };
 
 export function makeInteriorGuide(version = 'base') {
