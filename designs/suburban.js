@@ -16,6 +16,8 @@ export const SUBURBAN_VERSIONS = {
   v2: { ...SIZE, style: 'v2' },
   v3: { ...SIZE, style: 'v3' },
   v4: { ...SIZE, style: 'v4' },
+  v5: { ...SIZE, style: 'v5' },
+  v6: { ...SIZE, style: 'v6' },
 };
 
 // Every z position in the house comes from these few numbers. Kept in one place so the guide can use them too.
@@ -40,6 +42,9 @@ const STYLES = {
   v2: { ...COZY, name: 'birch plank walls, oak floors, gray stone tile', wall: 'birch_planks', floor: 'oak_planks', tile: 'polished_andesite', dark: 'oak_planks' },
   v3: { ...COZY, name: 'stripped birch walls, oak floors, white tile', wall: 'stripped_birch_log[axis=y]', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
   v4: { ...COZY, name: 'stripped birch walls, dark spruce floors, gray stone tile', wall: 'stripped_birch_log[axis=y]', floor: 'spruce_planks', tile: 'polished_andesite', dark: 'spruce_planks' },
+  // v5 and v6 each change one thing from v1: sandstone on the walls, or on the floors.
+  v5: { ...COZY, name: 'smooth sandstone walls, oak floors, white tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
+  v6: { ...COZY, name: 'calcite walls, sandstone floors, white tile', wall: 'calcite', floor: 'sandstone', tile: 'quartz_bricks', dark: 'sandstone' },
 };
 
 const X0 = -20, X1 = 67, Z0 = -41, Y0 = -5;
