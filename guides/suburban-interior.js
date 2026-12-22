@@ -6,9 +6,9 @@ import { buildSuburban, SUBURBAN_VERSIONS } from '../designs/suburban.js';
 const INTROS = {
   base: 'The Suburban Home with furniture in every room, upstairs and in the basement.',
   v1: 'Version 1: calcite walls, honey oak floors and white tile.',
-  v2: 'Version 2: warm plaster walls, dark walnut floors and light stone tile.',
-  v3: 'Version 3: calcite walls, oak parquet and a black and white checkerboard.',
-  v4: 'Version 4: warm plaster walls, pale whitewashed floors and gray stone tile.',
+  v2: 'Version 2: calcite walls, birch plank floors and gray stone tile.',
+  v3: 'Version 3: calcite walls, stripped birch board floors and white tile.',
+  v4: 'Version 4: calcite walls, pale whitewashed floors and gray stone tile.',
 };
 
 export function makeInteriorGuide(version = 'base') {
@@ -21,11 +21,11 @@ export function makeInteriorGuide(version = 'base') {
       key: 'furniture', name: 'Furniture', access: 'Everything is inside, so work room by room with the doors open.',
       steps: [
         'Basement: storage shelves, the gaming nook, the TV area, the game table, ping pong and the gym.',
-        'Kitchen and dining room: cabinets first, then the counter tops, the island and stools, the table and chairs.',
+        'Kitchen and dining room: cabinets first, then the counter tops, the fridge, the table and chairs.',
         'Living room and fireplace room: rugs first, then sofas (stair seats, wool backs and arms), tables and lamps.',
         'Garage: the SUV, shelving and the workbench.',
         'Bedrooms and baths. Place each bed from the foot end so it faces the right way. Fill the tub with water buckets.',
-        'Hang the lights, fan blades and banners last. Banners are the TVs, monitors, curtains, coats, towels and art.',
+        'Hang the lights, fan blades and banners last. Banners are the curtains, coats, towels and art; the TVs and monitors are black concrete.',
       ],
       check: 'Walk every room. Beds, stairs used as chairs and doors are the blocks Easy Place most often turns the wrong way.',
       gather: 'Wool and carpet need shears and dye. Quartz, glowstone and shroomlight come from the Nether. Banners need a loom only for patterns; these are plain. Chiseled bookshelves, brewing stands and candles are the bottles and books.',
