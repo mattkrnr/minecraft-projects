@@ -1,5 +1,5 @@
-// Craftorio with Farms: the Craftorio site plus every farm that feeds it, to judge space and pick the
-// AFK spot. Farms are true-to-size shapes with no working redstone yet.
+// Craftorio with Farms: the Craftorio site plus every farm that feeds it. Farms marked `works` are real
+// machines (craftorio-machines.js, and the Ruin's smelter); the rest are true-to-size shapes for now.
 //
 // Same world coords as craftorio.js: x east, z south, y up, Hub centered on (0, 0).
 //   corners   mob and golem towers, inside the square the belt makes around the round loop
@@ -9,6 +9,8 @@
 // floor, since everything goes through the sorters anyway.
 import { Model } from '../model.js';
 import { buildCraftorio } from './craftorio.js';
+import { smelter } from './ruin.js';
+import { placed, rowFarm, flushTower } from './craftorio-machines.js';
 
 const OX = 124, OZ = 124, SIZE = [248, 64, 306];
 const SITE = 79;             // buildCraftorio() trims to a box that starts at (-79, -79)
@@ -23,22 +25,37 @@ const WATER = 'water[level=0]';
 // Rectangles are inclusive. `spawn` is the box of floors where hostile mobs have to spawn.
 // zone: main = runs from the AFK spot, hands = you stand at it, nether = the other dimension.
 export const FARMS = [
-  { key: 'creeper', name: 'Creeper farm', item: 'Gunpowder', zone: 'main', x: [58, 79], z: [-79, -58], h: 30, spawn: [6, 24] },
-  { key: 'mob', name: 'Spider / mob farm', item: 'String', zone: 'main', x: [-80, -59], z: [-79, -58], h: 30, spawn: [6, 24] },
+  { key: 'creeper', name: 'Creeper farm', item: 'Gunpowder, plus string from spiders', zone: 'main', works: true, x: [58, 79], z: [-79, -58], h: 47, spawn: [28, 44],
+    setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
+  { key: 'mob', name: 'Spider / mob farm', item: 'String, plus bones, arrows, gunpowder and rotten flesh', zone: 'main', works: true, x: [-80, -59], z: [-79, -58], h: 47, spawn: [28, 44],
+    setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
   { key: 'drowned', name: 'Drowned farm', item: 'Copper ingots', zone: 'main', x: [-80, -59], z: [58, 79], h: 30, spawn: [12, 24], note: 'Zombies fall into a water tank and turn into drowned, so it works away from an ocean.' },
   { key: 'iron', name: 'Iron farm', item: 'Iron ingots', zone: 'main', x: [58, 79], z: [58, 79], h: 22, note: 'Kept far from the wheat villagers so the two don’t share beds.' },
   { key: 'tree', name: 'Tree farm', item: 'Logs', zone: 'hands', x: [-43, -18], z: [-111, -86], h: 9 },
-  { key: 'bamboo', name: 'Bamboo farm', item: 'Bamboo', zone: 'main', x: [8, 37], z: [-101, -86], h: 13 },
-  { key: 'smelter', name: 'Super smelter', item: 'Stone, smooth stone, glass, smooth quartz', zone: 'main', x: [86, 97], z: [-42, -11], h: 10 },
+  { key: 'bamboo', name: 'Bamboo farm', item: 'Bamboo', zone: 'main', works: true, x: [8, 37], z: [-101, -86], h: 24, rate: 'About 11,800 an hour',
+    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the west end.'] },
+  { key: 'smelter', name: 'Super smelter', item: 'One storey each for stone, smooth stone, glass and smooth quartz', zone: 'main', works: true, x: [86, 97], z: [-42, -11], h: 32, rate: 'Up to 5,760 items an hour per storey, 23,040 in all',
+    setup: ['Put a hopper minecart on each parking rail, two per storey: one for items, one for fuel.', 'Fill the item chest and the fuel chest, then press the start button once.', 'Keep one storey to one material.'] },
   { key: 'kelp', name: 'Kelp farm', item: 'Kelp, for smelter fuel', zone: 'main', x: [86, 101], z: [6, 29], h: 13 },
   { key: 'cobble', name: 'Cobblestone generator', item: 'Cobblestone', zone: 'hands', x: [86, 99], z: [36, 49], h: 7 },
   { key: 'witch', name: 'Witch farm', item: 'Redstone dust', zone: 'main', x: [-28, -10], z: [86, 104], h: 18, spawn: [2, 8], witch: true, note: 'Has to sit exactly on a real swamp hut, so the hut decides where the whole site goes.' },
   { key: 'portal', name: 'Nether portal', item: 'Gold, quartz and blaze rods arrive here', zone: 'link', x: [14, 24], z: [86, 94], h: 9 },
   { key: 'wheat', name: 'Villager wheat farm', item: 'Wheat', zone: 'main', x: [-110, -87], z: [-42, -19], h: 10 },
-  { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', x: [-102, -87], z: [6, 37], h: 13 },
+  { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', works: true, x: [-102, -87], z: [6, 37], h: 24, rate: 'About 1,800 an hour',
+    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the north end.'] },
   { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', x: [-38, -9], z: [136, 165], h: 38 },
   { key: 'barter', name: 'Bartering station', item: 'Nether quartz', zone: 'nether', x: [-3, 8], z: [144, 157], h: 8 },
   { key: 'blaze', name: 'Blaze farm', item: 'Blaze rods', zone: 'nether', x: [16, 34], z: [141, 159], h: 14, note: 'Has to be built around a real fortress spawner, and you stand within 16 blocks of it.' },
+];
+
+// Reserved plots, outlined in white. farm: inside the mob range, so any farm fits. shop: corners just past
+// the mob range but still loaded, for new shops or more sorting.
+export const ROOM = [
+  { name: 'Farm plot A', kind: 'farm', x: [42, 57], z: [-103, -86] }, { name: 'Farm plot B', kind: 'farm', x: [-60, -47], z: [-101, -86] },
+  { name: 'Farm plot C', kind: 'farm', x: [-52, -32], z: [86, 104] }, { name: 'Farm plot D', kind: 'farm', x: [30, 52], z: [86, 104] },
+  { name: 'Farm plot E', kind: 'farm', x: [-104, -87], z: [41, 56] }, { name: 'Farm plot F', kind: 'farm', x: [-102, -87], z: [-58, -45] }, { name: 'Farm plot G', kind: 'farm', x: [86, 101], z: [-60, -45] },
+  { name: 'Shop plot NE', kind: 'shop', x: [86, 111], z: [-112, -87] }, { name: 'Shop plot NW', kind: 'shop', x: [-112, -87], z: [-112, -87] },
+  { name: 'Shop plot SE', kind: 'shop', x: [86, 111], z: [86, 111] }, { name: 'Shop plot SW', kind: 'shop', x: [-112, -87], z: [86, 111] },
 ];
 
 const mid = ([a, b]) => Math.floor((a + b) / 2);
@@ -57,8 +74,10 @@ export const places = () => [
     const where = f.zone === 'main' ? `Runs from AFK spot: farthest corner is ${f.spawn ? `${r.blocks} of ${REACH}` : r.flat} blocks away, needs simulation distance ${r.chunks}+.`
       : f.zone === 'hands' ? 'Semi-manual: you stand at the yellow block to work it.'
       : f.zone === 'nether' ? 'In the Nether, so it doesn’t run while you’re at the main AFK spot.' : 'Belt link to the Nether plot.';
-    return { name: f.name, kind: f.zone, lo: [f.x[0] + OX, 0, f.z[0] + OZ], hi: [f.x[1] + OX, f.h, f.z[1] + OZ], text: `${f.item}. ${w} × ${d}, ${f.h} tall. ${where}${f.note ? ' ' + f.note : ''}` };
+    return { name: f.name, kind: f.zone, works: !!f.works, setup: f.setup, lo: [f.x[0] + OX, 0, f.z[0] + OZ], hi: [f.x[1] + OX, f.h, f.z[1] + OZ], text: `${f.item}. ${w} × ${d}, ${f.h} tall. ${f.works ? '' : 'Shape only so far. '}${f.rate ? f.rate + '. ' : ''}${where}${f.note ? ' ' + f.note : ''}` };
   }),
+  ...ROOM.map(r => ({ name: r.name, kind: 'room', lo: [r.x[0] + OX, 0, r.z[0] + OZ], hi: [r.x[1] + OX, 12, r.z[1] + OZ],
+    text: `Empty ${r.x[1] - r.x[0] + 1} × ${r.z[1] - r.z[0] + 1} plot next to a belt. ${r.kind === 'farm' ? 'Inside the mob range, so any overworld farm can go here.' : 'Outside the mob range but still loaded, so use it for a new shop or more sorters, not a mob farm.'}` })),
 ];
 
 export function buildCraftorioFarms() {
@@ -77,6 +96,7 @@ export function buildCraftorioFarms() {
   const byKey = Object.fromEntries(FARMS.map(f => [f.key, f]));
   for (const f of FARMS) BUILD[f.key](t, f);
   belts(t, byKey);
+  for (const r of ROOM) { frame(t, r.x, r.z, 0, 'white_concrete'); for (const [a, b] of corners(r)) fill(a, 1, b, a, 2, b, r.kind === 'farm' ? 'lime_concrete' : 'light_blue_concrete'); }
   afkCabin(t);
   // Edge of the mob range at ground level, dotted.
   const R = Math.sqrt(REACH ** 2 - AFK[1] ** 2);
@@ -118,17 +138,11 @@ function tower(t, f, { wall, accent, floors, inside }) {
 // ---------- farms ----------
 const BUILD = {
   creeper(t, f) {
-    // Trapdoors under each ceiling leave room for creepers but not for anything taller.
-    tower(t, f, { wall: 'deepslate_bricks', accent: 'green_concrete', floors: [7, 11, 15, 19, 23], inside: (y, x, z, cx, cz) => {
-      for (let a = x[0] + 2; a < x[1]; a += 3) for (let b = z[0] + 2; b < z[1]; b += 3) if (Math.abs(a - cx) > 2 && Math.abs(b - cz) > 2) t.set(a, y + 2, b, 'dark_oak_trapdoor[facing=north,half=top,open=false,powered=false,waterlogged=false]');
-    } });
+    // Trapdoors under each ceiling leave room for creepers and spiders, but nothing taller.
+    flushTower(placed(t, [f.x[0], 0, f.z[0]], 0), { wall: 'deepslate_bricks', accent: 'green_concrete', creepers: true, outward: -1 });
     face(t, f, 'lime_concrete', 'black_concrete');
   },
-  mob(t, f) {
-    tower(t, f, { wall: 'cobbled_deepslate', accent: 'white_concrete', floors: [7, 11, 15, 19, 23] });
-    // Cobwebs on the roof corners mark which tower this is.
-    const y = f.h - 1; for (const [a, b] of corners(f, 3)) for (let i = -1; i <= 1; i++) { t.set(a + i, y, b, 'cobweb'); t.set(a, y, b + i, 'cobweb'); }
-  },
+  mob(t, f) { flushTower(placed(t, [f.x[0], 0, f.z[0]], 0), { wall: 'cobbled_deepslate', accent: 'white_concrete', outward: -1 }); },
   drowned(t, f) {
     tower(t, f, { wall: 'prismarine_bricks', accent: 'oxidized_cut_copper', floors: [15, 19, 23] });
     // Conversion tank under the spawn floors.
@@ -169,9 +183,9 @@ const BUILD = {
     }
     stand(t, mid(f.x), 0, mid(f.z)); fill(mid(f.x) + 1, 0, f.z[1] - 2, mid(f.x) + 1, 0, f.z[1], 'hopper[enabled=true,facing=south]');
   },
-  // Rows of cane or bamboo between piston walls, stacked in tiers, under glass.
-  bamboo(t, f) { rows(t, f, { crop: 'bamboo[age=1,leaves=none,stage=0]', soil: 'mud', accent: 'bamboo_planks', post: 'stripped_bamboo_block[axis=y]', tall: 4, tiers: [1, 7] }); },
-  cane(t, f) { rows(t, f, { crop: 'sugar_cane[age=0]', soil: 'mud', accent: 'lime_concrete', post: 'stripped_birch_log[axis=y]', tall: 3, tiers: [1, 7], water: true }); },
+  bamboo(t, f) { rowFarm(placed(t, [f.x[0], 0, f.z[0]], 0), { len: 30, crop: 'bamboo[age=0,leaves=none,stage=0]', accent: 'bamboo_planks', light: 'glowstone' }); },
+  // Turned so it runs north-south; local z points west.
+  cane(t, f) { rowFarm(placed(t, [f.x[1], 0, f.z[0]], 1), { len: 32, crop: 'sugar_cane[age=0]', wet: true, accent: 'lime_concrete' }); },
   kelp(t, f) {
     const { set, fill } = t, { x, z } = f;
     pad(t, f, 'prismarine_bricks', 'dark_prismarine');
@@ -181,15 +195,19 @@ const BUILD = {
     frame(t, x, z, 11, slab('dark_prismarine'), 1); fill(mid(x) - 1, 12, mid(z) - 1, mid(x) + 1, 13, mid(z) + 1, 'dried_kelp_block');
   },
   smelter(t, f) {
-    const { set, fill } = t, { x, z } = f, a = x[0] + 3, b = x[1] - 3;
-    pad(t, f, 'smooth_stone', 'bricks');
-    // Two facing banks of furnaces, hoppers above and below, minecart line over the top.
-    for (let k = z[0] + 2; k <= z[1] - 2; k++) for (const [c, face] of [[a, 'east'], [b, 'west']]) {
-      for (const y of [1, 4]) { set(c, y, k, 'hopper[enabled=true,facing=down]'); set(c, y + 1, k, `furnace[facing=${face},lit=true]`); set(c, y + 2, k, 'hopper[enabled=true,facing=down]'); }
-      set(c, 7, k, k % 8 ? 'rail[shape=north_south,waterlogged=false]' : 'powered_rail[powered=true,shape=north_south,waterlogged=false]');
+    // Four storeys of the Ruin's 16-furnace smelter, turned so the fronts face the Hub.
+    const { set, fill } = t, { x, z } = f, [x0, x1] = x, [z0, z1] = z;
+    for (let n = 0; n < 4; n++) {
+      const y = n * 8; fill(x0, y, z0, x1, y, z1, 'smooth_stone'); frame(t, x, z, y, 'bricks');
+      const p = placed(t, [x1 - 2, y, z0 + 4], 1); smelter(p.set, p.fill, 0, 1);
+      for (let k = z0; k <= z1; k += k + 8 > z1 && k < z1 ? z1 - k : 8) for (const c of x) fill(c, y + 1, k, c, y + 7, k, 'bricks');
+      // Ladder in the south end, with a hole through the floor above.
+      for (let q = 1; q <= 8; q++) set(x1 - 1, y + q, z1 - 1, 'ladder[facing=west,waterlogged=false]');
+      fill(x1, y + 1, z1 - 1, x1, y + 7, z1 - 1, 'bricks');
+      for (const k of [z0 + 2, z1 - 3]) set(x0 + 5, y + 7, k, 'lantern[hanging=true,waterlogged=false]');
     }
-    for (let k = z[0]; k <= z[1]; k += k + 8 > z[1] && k < z[1] ? z[1] - k : 8) { for (const c of x) fill(c, 1, k, c, 9, k, 'bricks'); fill(x[0], 9, k, x[1], 9, k, 'bricks'); }
-    fill(x[0], 9, z[0], x[0], 9, z[1], 'bricks'); fill(x[1], 9, z[0], x[1], 9, z[1], 'bricks'); fill(x[0] + 1, 10, z[0], x[1] - 1, 10, z[1], 'glass');
+    fill(x0, 32, z0, x1, 32, z1, 'glass'); frame(t, x, z, 32, 'bricks'); for (let n = 1; n < 4; n++) set(x1 - 1, n * 8, z1 - 1, 'ladder[facing=west,waterlogged=false]');
+    for (let n = 0; n < 4; n++) for (const k of [z0 + 2, z1 - 3]) set(x0 + 5, n * 8 + 7, k, 'lantern[hanging=true,waterlogged=false]');
   },
   cobble(t, f) {
     const { set, fill } = t, { x, z } = f, cx = mid(x), cz = mid(z);
@@ -267,25 +285,10 @@ const BUILD = {
   },
 };
 
-function rows(t, f, { crop, soil, accent, post, tall, tiers, water }) {
-  const { set, fill } = t, { x, z } = f, alongX = x[1] - x[0] > z[1] - z[0];
-  const U = alongX ? x : z, V = alongX ? z : x, p = (u, y, v, b) => alongX ? set(u, y, v, b) : set(v, y, u, b);
-  pad(t, f, 'smooth_stone', accent);
-  // Each tier, across: plants | piston wall | plants, twice, with a collection lane between.
-  for (const y of tiers) for (let u = U[0] + 1; u < U[1]; u++) for (const c of [V[0] + 4, V[1] - 4]) {
-    for (const v of [c - 1, c + 1]) { p(u, y, v, soil); for (let i = 1; i <= tall; i++) p(u, y + i, v, crop); }
-    p(u, y, c, 'smooth_stone'); p(u, y + 1, c, 'smooth_stone'); p(u, y + 2, c, 'piston[extended=false,facing=north]'); p(u, y + 3, c, 'observer[facing=north,powered=false]');
-    for (const v of [c - 2, c + 2]) p(u, y, v, water ? WATER : 'hopper[enabled=true,facing=down]');
-  }
-  const us = []; for (let u = U[0]; u < U[1] - 3; u += 8) us.push(u); us.push(U[1]);
-  for (let y = 1; y <= 12; y++) for (const v of V) for (let u = U[0]; u <= U[1]; u++) if (us.includes(u)) p(u, y, v, post); else if (y > 1 && y !== 6) p(u, y, v, 'glass'); else p(u, y, v, accent);
-  for (const u of us) for (let v = V[0]; v <= V[1]; v++) p(u, 12, v, post);
-  fill(x[0], 13, z[0], x[1], 13, z[1], 'glass'); frame(t, x, z, 13, slab('smooth_stone'));
-}
 // Pixel creeper face on the side away from the site.
 function face({ set }, f, skin, dark) {
   const rows = ['........', '........', '.##..##.', '.##..##.', '...##...', '..####..', '..####..', '..#..#..'], z = f.z[0] + 1, x = mid(f.x) - 7;
-  rows.forEach((r, j) => [...r].forEach((c, i) => { for (const a of [0, 1]) for (const b of [0, 1]) set(x + i * 2 + a, 23 - j * 2 - b, z, c === '#' ? dark : skin); }));
+  rows.forEach((r, j) => [...r].forEach((c, i) => { for (const a of [0, 1]) for (const b of [0, 1]) set(x + i * 2 + a, 45 - j * 2 - b, z, c === '#' ? dark : skin); }));
 }
 function gate({ set, fill }, cx, z) {
   fill(cx - 2, 1, z, cx + 3, 7, z, 'obsidian'); fill(cx - 1, 2, z, cx + 2, 6, z, 'nether_portal[axis=x]');
@@ -324,10 +327,10 @@ function belts(t, f) {
   // Farm outputs: a lift up to belt height at the farm's edge, then a short spur.
   const spur = (from, to) => { track(t, [from, to]); const [x, z] = from; fill(x, 1, z, x, RAIL - 2, z, 'dropper[facing=up,triggered=false]'); };
   const N = -RING - 1, S = RING, E = RING, W = -RING - 1;
-  for (const k of ['tree', 'bamboo']) spur([mid(f[k].x) + 1, f[k].z[1] + 2], [mid(f[k].x) + 1, N]);
+  spur([mid(f.tree.x) + 1, f.tree.z[1] + 2], [mid(f.tree.x) + 1, N]); spur([f.bamboo.x[0], f.bamboo.z[1] + 2], [f.bamboo.x[0], N]);
   for (const k of ['witch', 'portal']) spur([mid(f[k].x), f[k].z[0] - 2], [mid(f[k].x), S]);
-  for (const k of ['smelter', 'kelp', 'cobble']) spur([f[k].x[0] - 2, mid(f[k].z)], [E, mid(f[k].z)]);
-  for (const k of ['wheat', 'cane']) spur([f[k].x[1] + 2, mid(f[k].z)], [W, mid(f[k].z)]);
+  for (const k of ['smelter', 'kelp', 'cobble']) { const z = k === 'smelter' ? f[k].z[0] + 25 : mid(f[k].z); spur([f[k].x[0] - 2, z], [E, z]); }
+  spur([f.wheat.x[1] + 2, mid(f.wheat.z)], [W, mid(f.wheat.z)]); spur([f.cane.x[1] + 2, f.cane.z[0]], [W, f.cane.z[0]]);
   // Corner towers sit right against the belt.
   for (const k of ['creeper', 'mob', 'drowned', 'iron']) { const x = mid(f[k].x), z = f[k].z[0] < 0 ? f[k].z[0] - 1 : f[k].z[1] + 1; fill(x, 1, z, x, RAIL - 2, z, 'dropper[facing=up,triggered=false]'); }
   // Nether side: a ground line past all three farms to the matching portal.

@@ -328,17 +328,23 @@ function render3D(p, model) {
   el.querySelector('#expJson').onclick = () => download(`${fileName(p.name)}.json`, JSON.stringify(model.toJSON()), 'application/json');
   designPlaces(p.design).then((list) => {
     const box = el.querySelector('#places'); if (!box || !list.length) return;
-    const groups = [['afk', 'AFK spot', '#67aa17'], ['main', 'Run from the AFK spot', '#3fb0a4'], ['hands', 'You work these by hand', '#f8c527'], ['nether', 'Nether plot', '#c0392b'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
+    const groups = [['afk', 'AFK spot', '#67aa17'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
     box.innerHTML = groups.map(([kind, label, color]) => {
-      const items = list.map((x, i) => [x, i]).filter(([x]) => x.kind === kind); if (!items.length) return '';
+      const items = list.map((x, i) => [x, i]).filter(([x]) => (x.works ? 'works' : x.kind) === kind); if (!items.length) return '';
       return `<h2>${label}</h2><div class="swatches">${items.map(([x, i]) => `<button class="swb" data-place="${i}"><span class="sw" style="background:${color}"></span>${esc(x.name)}</button>`).join('')}</div>`;
     }).join('') + `<p class="small muted">Tap a name to fly to it. Fit goes back to the whole site.</p>`;
     // The note sits right under the 3D view, so it's readable on a phone after the page scrolls up.
-    const note = document.createElement('p'); note.className = 'small hidden'; el.querySelector('#vw').after(note);
+    const note = document.createElement('div'); note.className = 'small hidden'; note.style.margin = '12px 0'; el.querySelector('#vw').after(note);
     box.querySelectorAll('[data-place]').forEach(b => b.onclick = () => {
       const x = list[+b.dataset.place]; viewer.focus(x.lo, x.hi);
       box.querySelectorAll('[data-place]').forEach(o => o.classList.toggle('on', o === b));
-      note.innerHTML = `<b>${esc(x.name)}:</b> ${esc(x.text)}`; note.classList.remove('hidden');
+      note.innerHTML = `<b>${esc(x.name)}:</b> ${esc(x.text)}${x.works ? `<br><b>To start it:</b><ol style="margin:4px 0 8px;padding-left:20px">${(x.setup || []).map(t => `<li>${esc(t)}</li>`).join('')}</ol><button class="btn ghost sm" id="partLit">Download just this farm</button> <span class="muted">Test it in creative first.</span>` : ''}`; note.classList.remove('hidden');
+      // Crop the farm out of the site, so it can be pasted on its own.
+      note.querySelector('#partLit')?.addEventListener('click', async () => {
+        const [a, b, c] = x.lo, part = new Model(x.hi[0] - a + 1, Math.min(x.hi[1], model.sy - 1) - b + 1, x.hi[2] - c + 1);
+        for (let y = 0; y < part.sy; y++) for (let z = 0; z < part.sz; z++) for (let i = 0; i < part.sx; i++) { const q = model.get(a + i, b + y, c + z); if (q) part.set(i, y, z, model.palette[q]); }
+        download(`${fileName(x.name)}.litematic`, await writeLitematic(part, x.name, 'Matt'), 'application/octet-stream');
+      });
       el.querySelector('#vw').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   });

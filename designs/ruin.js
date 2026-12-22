@@ -204,7 +204,7 @@ export function buildRuin({ infected = true } = {}) {
 // rail; the pulse runs through 7 repeaters (2.8 seconds), then powers the parking rail and sends it off.
 // Each pass drops one item in every input hopper, so the furnaces share the load. The fuel cart waits for the same pulse.
 // Power sources sit diagonal to every working hopper, because a powered hopper locks.
-function smelter(set, fill, X, A) {
+export function smelter(set, fill, X, A) {
   const BASE = 'polished_deepslate', EW = 'shape=east_west', HOP = (f) => `hopper[enabled=true,facing=${f}]`;
   const POWERED = `powered_rail[powered=true,${EW},waterlogged=false]`, RAIL = `rail[${EW},waterlogged=false]`;
   const first = X + 5, last = X + 20, boost = [X + 8, X + 13, X + 17];
