@@ -5,7 +5,7 @@ import { suburbanLayout } from '../designs/suburban.js';
 
 // One guide for every version of the house: positions come from the same layout numbers as the design.
 export function makeSuburbanGuide(opts = {}) {
-  const L = suburbanLayout(opts), { zb, zp, zf, zg, yc, dz } = L, depth = L.Z1 + 42, high = L.H - 5;
+  const L = suburbanLayout(opts), { zb, zp, zf, zg, zgw, yc, dz } = L, depth = L.Z1 + 42, high = L.H - 5;
   return {
   size: [88, L.H, depth],
   offset: [-20, -5, -41],
@@ -16,7 +16,7 @@ export function makeSuburbanGuide(opts = {}) {
       key: 'basement', name: 'Basement', access: 'Dig it out first, while there’s nothing above you. The stairs come up into the kitchen later.',
       steps: [
         'Dig the basement 6 blocks deep under the house. The garage and the front porch have no basement.',
-        'Layer 0 (the basement floor): dark oak, with smooth stone in the boiler room and storage.',
+        'Layer 0 (the basement floor): spruce, with smooth stone in the boiler room and storage.',
         'Layers 1 to 4: outer walls, then the storage, boiler and gaming nook walls. The bar wall is white quartz.',
         'Build the stairs inside the boiler room. Fill under each step as you go.',
         'Layer 5: the white ceiling and glowstone lights. Over the storage room, joists go on every other row.',
@@ -39,7 +39,7 @@ export function makeSuburbanGuide(opts = {}) {
     {
       key: 'shell', name: 'Floors and walls', access: 'Leave the window and door openings empty. They are your way in and out.',
       steps: [
-        'Layer 1: lay the floors and the smooth stone foundation, including the brick porch floor.',
+        'Layer 0 in the garage: its smooth stone floor sits one block below the house, level with the driveway.', 'Layer 1: lay the house floors and the smooth stone foundation, including the brick porch floor. The floor pattern changes by version.',
         'Layers 2 to 6: raise the walls one layer at a time, from inside, so you can stand on the floor.',
         'Put torches in the garage and main house.',
         'Check the stairs at the top corners of the garage doors by hand. Easy Place can face them the wrong way.',
@@ -53,7 +53,8 @@ export function makeSuburbanGuide(opts = {}) {
         'Layer 2: lay out every wall first and walk through the rooms. The gaps are doorways.',
         'Layers 2 to 6: raise the walls. The wide doorways are 3 blocks tall.',
         'Place the doors by hand if Easy Place turns them the wrong way.',
-        'Build the fireplace on the left end wall. The bricks behind it are part of the outside wall.',
+        'Build the fireplace on the left end wall, lined up with the hall that looks at it. The bricks behind it are part of the outside wall.',
+        'The garage door is in the fireplace room. Put the stone step under it on the garage side.',
         'Put a torch in every room, closets and stairwell included.',
       ],
       check: 'Walk from the front door to every room. The stairwell off the hall is empty until the basement is added.',
@@ -131,6 +132,7 @@ export function makeSuburbanGuide(opts = {}) {
   // Which phase a block belongs to. Works from position and type, so edits to the build still land somewhere sensible.
   phaseOf(x, y, z, state) {
     const b = baseId(state), leaf = b.endsWith('_leaves');
+    if (y === 0 && x >= 1 && x <= 14 && z > zgw && z <= zg) return 'shell'; // the garage floor, a step below the house
     if (y < 0 || (y === 0 && x >= 0 && x <= 53 && z >= 1 && z <= zf && b !== 'dirt')) return 'basement';
     if (y <= 0) return 'ground';
     if (b.endsWith('_log')) return 'trees';

@@ -5,10 +5,10 @@ import { buildSuburban, SUBURBAN_VERSIONS } from '../designs/suburban.js';
 
 const INTROS = {
   base: 'The Suburban Home with furniture in every room, upstairs and in the basement.',
-  v1: 'Version 1, compact: 26 deep with 5-block ceilings, decorated to match the real house.',
-  v2: 'Version 2, balanced: 30 deep with 5-block ceilings, decorated to match the real house.',
-  v3: 'Version 3, balanced and modern: 30 deep, white walls, dark floors, black counters, an island kitchen and recessed lights.',
-  v4: 'Version 4, roomy and cozy: 34 deep with 6-block ceilings, wood cabinets, a brick backsplash, leather, red rugs and bookshelves.',
+  v1: 'Version 1: calcite walls, honey oak floors and white tile.',
+  v2: 'Version 2: warm plaster walls, dark walnut floors and light stone tile.',
+  v3: 'Version 3: calcite walls, oak parquet and a black and white checkerboard.',
+  v4: 'Version 4: warm plaster walls, pale whitewashed floors and gray stone tile.',
 };
 
 export function makeInteriorGuide(version = 'base') {
@@ -22,12 +22,13 @@ export function makeInteriorGuide(version = 'base') {
       steps: [
         'Basement: storage shelves, the gaming nook, the TV area, the game table, ping pong and the gym.',
         'Kitchen and dining room: cabinets first, then the counter tops, the island and stools, the table and chairs.',
-        'Living room and fireplace room: rugs before sofas, then the tree.',
-        'Bedrooms and baths. Place each bed from the foot end so it faces the right way.',
-        'Hang the lights and fan blades last.',
+        'Living room and fireplace room: rugs first, then sofas (stair seats, wool backs and arms), tables and lamps.',
+        'Garage: the SUV, shelving and the workbench.',
+        'Bedrooms and baths. Place each bed from the foot end so it faces the right way. Fill the tub with water buckets.',
+        'Hang the lights, fan blades and banners last. Banners are the TVs, monitors, curtains, coats, towels and art.',
       ],
       check: 'Walk every room. Beds, stairs used as chairs and doors are the blocks Easy Place most often turns the wrong way.',
-      gather: 'Wool and carpet need shears and dye. Quartz, glowstone and shroomlight come from the Nether. Note blocks make the piano.',
+      gather: 'Wool and carpet need shears and dye. Quartz, glowstone and shroomlight come from the Nether. Banners need a loom only for patterns; these are plain. Chiseled bookshelves, brewing stands and candles are the bottles and books.',
     }],
     phaseOf(x, y, z, state) {
       plain = plain || buildSuburban(opts);
