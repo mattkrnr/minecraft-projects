@@ -87,9 +87,9 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
   // Garage: concrete floor one block below the house, level with the driveway.
   fill(1, 1, zgw + 1, 14, 1, zf - 1, 'air'); fill(1, 0, zgw + 1, 14, 0, zg, 'smooth_stone');
   // Tile in the kitchen, foyer, hall and baths; wood in the living, dining and fireplace rooms and the master suite.
-  for (const [a, b, c, d] of [[17, 2, 28, zb], [26, zk, 29, zp - 1], [30, zb + 1, 47, zb + 2], [13, 2, 15, zgw - 1], [38, 2, 42, zb - 1]]) paint(a, b, c, d, S.tile);
-  for (const [a, b, c, d] of [[1, 2, 11, zgw - 1], [16, zk + 1, 25, zp - 1], [31, zh + 1, 52, zf - 1]]) paint(a, b, c, d, S.floor);
-  paint(44, 2, 52, zb - 1, S.dark); paint(48, zb + 1, 52, zb + 2, S.dark);
+  for (const [a, b, c, d] of [[17, 2, 28, zb], [27, zk, 29, zp - 1], [30, zb + 1, 51, zb + 2], [13, 2, 15, zgw - 1], [38, 2, 42, zb - 1]]) paint(a, b, c, d, S.tile);
+  for (const [a, b, c, d] of [[1, 2, 11, zgw - 1], [16, zk + 1, 26, zp - 1], [31, zh + 1, 52, zf - 1]]) paint(a, b, c, d, S.floor);
+  paint(44, 2, 52, zb - 1, S.dark);
   fill(0, 1, 1, 53, cy, 1, SIDING); fill(30, 1, 0, 36, cy, 0, SIDING); fill(0, 1, 1, 53, 1, 1, 'smooth_stone'); fill(30, 1, 0, 36, 1, 0, 'smooth_stone'); // back, on a concrete foundation
   fill(0, 1, 2, 0, cy, zg, SIDING); fill(53, 1, 2, 53, cy, zf, SIDING); // ends
   fill(0, 1, zg, 15, cy, zg, SIDING); // garage front
@@ -147,21 +147,20 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
   wall(1, zgw, 15, zgw); fill(1, 1, zgw, 14, 1, zgw, WALL); door(11, zgw, 'south'); set(11, 1, zgw + 1, 'stone_stairs[facing=north,half=bottom,shape=straight]');
   // Half bath, a three-wide hall that looks straight at the fireplace, and the laundry closet.
   wall(12, 2, 12, zgw - 1); wall(16, 2, 16, zgw - 1); open(12, hc - 1, 12, hc + 1); open(16, hc - 1, 16, hc + 1);
-  wall(13, hc - 2, 15, hc - 2); wall(13, hc + 2, 15, hc + 2); door(14, hc - 2, 'north'); door(14, hc + 2, 'south');
-  wall(20, zk, 25, zk); // the fridge wall: open to the dining room on its left, to the entry corridor on its right
-  wall(29, 2, 29, zb); wall(25, zk + 1, 25, zp - 1); open(25, zk + 6, 25, zk + 8); // kitchen / bedroom 1; dining / entry corridor
-  wall(26, zp - 5, 27, zp - 5); wall(26, zp - 1, 27, zp - 1); closet(27, zp - 4, 27, zp - 2, 'east', 'spruce'); // dark wood coat closet by the front door
-  wall(29, zb, 52, zb); wall(48, zb + 1, 48, zb + 2); wall(30, zh, 52, zh); wall(30, zh + 1, 30, zp - 1); open(30, zh + 3, 30, zh + 7); // hall; wide opening from the entry to the living room
+  wall(13, hc - 2, 15, hc - 2); wall(13, hc + 2, 15, hc + 2); door(14, hc - 2, 'north');
+  closet(13, hc + 2, 15, hc + 2, 'south'); fill(13, 2, hc + 4, 15, cy, zgw - 1, WALL); // laundry closet: bifold doors with the washer and dryer right behind
+  wall(20, zk, 26, zk); // the fridge wall: open to the dining room on its left, to the entry corridor on its right
+  wall(29, 2, 29, zb); wall(26, zk + 1, 26, zp - 1); open(26, zk + 6, 26, zk + 8); // kitchen / bedroom 1; dining / entry corridor
+  wall(29, zb, 52, zb); wall(30, zh, 52, zh); wall(30, zh + 1, 30, zp - 1); open(30, zh + 1, 30, zh + 5); // hall; wide opening from the entry to the living room
   wall(45, zh + 1, 45, zf - 1); door(46, zh, 'south'); // spare
-  wall(47, zh + 1, 47, zh + 1); closet(48, zh + 2, 51, zh + 2, 'south'); // spare closet, half the length of the master's
-  // Bedroom 1 with the basement stairs boxed in along its front, entered from the kitchen end; the bedroom door is beside them.
-  wall(37, 2, 37, zb - 1); wall(30, zb - 3, 35, zb - 3); wall(35, zb - 2, 35, zb - 1); door(36, zb, 'north');
-  door(29, zb - 1, 'east'); fill(30, 1, zb - 2, 31, 1, zb - 1, 'air');
+  // Bedroom 1, with the top of the basement stairs boxed into its front corner (one wide), entered from the kitchen end.
+  wall(37, 2, 37, zb - 1); wall(30, zb - 2, 31, zb - 2); wall(32, zb - 1, 32, zb - 1); door(35, zb, 'north');
+  door(29, zb - 1, 'east'); fill(30, 1, zb - 1, 31, 1, zb - 1, 'air');
   // Main bath at the back, opening into the master; hall bath in front of it, with a linen closet just before the master's door.
   wall(43, 2, 43, zb - 1); wall(38, zb - 5, 42, zb - 5); door(43, 5, 'east');
-  wall(41, zb - 2, 42, zb - 2); wall(40, zb - 1, 40, zb - 1); door(39, zb, 'north'); closet(41, zb, 42, zb, 'north');
-  // Master: square, with its long closet at the end of the hall behind a row of doors.
-  door(45, zb, 'north'); closet(48, zb, 51, zb, 'north');
+  door(39, zb, 'north');
+  // Master: square.
+  door(45, zb, 'north');
   // Fireplace on the end wall, centered on the hall. The chimney runs straight up from it.
   fill(0, 1, hc - 2, 1, cy, hc + 2, 'bricks'); fill(1, 2, hc - 1, 1, 3, hc + 1, 'air');
   for (let z = hc - 1; z <= hc + 1; z++) set(1, 2, z, 'campfire[facing=east,lit=true,signal_fire=false,waterlogged=false]');
@@ -320,6 +319,8 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     const counter = (x, z, front, door = true) => { set(x, 2, z, CAB); set(x, 3, z, TOP); if (door) { const [fx, fz] = D[front]; set(x + fx, 2, z + fz, td(S.cab, front)); } };
     const upper = (x, z, front) => { const [fx, fz] = D[front]; for (const y of [5, 6]) { set(x, y, z, CAB); set(x + fx, y, z + fz, td(S.cab, front)); } };
     const sinkBowl = (x, y, z, f) => { set(x, y, z, 'water_cauldron[level=3]'); set(x, y + 1, z, hook(f)); };
+    // A closet that is just doors set flat against a wall: `facing` points into the room.
+    const closetDoors = (x1, z1, x2, z2, facing, wood = 'birch') => { let i = 0; for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) { const h = i++ % 2 ? 'right' : 'left'; set(x, 2, z, `${wood}_door[facing=${facing},half=lower,hinge=${h},open=false]`); set(x, 3, z, `${wood}_door[facing=${facing},half=upper,hinge=${h},open=false]`); } };
 
     // ---- Kitchen (x17..28, z3..zb) ----
     // Back wall: stove with a hood, sink under the window with a copper faucet and herbs on the sill, dishwasher, tall pantry.
@@ -339,7 +340,7 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     fill(20, 2, zb, 20, 4, zb, 'iron_block'); fill(20, 5, zb, 20, 6, zb, CAB);
     for (const [y, half] of [[2, 'lower'], [3, 'upper']]) set(20, y, zb - 1, `iron_door[facing=north,half=${half},hinge=left,open=false,powered=false]`);
     set(20, 4, zb - 1, td('iron', 'north')); for (const y of [5, 6]) set(20, y, zb - 1, td(S.cab, 'north'));
-    for (let x = 21; x <= 24; x++) { counter(x, zb, 'north'); upper(x, zb, 'north'); }
+    for (let x = 21; x <= 25; x++) { counter(x, zb, 'north'); upper(x, zb, 'north'); }
     set(21, 3, zb, 'cake[bites=0]'); set(22, 3, zb, pot('north')); set(24, 3, zb, potted('fern'));
     // Coffee bar by the slider with mugs and a spice shelf; trash and recycling.
     plant(28, 3, 'flowering_azalea_leaves'); set(28, 2, 4, 'composter[level=0]');
@@ -366,41 +367,41 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     for (let z = tm - 2; z <= tm + 2; z++) { plank(17, 2, z); set(18, 2, z, td(S.hutch, 'east')); }
     set(17, 3, tm - 2, LANTERN); set(17, 3, tm - 1, pot('east')); set(17, 3, tm, potted('azalea_bush')); set(17, 3, tm + 1, candle('white', 2)); set(17, 3, tm + 2, LANTERN);
     ['light_blue', 'white', 'light_blue'].forEach((c, i) => banner(17, 6, tm - 1 + i, 'east', c));
-    plant(24, zp - 1, 'flowering_azalea_leaves'); plant(24, zk + 1);
+    plant(25, zp - 1, 'flowering_azalea_leaves'); plant(25, zk + 1);
 
-    // ---- Entry corridor (x26..29) from the front door to the kitchen, coat closet by the door ----
-    rug(26, zk + 1, 29, zp - 6, 'gray', 'light_gray'); fill(28, 2, zp - 4, 29, 2, zp - 2, 'gray_carpet'); set(28, 2, zp - 1, 'brown_carpet');
-    fill(26, 5, zp - 4, 26, 5, zp - 2, 'chain[axis=z]'); ['blue', 'brown', 'gray'].forEach((c, i) => banner(26, 4, zp - 4 + i, 'east', c));
+    // ---- Entry corridor (x27..29) from the front door to the kitchen, coat closet doors by the front door ----
+    rug(27, zk + 1, 29, zp - 2, 'gray', 'light_gray'); set(28, 2, zp - 1, 'brown_carpet');
+    closetDoors(27, zp - 4, 27, zp - 3, 'east', 'spruce');
     set(29, 2, zp - 1, st(S.hutch, 'east')); set(29, 5, zp - 1, hook('west')); banner(29, 4, zp - 1, 'west', 'brown'); // bench by the door, a coat on a hook
-    set(26, 2, zk + 1, slab(S.hutch, 'top')); set(26, 2, zk + 2, slab(S.hutch, 'top')); set(26, 3, zk + 1, LANTERN); set(26, 3, zk + 2, 'flower_pot');
-    fill(26, 4, zk + 1, 26, 5, zk + 2, 'glass_pane'); set(29, 2, zp - 2, pot('west'));
+    set(27, 2, zk + 1, slab(S.hutch, 'top')); set(27, 2, zk + 2, slab(S.hutch, 'top')); set(27, 3, zk + 1, LANTERN); set(27, 3, zk + 2, 'flower_pot');
+    fill(27, 4, zk + 1, 27, 5, zk + 2, 'glass_pane'); set(27, 2, zp - 1, pot('east'));
     set(28, cy, zk + 4, 'chain[axis=y]'); set(28, cy - 1, zk + 4, 'orange_stained_glass'); set(28, cy - 2, zk + 4, HANG);
 
-    // ---- Living room (x31..44, z zh+1..zf-2): wide opening from the entry, TV in a built-in bookcase on the east wall ----
-    const l0 = zh + 1, l1 = zf - 2, lm = mid(l0, l1);
-    rug(34, l0 + 2, 42, l1 - 2, 'gray', 'light_gray'); rug(38, l0 + 4, 40, l1 - 4, 'white', 'light_gray');
-    // Built-in bookcase wall around the TV: shelves of books on both sides and across the top, a low cabinet under the TV.
-    for (let z = l0; z <= l1; z++) {
-      const tv = z >= lm - 2 && z <= lm + 1;
-      for (let y = 2; y <= 6; y++) {
-        if (tv && y >= 3 && y <= 5) continue;
-        set(44, y, z, tv && y === 2 ? WOOD : y === 6 ? slab(S.hutch, 'top') : (z + y) % 3 ? 'bookshelf' : books('west', (z * 5 + y) & 63 | 9));
-      }
-      if (tv) set(43, 2, z, td(S.hutch, 'west'));
-    }
-    fill(44, 4, lm - 2, 44, 5, lm + 1, SCREEN); set(44, 3, lm - 2, potted('fern')); set(44, 3, lm - 1, 'polished_blackstone_pressure_plate[powered=false]'); set(44, 3, lm, 'polished_blackstone_pressure_plate[powered=false]'); set(44, 3, lm + 1, 'observer[facing=up,powered=false]');
-    // Big sofa facing the TV, a loveseat along the hall wall, coffee table, two armchairs by the front window.
-    sofa(37, lm - 3, 37, lm + 2, 'west', LC, LM);
-    sofa(39, l0 + 1, 41, l0 + 1, 'north', LC, LM);
-    set(37, 3, lm - 2, 'orange_carpet'); set(36, 3, lm + 1, 'yellow_carpet'); set(40, 3, l0, 'orange_carpet');
-    fill(39, 2, lm - 1, 40, 2, lm, slab(S.table));
-    lamp(43, l1); lamp(32, l0);
-    armchair(40, l1 - 1, 'south', LC, LM); plank(42, 2, l1); set(42, 3, l1, LANTERN);
-    // Art over the loveseat, Genny's bed and toy basket, plants, ceiling fan.
-    ['cyan', 'light_blue', 'white'].forEach((c, i) => banner(39 + i, 6, l0, 'south', c));
-    fill(32, 2, l1 - 1, 33, 2, l1, 'brown_carpet'); set(34, 2, l1, 'composter[level=4]');
-    plant(43, l0, 'flowering_azalea_leaves'); plant(31, l0);
-    fan(39, lm, 2);
+    // ---- Living room (x31..44, z zh+1..zf-2): wide opening from the entry, TV on the wall beside it ----
+    const l0 = zh + 1, l1 = zf - 2;
+    rug(34, l0 + 3, 42, l1 - 2, 'gray', 'light_gray'); rug(37, l0 + 4, 39, l1 - 3, 'white', 'light_gray');
+    // Big L sectional: back along the hall wall, return along the spare's wall, both facing the TV; accent pillows.
+    sofa(35, l0 + 1, 42, l0 + 1, 'north', LC, LM, [true, false]);
+    set(43, 2, l0 + 1, st(LM, 'north', 'bottom', 'inner_right')); for (const [x, z] of [[43, l0], [44, l0], [44, l0 + 1]]) { set(x, 2, z, `${LC}_wool`); set(x, 3, z, `${LC}_carpet`); }
+    sofa(43, l0 + 2, 43, l0 + 7, 'east', LC, LM, [false, true]);
+    set(36, 3, l0, 'orange_carpet'); set(41, 3, l0, 'yellow_carpet'); set(44, 3, l0 + 4, 'orange_carpet');
+    fill(38, 2, l0 + 4, 40, 2, l0 + 5, slab(S.table));
+    plank(33, 2, l0 + 1); set(33, 3, l0 + 1, LANTERN); lamp(44, l1);
+    // TV on the west wall past the opening, over a low console with a soundbar, a game console, a plant and a lamp.
+    fill(31, 4, l0 + 6, 31, 5, l0 + 9, SCREEN);
+    fill(31, 2, l0 + 6, 31, 2, l0 + 9, slab(S.hutch, 'top'));
+    set(31, 3, l0 + 6, potted('fern')); set(31, 3, l0 + 7, 'polished_blackstone_pressure_plate[powered=false]'); set(31, 3, l0 + 8, 'polished_blackstone_pressure_plate[powered=false]'); set(31, 3, l0 + 9, 'observer[facing=up,powered=false]');
+    // A bookcase in the corner by the front window: shelves of books with plants and a lamp on top.
+    for (let x = 32; x <= 34; x++) { for (let y = 2; y <= 4; y++) set(x, y, l1, (x + y) % 2 ? 'bookshelf' : books('north', (x * 3 + y) & 63 | 12)); set(x, 5, l1, slab(S.hutch)); }
+    set(32, 6, l1, potted('fern')); set(33, 6, l1, LANTERN); set(34, 6, l1, pot('north'));
+    // Two armchairs by the front window with a footstool and a side table between them.
+    armchair(37, l1 - 1, 'south', LC, LM); armchair(41, l1 - 1, 'south', LC, LM);
+    set(39, 2, l1 - 2, slab(LM)); plank(39, 2, l1); set(39, 3, l1, LANTERN);
+    // Art over the sofa, Genny's bed and toy basket, a plant, ceiling fan.
+    ['cyan', 'light_blue', 'white', 'light_blue'].forEach((c, i) => banner(37 + i, 6, l0, 'south', c));
+    fill(32, 2, l1 - 2, 33, 2, l1 - 1, 'brown_carpet'); set(34, 2, l1 - 1, 'composter[level=4]');
+    plant(44, l1 - 1, 'flowering_azalea_leaves');
+    fan(38, mid(l0, l1), 2);
 
     // ---- Fireplace room (x2..11, z3..zgw-1), looking at the fireplace from the hall ----
     // Brick surround with a low screen, raised hearth, a corbeled mantel with candles and plants, art above it.
@@ -433,7 +434,7 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     fan(6, hc, 2);
 
     // ---- Half bath (x13..15, z3..hc-3): pedestal sink, toilet, mirror, towel ----
-    set(13, 2, 4, 'quartz_pillar[axis=y]'); sinkBowl(13, 3, 4, 'east'); set(13, 5, 4, 'glass_pane'); set(13, 6, 4, 'end_rod[facing=east]');
+    sinkBowl(13, 2, 4, 'east'); fill(13, 4, 4, 13, 5, 4, 'glass_pane'); set(13, 6, 4, 'end_rod[facing=east]');
     set(15, 2, 4, st('quartz', 'east')); set(15, 3, 4, candle('white', 1, false)); set(15, 3, 3, hook('west'));
     banner(13, 4, 3, 'east', 'white'); set(14, 2, 4, 'light_blue_carpet'); set(15, 2, hc - 3, potted('fern'));
     set(14, yc, 4, 'glowstone');
@@ -442,14 +443,15 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     for (const x of [13, 15]) { banner(x, 5, hc - 1, 'south', 'green'); banner(x, 5, hc + 1, 'north', 'yellow'); }
     set(14, yc, hc, 'glowstone');
     // Laundry closet: washer and dryer with knobs, shelf with detergent, utility sink, hamper.
-    for (const x of [13, 14]) { set(x, 2, zgw - 1, 'dropper[facing=north,triggered=false]'); set(x, 3, zgw - 1, 'white_concrete'); set(x, 3, zgw - 2, button('stone', 'wall', 'north')); }
-    fill(13, 5, zgw - 1, 15, 5, zgw - 1, slab(S.cab, 'top')); set(13, 6, zgw - 1, pot('north')); set(14, 6, zgw - 1, 'white_shulker_box[facing=up]'); set(15, 6, zgw - 1, bottles(true, true, false));
-    set(15, 2, zgw - 1, 'cauldron'); set(15, 3, zgw - 1, hook('north')); set(15, 2, zgw - 3, 'composter[level=2]');
-    set(14, yc, zgw - 2, 'glowstone');
+    const lz = hc + 3;
+    for (const x of [13, 14]) { set(x, 2, lz, 'dropper[facing=north,triggered=false]'); set(x, 3, lz, 'white_concrete'); }
+    fill(13, 5, lz, 15, 5, lz, slab(S.cab, 'top')); set(13, 6, lz, pot('north')); set(14, 6, lz, 'white_shulker_box[facing=up]'); set(15, 6, lz, bottles(true, true, false));
+    set(15, 2, lz, 'composter[level=2]'); set(15, 3, lz, 'white_shulker_box[facing=up]');
 
     // ---- Hall (x30..47, z zb+1..zb+2) ----
     [['orange', 34], ['light_blue', 37], ['green', 41], ['orange', 44]].forEach(([c, x]) => banner(x, 5, zb + 2, 'north', c));
-    [['yellow', 33], ['light_blue', 44]].forEach(([c, x]) => banner(x, 5, zb + 1, 'south', c));
+    [['yellow', 33], ['light_blue', 37], ['white', 44], ['green', 49]].forEach(([c, x]) => banner(x, 5, zb + 1, 'south', c));
+    closetDoors(41, zb + 1, 42, zb + 1, 'south'); banner(49, 5, zb + 2, 'north', 'yellow'); set(50, yc, zb + 1, 'glowstone');
     for (const [x, z] of [[33, zb + 1], [38, zb + 2], [43, zb + 1], [46, zb + 2], [31, zb - 1]]) set(x, yc, z, 'glowstone');
 
     // ---- Bedroom 1, the red room (x30..36, z2..zb-4): bed under the tall window, desk with a wide monitor, bookshelf, dresser ----
@@ -465,22 +467,22 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     set(36, 4, 6, pot('west')); set(36, 4, 7, LANTERN); fill(36, 5, 6, 36, 6, 7, 'glass_pane');
     ['orange', 'red'].forEach((c, i) => banner(30, 5, 3 + i, 'east', c));
     set(33, yc, 5, 'shroomlight'); fan(33, 5, 2);
-    set(31, yc, zb - 2, 'glowstone'); set(36, yc, zb - 2, 'glowstone');
+    set(31, yc, zb - 1, 'glowstone'); set(35, yc, zb - 1, 'glowstone');
 
     // ---- Main bath (x38..42, z3..zb-6), at the back, opening into the master: corner shower, double vanity, toilet ----
-    paint(38, 3, 39, 4, 'polished_andesite'); set(40, 3, 3, 'white_stained_glass_pane'); fill(40, 3, 3, 40, 6, 3, 'white_stained_glass_pane'); fill(38, 2, 5, 39, 6, 5, 'white_stained_glass_pane');
+    paint(38, 3, 39, 4, 'quartz_bricks'); fill(40, 3, 3, 40, 6, 3, 'white_stained_glass_pane'); fill(38, 2, 5, 39, 6, 5, 'white_stained_glass_pane');
     set(38, 5, 3, hook('east')); set(38, 2, 3, slab('smooth_quartz')); set(39, 2, 4, button('stone', 'floor', 'north'));
-    for (const x of [41, 42]) { set(x, 2, 3, CAB); sinkBowl(x, 3, 3, 'south'); } fill(41, 5, 3, 42, 6, 3, 'glass_pane'); set(41, 7, 3, 'end_rod[facing=south]');
+    for (const x of [41, 42]) sinkBowl(x, 2, 3, 'south'); fill(41, 4, 3, 42, 5, 3, 'glass_pane'); set(41, 6, 3, 'end_rod[facing=south]');
     set(42, 2, zb - 6, st('quartz', 'south')); set(42, 3, zb - 6, candle('white', 1, false)); set(41, 3, zb - 6, hook('north'));
     set(40, 2, 5, 'light_blue_carpet'); set(40, yc, 4, 'glowstone');
-    // ---- Hall bath (x38..42, z zb-4..zb-1): tub and shower under the skylight, toilet, double vanity; linen closet beside it ----
+    // ---- Hall bath (x38..42, z zb-4..zb-1): tub and shower under the skylight, toilet, double vanity ----
     fill(41, 2, zb - 4, 42, 2, zb - 3, 'water[level=0]'); fill(40, 2, zb - 4, 40, 2, zb - 3, 'smooth_quartz');
     set(42, 5, zb - 4, hook('west')); set(42, 3, zb - 4, lever('wall', 'west')); fill(40, 5, zb - 4, 40, 5, zb - 3, 'chain[axis=z]');
     banner(40, 4, zb - 4, 'west', 'white');
     set(38, 2, zb - 4, st('quartz', 'west')); set(38, 3, zb - 4, candle('white', 1, false)); set(38, 3, zb - 3, hook('east'));
-    for (const z of [zb - 2, zb - 1]) { set(38, 2, z, CAB); sinkBowl(38, 3, z, 'east'); } fill(38, 5, zb - 2, 38, 6, zb - 1, 'glass_pane'); set(38, 7, zb - 2, 'end_rod[facing=east]');
-    fill(39, 2, zb - 3, 39, 2, zb - 2, 'light_blue_carpet'); banner(40, 4, zb - 2, 'south', 'light_blue'); set(39, yc, zb - 2, 'glowstone');
-    for (const x of [41, 42]) for (let y = 2; y <= 6; y++) set(x, y, zb - 1, y === 2 ? 'barrel[facing=up,open=false]' : books('south', (x + y * 7) & 63 | 6));
+    for (const z of [zb - 2, zb - 1]) sinkBowl(38, 2, z, 'east'); fill(38, 4, zb - 2, 38, 5, zb - 1, 'glass_pane'); set(38, 6, zb - 2, 'end_rod[facing=east]');
+    fill(39, 2, zb - 3, 39, 2, zb - 2, 'light_blue_carpet'); banner(42, 4, zb - 1, 'west', 'light_blue'); banner(42, 4, zb - 2, 'west', 'white');
+    set(42, 2, zb - 1, 'composter[level=1]'); set(39, yc, zb - 2, 'glowstone');
 
     // ---- Master bedroom (x44..51, z3..zb-1): king bed against the end wall, reading chair, dresser, closet off the hall end ----
     rug(46, 3, 50, zb - 3, 'light_gray', 'white');
@@ -495,10 +497,8 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     banner(47, 6, 3, 'south', 'light_gray'); banner(47, 4, 3, 'south', 'light_gray'); banner(51, 6, 3, 'south', 'light_gray');
     ['white', 'light_gray'].forEach((c, i) => banner(46 + i, 5, zb - 1, 'north', c));
     plant(44, zb - 1); fan(48, 7, 2);
-    // Master closet (x48..51, z zb+1..zb+2) behind the row of doors: clothes on a rod, shelves, a hamper.
-    fill(48, 5, zb + 2, 51, 5, zb + 2, 'chain[axis=x]');
-    for (let x = 48; x <= 51; x++) { banner(x, 4, zb + 2, 'north', ['blue', 'white', 'gray', 'red'][x % 4]); set(x, 6, zb + 1, slab('birch', 'top')); }
-    set(48, 7, zb + 1, 'white_shulker_box[facing=up]'); set(51, 7, zb + 1, 'brown_shulker_box[facing=up]'); set(48, 2, zb + 1, 'composter[level=3]');
+    // The long master closet: a row of doors on the wall by the hall.
+    closetDoors(48, zb - 1, 51, zb - 1, 'south');
 
     // ---- Spare (x46..51, z zh+3..zf-2): upholstered bed against the front wall, corner desk, two dressers, blue curtains ----
     rug(47, zh + 4, 51, zf - 5, 'light_blue', 'white');
@@ -514,7 +514,7 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     fill(46, 2, zh + 6, 46, 3, zh + 7, WOOD); for (const y of [2, 3]) for (const z of [zh + 6, zh + 7]) set(47, y, z, td(S.hutch, 'east'));
     set(46, 4, zh + 6, LANTERN); set(46, 4, zh + 7, potted('fern')); fill(46, 5, zh + 6, 46, 6, zh + 7, 'glass_pane');
     banner(46, 6, zf - 2, 'north', 'light_blue'); banner(50, 6, zf - 2, 'north', 'light_blue');
-    fill(48, 5, zh + 1, 51, 5, zh + 1, 'chain[axis=x]'); for (let x = 48; x <= 51; x++) banner(x, 4, zh + 1, 'south', ['pink', 'white', 'purple', 'light_gray'][x % 4]);
+    closetDoors(48, zh + 1, 50, zh + 1, 'south'); // the spare's closet, half the length of the master's
     plant(51, zh + 3, 'flowering_azalea_leaves'); fan(49, mid(zh + 3, zf - 2), 2);
 
     // ---- Garage: an SUV in the left bay, storage, workbench and tools in the right one ----
@@ -663,13 +663,13 @@ export function buildSuburban({ furnished = false, back, front, ceiling, style =
     // Gaming nook, open to the gym.
     bwall(21, 2, 21, zb + 1);
     // Boiler room, with the stairs boxed in along its front. White wall on the bar side.
-    bwall(22, zb + 1, 35, zb + 1, 'smooth_quartz'); bwall(35, 2, 35, zb - 3); bdoor(35, 5, 'east'); bwall(30, zb - 3, 34, zb - 3, 'smooth_quartz'); bwall(30, zb, 35, zb, 'smooth_quartz');
+    bwall(22, zb + 1, 35, zb + 1, 'smooth_quartz'); bwall(35, 2, 35, zb - 2); bdoor(35, 5, 'east'); bwall(30, zb - 2, 34, zb - 2, 'smooth_quartz'); bwall(30, zb, 35, zb, 'smooth_quartz');
     set(23, -4, 4, 'blast_furnace[facing=east,lit=false]'); set(23, -3, 4, 'iron_block'); set(24, -4, 2, 'cauldron');
     for (let i = 0; i < 5; i++) {
       const x = 30 + i, y = -i;
-      fill(x, y, zb - 2, x, y, zb - 1, 'dark_oak_stairs[facing=west,half=bottom,shape=straight]');
-      if (y > -4) fill(x, -4, zb - 2, x, y - 1, zb - 1, 'smooth_quartz');
-      if (x > 30) fill(x, y + 1, zb - 2, x, 0, zb - 1, 'air');
+      set(x, y, zb - 1, 'dark_oak_stairs[facing=west,half=bottom,shape=straight]');
+      if (y > -4) fill(x, -4, zb - 1, x, y - 1, zb - 1, 'smooth_quartz');
+      if (x > 30) fill(x, y + 1, zb - 1, x, 0, zb - 1, 'air');
     }
     // Boxed beam with columns; the bar sits between the first two, on the front of the boiler room.
     fill(21, -1, zb + 2, 52, -1, zb + 2, 'smooth_quartz');
