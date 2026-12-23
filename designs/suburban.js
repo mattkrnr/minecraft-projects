@@ -44,7 +44,7 @@ const STYLES = {
   v4: { ...COZY, name: 'stripped birch walls, dark spruce floors, gray stone tile', wall: 'stripped_birch_log[axis=y]', floor: 'spruce_planks', tile: 'polished_andesite', dark: 'spruce_planks' },
   // v5 and v6 each change one thing from v1: sandstone on the walls, or on the floors.
   v5: { ...COZY, name: 'smooth sandstone walls, oak floors, white tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
-  v6: { ...COZY, name: 'calcite walls, sandstone floors, white tile', wall: 'calcite', floor: 'sandstone', tile: 'quartz_bricks', dark: 'sandstone' },
+  v6: { ...COZY, name: 'calcite walls, oak floors, sandstone tile', wall: 'calcite', floor: 'oak_planks', tile: 'sandstone', dark: 'oak_planks' },
 };
 
 const X0 = -20, X1 = 67, Z0 = -41, Y0 = -5;

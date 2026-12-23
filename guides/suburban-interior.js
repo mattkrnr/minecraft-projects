@@ -10,7 +10,7 @@ const INTROS = {
   v3: 'Version 3: stripped birch walls, oak floors and white tile.',
   v4: 'Version 4: stripped birch walls, dark spruce floors and gray stone tile.',
   v5: 'Version 5: smooth sandstone walls, oak floors and white tile.',
-  v6: 'Version 6: calcite walls, sandstone floors and white tile.',
+  v6: 'Version 6: calcite walls, oak floors and sandstone tile in the kitchen, baths, entry and hall.',
 };
 
 export function makeInteriorGuide(version = 'base') {
