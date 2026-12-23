@@ -27,27 +27,34 @@ export const BUILDINGS = [
   { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'east' },
 ];
 
-export function buildCraftorio() {
+// Pieces the 3D tab can download one at a time (pieces.js). `key` is the tag its blocks are placed under;
+// `bus` lists the tags of its bridges: the span itself, plus the ends that run inside the building.
+const SHOPS = ['sawmill', 'stonemason', 'redstone', 'compaction'];
+export const pieces = () => BUILDINGS.map(({ key, name }) => key === 'hub'
+  ? { key, name, group: 'Craftorio shops', bus: SHOPS.flatMap(k => [`bus:${k}`, `bus:${k}@hub`]), busName: 'all 4 buses' }
+  : { key, name, group: 'Craftorio shops', bus: [`bus:${key}`, `bus:${key}@shop`], busName: 'bus to Hub', note: 'Empty inside for now' });
+
+export function buildCraftorio(M = Model) {
   const OX = 84, OZ = 84; // shift so every coordinate is >= 0
-  const m = new Model(168, 64, 168);
+  const m = new M(168, 64, 168), tag = (t) => { m.tag = t; };
   const set = (x, y, z, b) => m.set(x + OX, y, z + OZ, b);
   const get = (x, y, z) => m.get(x + OX, y, z + OZ);
   const fill = (x1, y1, z1, x2, y2, z2, b) => m.fill(x1 + OX, y1, z1 + OZ, x2 + OX, y2, z2 + OZ, b);
 
-  for (const bd of BUILDINGS) shell(bd, STYLES[bd.key], set, fill);
+  for (const bd of BUILDINGS) { tag(bd.key); shell(bd, STYLES[bd.key], set, fill); }
 
   // Walk-in doors, 3 wide and 4 tall: the far side of each shop, and two on the Hub's north wall.
   // The sides facing the Hub are taken up by the bus bridges.
   const door = (x, z, axis) => {
     for (let dy = 1; dy <= 4; dy++) for (let k = -1; k <= 1; k++) set(axis === 'x' ? x + k : x, dy, axis === 'x' ? z : z + k, 'air');
   };
-  door(-12, -16, 'x'); door(12, -16, 'x');
-  door(0, -56, 'x'); door(0, 55, 'x'); door(63, 0, 'z'); door(-64, 0, 'z');
+  tag('hub'); door(-12, -16, 'x'); door(12, -16, 'x');
+  tag('sawmill'); door(0, -56, 'x'); tag('redstone'); door(0, 55, 'x'); tag('stonemason'); door(63, 0, 'z'); tag('compaction'); door(-64, 0, 'z');
 
-  dressExterior(BUILDINGS, { set, get, fill });
-  placeBridges(BUILDINGS, { set });
-  placeHub({ set, fill });
-  placeGrounds(BUILDINGS, { set, get });
+  dressExterior(BUILDINGS, { set, get, fill, tag });
+  placeBridges(BUILDINGS, { set, tag });
+  tag('hub'); placeHub({ set, fill });
+  tag('grounds'); placeGrounds(BUILDINGS, { set, get });
   m.trim();
   return m;
 }

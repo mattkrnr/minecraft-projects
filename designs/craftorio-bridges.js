@@ -19,7 +19,7 @@ export const lanes = (b) => { const w = b.ingredients + 1, a = -Math.floor(w / 2
 const HANGING = 'lantern[hanging=true,waterlogged=false]';
 const slab = (id, type = 'bottom') => `${id}_slab[type=${type},waterlogged=false]`;
 
-export function placeBridges(buildings, { set }) {
+export function placeBridges(buildings, { set, tag }) {
   const hub = buildings.find(b => b.key === 'hub');
   for (const br of BRIDGES) {
     const shop = buildings.find(b => b.key === br.key), alongX = br.hubSide === 'east' || br.hubSide === 'west';
@@ -31,16 +31,20 @@ export function placeBridges(buildings, { set }) {
     const shape = alongX ? 'east_west' : 'north_south';
 
     for (let i = -4; i <= len + 4; i++) {
+      // Tags for pieces.js. Openings and their frames belong to the wall they're in; decks and rails are the bus.
+      const bus = `bus:${br.key}${i <= 0 ? '@hub' : i >= len ? '@shop' : ''}`, wall = i === 0 ? 'hub' : i === len ? br.key : bus;
       const out = i > 0 && i < len, powered = (((wh + dir * i) % 8) + 8) % 8 === 0;
       for (let k = a; k <= b; k++) {
         for (const [y, top] of [[0, 4], [UPPER, OPEN_TOP]]) {
-          for (let q = y + 1; q <= top; q++) p(i, q, k, 'air');
+          tag(wall); for (let q = y + 1; q <= top; q++) p(i, q, k, 'air');
+          tag(bus);
           p(i, y, k, powered ? 'redstone_block' : 'polished_deepslate');
           p(i, y + 1, k, `${powered ? 'powered_rail' : 'rail'}[shape=${shape}${powered ? ',powered=true' : ''}]`);
         }
         if (out) { p(i, 5, k, 'air'); p(i, 6, k, 'air'); }
-        if (i === 0 || i === len) { p(i, 5, k, 'polished_deepslate'); p(i, 6, k, 'polished_deepslate'); p(i, OPEN_TOP + 1, k, 'waxed_cut_copper'); }
+        if (i === 0 || i === len) { tag(wall); p(i, 5, k, 'polished_deepslate'); p(i, 6, k, 'polished_deepslate'); p(i, OPEN_TOP + 1, k, 'waxed_cut_copper'); }
       }
+      tag(wall);
       for (const k of [a - 1, b + 1]) {
         if (i === 0 || i === len) for (let y = 1; y <= OPEN_TOP + 1; y++) p(i, y, k, 'polished_deepslate'); // jambs
         if (!out) continue;
@@ -48,6 +52,7 @@ export function placeBridges(buildings, { set }) {
         p(i, 0, k, 'waxed_cut_copper'); p(i, UPPER - 1, k, 'waxed_cut_copper'); p(i, UPPER, k, br.accent); p(i, UPPER + 1, k, slab('waxed_cut_copper'));
       }
     }
+    tag(`bus:${br.key}`);
     // Frames: posts both sides, beam under the upper deck, posts up to the glass roof.
     const frames = [1, Math.round(len / 3), Math.round(2 * len / 3), len - 1];
     for (const i of frames) {

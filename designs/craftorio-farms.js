@@ -8,7 +8,7 @@
 // Belts: four mixed lines at y=8, one per corner. Each collects its farms and runs into the Hub's upper
 // floor, since everything goes through the sorters anyway.
 import { Model } from '../model.js';
-import { buildCraftorio } from './craftorio.js';
+import { buildCraftorio, pieces as shops } from './craftorio.js';
 import { smelter } from './ruin.js';
 import { placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
@@ -85,24 +85,34 @@ export const places = () => [
     text: `Empty ${r.x[1] - r.x[0] + 1} × ${r.z[1] - r.z[0] + 1} plot next to a belt. ${r.kind === 'farm' ? 'Inside the mob range, so any overworld farm can go here.' : 'Outside the mob range but still loaded, so use it for a new shop or more sorters, not a mob farm.'}` })),
 ];
 
-export function buildCraftorioFarms() {
-  const m = new Model(...SIZE);
+/** Pieces to download one at a time (pieces.js). Farms that aren't real machines yet are marked `shape`. */
+export const pieces = () => [...shops(),
+  ...FARMS.map(f => ({ key: f.key, name: f.name, shape: !f.works && f.zone !== 'link',
+    group: f.zone === 'nether' ? 'Nether farms' : ['smelter', 'annex', 'portal'].includes(f.key) ? 'Smelting, sorting and travel' : 'Overworld farms' })),
+  { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
+
+export function buildCraftorioFarms(M = Model) {
+  const m = new M(...SIZE);
   const set = (x, y, z, b) => { if (m.inBounds(x + OX, y, z + OZ)) m.set(x + OX, y, z + OZ, b); };
   const get = (x, y, z) => m.get(x + OX, y, z + OZ);
   const fill = (x1, y1, z1, x2, y2, z2, b) => m.fill(x1 + OX, y1, z1 + OZ, x2 + OX, y2, z2 + OZ, b);
 
-  const site = buildCraftorio(), pal = site.palette.map(s => m.pal(s));
-  site.forEach((x, y, z, p) => { m.cells[m.idx(x - SITE + OX, y, z - SITE + OZ)] = pal[p]; });
+  const site = buildCraftorio(M), pal = site.palette.map(s => m.pal(s));
+  if (m.adopt) m.adopt(site, OX - SITE, 0, OZ - SITE);
+  else site.forEach((x, y, z, p) => { m.cells[m.idx(x - SITE + OX, y, z - SITE + OZ)] = pal[p]; });
 
-  const t = { set, get, fill };
+  const t = { set, get, fill, m };
+  m.tag = 'markers';
   // The other dimension: a slab of netherrack with a dark rim, well clear of the site.
   fill(-44, 0, 130, 40, 0, 171, 'netherrack');
   frame(t, [-44, 40], [130, 171], 0, 'crimson_nylium', 2); frame(t, [-44, 40], [130, 171], 0, 'polished_blackstone_bricks');
   const byKey = Object.fromEntries(FARMS.map(f => [f.key, f]));
-  for (const f of FARMS) BUILD[f.key](t, f);
-  belts(t, byKey);
+  for (const f of FARMS) { m.tag = f.key; BUILD[f.key](t, f); }
+  m.tag = 'belts'; belts(t, byKey);
+  m.tag = 'markers';
   for (const r of ROOM) { frame(t, r.x, r.z, 0, 'white_concrete'); for (const [a, b] of corners(r)) fill(a, 1, b, a, 2, b, r.kind === 'farm' ? 'lime_concrete' : 'light_blue_concrete'); }
-  afkCabin(t);
+  m.tag = 'afk'; afkCabin(t);
+  m.tag = 'markers';
   // Edge of the mob range at ground level, dotted.
   const R = Math.sqrt(REACH ** 2 - AFK[1] ** 2);
   for (let i = 0; i < 180; i++) { const a = i * Math.PI / 90, x = Math.round(R * Math.cos(a)), z = Math.round(R * Math.sin(a)); if (!get(x, 0, z)) set(x, 0, z, 'lime_concrete'); }
@@ -321,8 +331,10 @@ function belts(t, f) {
   spur([f.wheat.x[1] + 2, f.wheat.z[0] + 12], [W, f.wheat.z[0] + 12]); spur([f.cane.x[1] + 2, f.cane.z[0]], [W, f.cane.z[0]]);
   // Overflow line: the Hub's unknown items, on a deck above the southwest trunk, to the annex's top floor.
   track(t, [[-23, 12], [-28, 12], [-28, S], [W, S], [W, f.annex.z[0] + 5], [f.annex.x[1] - 1, f.annex.z[0] + 5]], 13);
+  t.m.tag = 'annex'; // the intake is part of the annex
   for (const i of [2, 3]) { set(f.annex.x[1] - i, 12, f.annex.z[0] + 5, DEEP); set(f.annex.x[1] - i, 13, f.annex.z[0] + 5, 'rail[shape=east_west,waterlogged=false]'); }
   set(f.annex.x[1] - 3, 12, f.annex.z[0] + 5, 'hopper[enabled=true,facing=down]'); set(f.annex.x[1] - 4, 13, f.annex.z[0] + 5, DEEP);
+  t.m.tag = 'belts';
   // Corner towers sit right against the belt.
   for (const k of ['creeper', 'mob', 'drowned', 'iron']) { const x = mid(f[k].x), z = f[k].z[0] < 0 ? f[k].z[0] - 1 : f[k].z[1] + 1; fill(x, 1, z, x, RAIL - 2, z, 'dropper[facing=up,triggered=false]'); }
   // Nether side: a ground line past all three farms to the matching portal.

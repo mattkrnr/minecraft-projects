@@ -4,6 +4,7 @@ import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
 import { hasGuide, loadGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
+import { loadPieces, pieceTags, extract, zip } from './pieces.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -265,6 +266,7 @@ function render3D(p, model) {
       <button class="btn ghost sm" id="importLit">Import .litematic</button>
       <button class="btn ghost sm" id="importJson">Paste JSON</button>` : ''}
       <span class="grow"></span>
+      <button class="btn sm hidden" id="expPieces">Download pieces…</button>
       <button class="btn ghost sm" id="expLit">Download .litematic</button>
       <button class="btn ghost sm" id="expJson">Build JSON</button>
     </div>
@@ -326,6 +328,10 @@ function render3D(p, model) {
   }
   el.querySelector('#expLit').onclick = async () => download(`${fileName(p.name)}.litematic`, await writeLitematic(model, p.name, 'Matt'), 'application/octet-stream');
   el.querySelector('#expJson').onclick = () => download(`${fileName(p.name)}.json`, JSON.stringify(model.toJSON()), 'application/json');
+  loadPieces(p.design).then((set) => {
+    const b = el.querySelector('#expPieces'); if (!b || !set) return;
+    b.classList.remove('hidden'); b.onclick = () => openPieces(p, model, set);
+  }).catch(e => console.error(e));
   designPlaces(p.design).then((list) => {
     const box = el.querySelector('#places'); if (!box || !list.length) return;
     const groups = [['afk', 'AFK spot', '#67aa17'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
@@ -360,6 +366,62 @@ function updateDirty() {
   b.disabled = !state.dirty; b.textContent = state.dirty ? 'Save build' : 'Saved';
 }
 
+// ---------- Pieces: pick buildings or farms by category and download just those ----------
+function openPieces(p, model, { list, build }) {
+  const groups = [...new Set(list.map(x => x.group))], picked = new Set(), bus = new Set();
+  let split = true, site = null;
+  modal(`<h3>Download pieces</h3>
+    <p class="small muted" style="margin:0 0 4px">Pick whole categories or single builds.</p>
+    ${groups.map((g, i) => `<label class="pc-head"><input type="checkbox" data-g="${i}"><b class="grow">${esc(g)}</b><span class="small muted" data-n="${i}"></span></label>
+      <div class="pc-list">${list.filter(x => x.group === g).map(x => `<div class="pc">
+        <label><input type="checkbox" data-k="${x.key}"><span>${esc(x.name)}${x.shape ? ' <span class="pc-tag">Shape only</span>' : ''}${x.note ? `<br><span class="small muted">${esc(x.note)}</span>` : ''}</span></label>
+        ${x.bus ? `<label class="small pc-bus"><input type="checkbox" data-bus="${x.key}"> + ${esc(x.busName)}</label>` : ''}</div>`).join('')}</div>`).join('')}
+    <div class="pc-foot">
+      <p class="small hidden" id="warn" style="margin:0 0 8px"><b>Shape only</b> builds are the right size but don’t work yet.</p>
+      <div class="hidden" id="how"><div class="seg"><button data-s="1" class="on">Separate files</button><button data-s="0">One file</button></div>
+        <p class="small muted" id="howText" style="margin:6px 0 8px"></p></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn" id="go"></button></div>
+    </div>`,
+  (m, close) => {
+    const go = m.querySelector('#go');
+    const draw = () => {
+      m.querySelectorAll('[data-k]').forEach(c => { c.checked = picked.has(c.dataset.k); });
+      m.querySelectorAll('[data-bus]').forEach(c => { c.checked = bus.has(c.dataset.bus); });
+      m.querySelectorAll('[data-g]').forEach(c => {
+        const all = list.filter(x => x.group === groups[+c.dataset.g]), n = all.filter(x => picked.has(x.key)).length;
+        c.checked = n === all.length; c.indeterminate = n > 0 && n < all.length; m.querySelector(`[data-n="${c.dataset.g}"]`).textContent = `${n} of ${all.length}`;
+      });
+      m.querySelector('#warn').classList.toggle('hidden', !list.some(x => x.shape && picked.has(x.key)));
+      m.querySelector('#how').classList.toggle('hidden', picked.size < 2);
+      m.querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', !!+b.dataset.s === split));
+      m.querySelector('#howText').textContent = split ? 'One .litematic per build, in a .zip.' : 'One .litematic with everything at its real spacing on the site.';
+      go.disabled = !picked.size; go.textContent = picked.size ? `Download ${picked.size === 1 ? '1 piece' : `${picked.size} pieces`}` : 'Pick something';
+    };
+    const flip = (s, k, on) => { on ? s.add(k) : s.delete(k); };
+    m.querySelectorAll('[data-k]').forEach(c => c.onchange = () => { flip(picked, c.dataset.k, c.checked); if (!c.checked) bus.delete(c.dataset.k); draw(); });
+    m.querySelectorAll('[data-bus]').forEach(c => c.onchange = () => { flip(bus, c.dataset.bus, c.checked); if (c.checked) picked.add(c.dataset.bus); draw(); });
+    m.querySelectorAll('[data-g]').forEach(c => c.onchange = () => { for (const x of list) if (x.group === groups[+c.dataset.g]) { flip(picked, x.key, c.checked); if (!c.checked) bus.delete(x.key); } draw(); });
+    m.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { split = !!+b.dataset.s; draw(); });
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Making files…'; await new Promise(r => setTimeout(r, 30));
+      try {
+        site ||= build();
+        const same = ['sx', 'sy', 'sz'].every(k => site[k] === model[k]), live = same ? model : null;
+        const want = list.filter(x => picked.has(x.key)), name = (x) => x.name + (bus.has(x.key) ? ' with bus' : '');
+        const lit = async (tags, n) => writeLitematic(extract(site, live, tags), n, 'Matt');
+        if (split && want.length > 1) {
+          const files = []; for (const x of want) files.push({ name: `${fileName(name(x))}.litematic`, data: await lit(pieceTags(x, bus.has(x.key)), name(x)) });
+          download(`${fileName(p.name)}_pieces.zip`, zip(files), 'application/zip');
+        } else {
+          const n = want.length === 1 ? name(want[0]) : `${p.name} ${want.length} pieces`;
+          download(`${fileName(n)}.litematic`, await lit(want.flatMap(x => pieceTags(x, bus.has(x.key))), n), 'application/octet-stream');
+        }
+        close(); toast(same ? 'Downloaded. Test it in creative first.' : 'The build was resized, so these come from the original design, without your edits.');
+      } catch (e) { console.error(e); toast(`Couldn't make the file: ${e.message}`); draw(); }
+    };
+    draw();
+  });
+}
 function openBlockPicker(model, p, onPick) {
   const used = [...new Set(model.palette.slice(1))];
   const projPal = (p?.palette || []).map(x => 'minecraft:' + baseId(x.id));

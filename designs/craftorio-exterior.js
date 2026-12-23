@@ -32,14 +32,14 @@ const OPENINGS = {
   compaction: [['west', 0, 1]],
 };
 
-export function dressExterior(buildings, { set, get, fill }) {
-  for (const bd of buildings) facade(bd, LOOK[bd.key], { set, get, fill });
+export function dressExterior(buildings, { set, get, fill, tag }) {
+  for (const bd of buildings) { tag(bd.key); facade(bd, LOOK[bd.key], { set, get, fill }); }
   const by = Object.fromEntries(buildings.map(b => [b.key, b]));
-  hubRoof(by.hub, { set, fill });
-  sawmillRoof(by.sawmill, { set, fill });
-  stonemasonRoof(by.stonemason, { set, fill });
-  redstoneRoof(by.redstone, { set, fill });
-  compactionRoof(by.compaction, { set, fill });
+  tag('hub'); hubRoof(by.hub, { set, fill });
+  tag('sawmill'); sawmillRoof(by.sawmill, { set, fill });
+  tag('stonemason'); stonemasonRoof(by.stonemason, { set, fill });
+  tag('redstone'); redstoneRoof(by.redstone, { set, fill });
+  tag('compaction'); compactionRoof(by.compaction, { set, fill });
 }
 
 const box = (bd) => ({ x0: bd.x0, z0: bd.z0, x1: bd.x0 + bd.w - 1, z1: bd.z0 + bd.d - 1, H: bd.floors * bd.fh });
