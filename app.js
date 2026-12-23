@@ -171,9 +171,27 @@ window.addEventListener('hashchange', () => {
   lastHash = location.hash; render(); window.scrollTo(0, 0);
 });
 
+// ---------- Versions ----------
+// Some designs come in versions. Each is still its own project, with its own build and progress, but it's
+// listed in the main project's Versions tab instead of on the Projects page.
+const VERSION_OF = (d) => (/^suburban-(v\d+|interior)$/.test(d || '') ? 'suburban' : null);
+const SAME_AS = { 'suburban-interior': 'suburban-v1' }; // identical build, so it isn't listed twice
+const mainOf = (p) => { const d = VERSION_OF(p.design); return (d && state.projects.find(x => x.design === d)) || null; };
+const versionsOf = (p) => state.projects.filter(x => mainOf(x) === p && !state.projects.some(y => y.design === SAME_AS[x.design]))
+  .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+const versionName = (p, main) => (p.name.startsWith(main.name) ? p.name.slice(main.name.length).replace(/^[\s:]+/, '') : '') || p.name;
+function renderVersions(p) {
+  const main = mainOf(p) || p, list = versionsOf(main);
+  const card = (x, title, text) => `<a class="card ${x === p ? 'cur' : ''}" href="#/p/${x.id}">
+    <div class="row"><b class="grow" style="font-size:17px">${esc(title)}</b>${x === p ? '<span class="small muted">Viewing</span>' : ''}<span class="pill ${x.status}">${x.status}</span></div>
+    <p class="small muted" style="margin:6px 0 0">${esc(text)}</p>${gatherBar(x)}</a>`;
+  document.getElementById('tab').innerHTML = `<p class="muted small" style="margin-top:0">Same house, different walls and floors. Each version keeps its own guide progress and materials.</p>
+    <div class="cards">${card(main, 'Main', 'The house without furniture.')}${list.map(x => card(x, versionName(x, main), x.description)).join('')}</div>`;
+}
+
 // ---------- Projects list ----------
 function renderProjects() {
-  const list = state.projects;
+  const list = state.projects.filter(p => !mainOf(p));
   $app.innerHTML = `
     <div class="row"><h1 class="grow">Projects</h1>${isAdmin() ? `<button class="btn" id="newP">New project</button>` : ''}</div>
     <p class="muted small" style="margin-top:0">Builds for the survival world: 3D model, materials to gather, and block palette for each.</p>
@@ -182,7 +200,7 @@ function renderProjects() {
         <div class="row"><b class="grow" style="font-size:17px">${esc(p.name)}</b><span class="pill ${p.status}">${p.status}</span></div>
         ${p.description ? `<p class="small muted" style="margin:6px 0 0">${esc(p.description)}</p>` : ''}
         ${p.location ? `<p class="small" style="margin:6px 0 0">📍 ${esc(p.location)}</p>` : ''}
-        ${gatherBar(p)}
+        ${gatherBar(p)}${versionsOf(p).length ? `<div class="small muted" style="margin-top:8px">${versionsOf(p).length} versions</div>` : ''}
       </a>`).join('')}</div>` : `<p class="muted">No projects yet.</p>`}`;
   document.getElementById('newP')?.addEventListener('click', newProject);
 }
@@ -217,9 +235,10 @@ function newProject() {
 
 // ---------- Project page ----------
 async function renderProject(p, tab) {
-  const tabs = [['3d', '3D build'], ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details']];
+  const main = mainOf(p), hasVersions = versionsOf(main || p).length > 0;
+  const tabs = [['3d', '3D build'], ...(hasVersions ? [['versions', 'Versions']] : []), ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details']];
   $app.innerHTML = `
-    <div class="row"><a href="#/" class="small muted" style="text-decoration:none">← Projects</a></div>
+    <div class="row"><a href="${main ? `#/p/${main.id}/versions` : '#/'}" class="small muted" style="text-decoration:none">← ${main ? `${esc(main.name)} versions` : 'Projects'}</a></div>
     <div class="row" style="margin-top:4px"><h1 class="grow">${esc(p.name)}</h1>
       ${isAdmin() ? `<div class="seg status">${STATUSES.map(s => `<button data-st="${s}" class="${s} ${p.status === s ? 'on' : ''}">${s}</button>`).join('')}</div>` : `<span class="pill ${p.status}">${p.status}</span>`}
     </div>
@@ -228,6 +247,7 @@ async function renderProject(p, tab) {
     <div id="tab"><p class="muted">Loading build…</p></div>`;
   $app.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { if (await saveProject(p, { status: b.dataset.st })) render(); });
   if (tab === 'details') return renderDetails(p);
+  if (tab === 'versions' && hasVersions) return renderVersions(p);
   const model = await loadModel(p); if (!model) return;
   if (route().id !== p.id || route().tab !== tab) return;
   if (tab === 'materials') return renderMaterials(document.getElementById('tab'), model, {

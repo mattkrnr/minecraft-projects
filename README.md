@@ -32,4 +32,6 @@ A design can also export `places()`: named boxes the 3D tab lists as buttons tha
 
 A design can also export `pieces()`, the list for **Download pieces**. Its build function takes the model class to use, and sets `m.tag` to a piece's `key` while placing that piece's blocks. `pieces.js` uses the tags to cut pieces out. Check them with `node scripts/check-pieces.mjs`.
 
+Versions of a build (`suburban-v1` and so on) are separate rows in `mc_projects`, grouped by design name in `app.js` (`VERSION_OF`). They show in the main project's **Versions** tab, not on the Projects page.
+
 Guides live in `guides/<design>.js` and are listed in `guide.js`. Each one has its phases, and a `phaseOf` function that sorts every block into a phase. Craftorio with Farms doesn't have one yet; the others do. Craftorio's also shows a chest map for the golem sorters, read live from the planner's `craftorio_items` table. A guide can also give a plain version of the build (`clean`): rooms go up plain first, and the changed blocks go in during a later phase. Checked steps are saved in the project's `gathered` field under `guide:` keys.
