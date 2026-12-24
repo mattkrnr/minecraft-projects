@@ -5,6 +5,7 @@ import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
 import { hasGuide, loadGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { loadPieces, pieceTags, extract, zip } from './pieces.js';
+import { open as openVault } from './vault.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -12,6 +13,7 @@ const SUPABASE_KEY = 'sb_publishable_JdJa4qMmvvrD96M3fDvbQA_WGQSvzfu';
 const ADMIN_EMAIL = 'mattpkoerner@gmail.com'; // the database enforces this too
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
 
+const LOCKED = 'locked';
 const STATUSES = ['Planned', 'Building', 'Done'];
 const COLS = 'id,name,description,status,location,link,design,palette,gathered,sort,updated_at';
 const state = { projects: [], session: null, loaded: false, viewer: null, model: null, modelFor: null, dirty: false, calc: null, palMain: 'minecraft:deepslate_bricks', palFam: null };
@@ -20,7 +22,8 @@ const $app = document.getElementById('app');
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toLocaleString();
-const isAdmin = () => (state.session?.user?.email || '').toLowerCase() === ADMIN_EMAIL;
+// The locked project has no database row, so nobody edits it on the site.
+const isAdmin = () => route().id !== LOCKED && (state.session?.user?.email || '').toLowerCase() === ADMIN_EMAIL;
 const sw = (state_, cls = '') => `<span class="sw ${cls}" style="background:${blockInfo(state_).color}"></span>`;
 const shortName = (s) => { const b = baseId(s); const props = (String(s).match(/\[(.*)\]/) || [])[1]; return prettyName(b) + (props ? ` [${props}]` : ''); };
 function toast(msg) {
@@ -64,6 +67,7 @@ async function loadProjects() {
 }
 async function loadModel(p) {
   if (state.modelFor === p.id && state.model) return state.model;
+  if (p.id === LOCKED) { state.model = Model.fromJSON(p.model); state.modelFor = p.id; state.dirty = false; return state.model; }
   const { data, error } = await sb.from('mc_projects').select('model').eq('id', p.id).single();
   if (fail(error, 'load the build')) return null;
   state.model = data.model ? Model.fromJSON(data.model) : p.design ? await generate(p.design) : new Model(16, 16, 16);
@@ -154,6 +158,7 @@ async function render() {
   if (r.page === 'palette') return renderPalettePage();
   if (r.page === 'calc') return renderCalcPage();
   if (!state.loaded) await loadProjects();
+  if (r.page === 'p' && r.id === LOCKED) return renderLocked(r.tab);
   if (r.page === 'p') {
     const p = state.projects.find(x => x.id === r.id);
     if (!p) { $app.innerHTML = `<p class="muted">Project not found. <a href="#/">Back to projects</a></p>`; return; }
@@ -201,7 +206,9 @@ function renderProjects() {
         ${p.description ? `<p class="small muted" style="margin:6px 0 0">${esc(p.description)}</p>` : ''}
         ${p.location ? `<p class="small" style="margin:6px 0 0">📍 ${esc(p.location)}</p>` : ''}
         ${gatherBar(p)}${versionsOf(p).length ? `<div class="small muted" style="margin-top:8px">${versionsOf(p).length} versions</div>` : ''}
-      </a>`).join('')}</div>` : `<p class="muted">No projects yet.</p>`}`;
+      </a>`).join('')}
+      <a class="card" href="#/p/${LOCKED}"><b style="font-size:17px">🔒 ${state.vault ? esc(state.vault.name) : 'Locked project'}</b>
+        <p class="small muted" style="margin:6px 0 0">${state.vault ? 'Unlocked on this device.' : 'Needs a password.'}</p></a></div>` : `<p class="muted">No projects yet.</p>`}`;
   document.getElementById('newP')?.addEventListener('click', newProject);
 }
 function gatherBar(p) {
@@ -233,10 +240,50 @@ function newProject() {
   });
 }
 
+// ---------- Locked project ----------
+// Kept encrypted in vault.json. Unlocking happens in the browser, and the password is remembered on this device.
+const VAULT_KEY = 'mcp.vault', VAULT_GOT = 'mcp.vault.got';
+async function unlock(password) {
+  const res = await fetch('./vault.json'); if (!res.ok) throw new Error('load');
+  const { project, tabs, model } = await openVault(await res.json(), password);
+  let gathered = {}; try { gathered = JSON.parse(localStorage.getItem(VAULT_GOT)) || {}; } catch {}
+  state.vault = { ...project, id: LOCKED, tabs, model, gathered };
+}
+async function renderLocked(tab) {
+  if (!state.vault) {
+    let saved = null; try { saved = localStorage.getItem(VAULT_KEY); } catch {}
+    if (saved) { $app.innerHTML = '<p class="muted">Unlocking…</p>'; try { await unlock(saved); } catch (e) { console.error(e); } if (route().id !== LOCKED) return; }
+  }
+  if (state.vault) return renderProject(state.vault, route().tab);
+  $app.innerHTML = `<div class="row"><a href="#/" class="small muted" style="text-decoration:none">← Projects</a></div>
+    <form class="card" id="lock" style="max-width:380px;margin:24px auto"><h1>🔒 Locked project</h1>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" style="width:100%"></div>
+      <p class="small hidden" id="pwErr" role="alert" style="color:var(--danger)"></p><button class="btn" style="width:100%">Unlock</button></form>`;
+  const form = document.getElementById('lock'), pw = form.querySelector('#pw'), btn = form.querySelector('button'), err = form.querySelector('#pwErr');
+  form.onsubmit = async (e) => {
+    e.preventDefault(); if (!pw.value.trim()) return;
+    btn.disabled = true; btn.textContent = 'Unlocking…'; err.classList.add('hidden');
+    try { await unlock(pw.value); try { localStorage.setItem(VAULT_KEY, pw.value); } catch {} if (route().id === LOCKED) render(); }
+    catch (x) { btn.disabled = false; btn.textContent = 'Unlock'; err.textContent = x.name === 'OperationError' ? 'That password didn’t work.' : 'Couldn’t load the project. Try again.'; err.classList.remove('hidden'); pw.select(); }
+  };
+}
+function lockAgain() {
+  try { localStorage.removeItem(VAULT_KEY); } catch {}
+  state.vault = null; if (state.modelFor === LOCKED) { state.model = null; state.modelFor = null; } location.hash = '#/';
+}
+function renderInfoTab(t) {
+  const table = ([head, ...rows]) => `<table style="max-width:460px"><thead><tr>${head.map((c, i) => `<th class="${i ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const chars = (list) => `<div class="cards">${list.map(c => `<div class="card" style="border-top:3px solid ${esc(c.color)}"><b style="font-size:17px">${esc(c.name)}</b> <span class="small muted">${esc(c.role)}</span>
+    ${c.abilities.map(([n, cost, text]) => `<div style="margin-top:10px"><div class="row"><b class="grow">${esc(n)}</b><span class="small muted">${esc(cost)} emeralds</span></div><div class="small">${esc(text)}</div></div>`).join('')}</div>`).join('')}</div>`;
+  document.getElementById('tab').innerHTML = `<div style="max-width:${t.blocks.some(b => b.chars) ? 'none' : '700px'}">${t.blocks.map(b => `${b.h ? `<h2>${esc(b.h)}</h2>` : ''}${b.p ? `<p style="margin-top:0">${esc(b.p)}</p>` : ''}
+    ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table) : ''}${b.chars ? chars(b.chars) : ''}`).join('')}</div>`;
+}
+
 // ---------- Project page ----------
 async function renderProject(p, tab) {
   const main = mainOf(p), hasVersions = versionsOf(main || p).length > 0;
-  const tabs = [['3d', '3D build'], ...(hasVersions ? [['versions', 'Versions']] : []), ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details']];
+  const tabs = [['3d', '3D build'], ...(hasVersions ? [['versions', 'Versions']] : []), ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details'], ...(p.tabs || []).map(t => [t.key, t.name])];
+  if (p.tabs) tabs.splice(1, 0, ...tabs.splice(-p.tabs.length));
   $app.innerHTML = `
     <div class="row"><a href="${main ? `#/p/${main.id}/versions` : '#/'}" class="small muted" style="text-decoration:none">← ${main ? `${esc(main.name)} versions` : 'Projects'}</a></div>
     <div class="row" style="margin-top:4px"><h1 class="grow">${esc(p.name)}</h1>
@@ -246,12 +293,13 @@ async function renderProject(p, tab) {
     <div class="tabs">${tabs.map(([k, l]) => `<a href="#/p/${p.id}/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>
     <div id="tab"><p class="muted">Loading build…</p></div>`;
   $app.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { if (await saveProject(p, { status: b.dataset.st })) render(); });
+  const info = p.tabs?.find(t => t.key === tab); if (info) return renderInfoTab(info);
   if (tab === 'details') return renderDetails(p);
   if (tab === 'versions' && hasVersions) return renderVersions(p);
   const model = await loadModel(p); if (!model) return;
   if (route().id !== p.id || route().tab !== tab) return;
   if (tab === 'materials') return renderMaterials(document.getElementById('tab'), model, {
-    gathered: p.gathered || {}, onToggle: async (id, v) => { const g = { ...(p.gathered || {}), [id]: v }; if (!v) delete g[id]; if (isAdmin()) await saveProject(p, { gathered: g }); else p.gathered = g; },
+    gathered: p.gathered || {}, onToggle: async (id, v) => { const g = { ...(p.gathered || {}), [id]: v }; if (!v) delete g[id]; if (isAdmin()) await saveProject(p, { gathered: g }); else { p.gathered = g; if (p.id === LOCKED) try { localStorage.setItem(VAULT_GOT, JSON.stringify(g)); } catch {} } },
     canEdit: isAdmin(), title: p.name,
   });
   if (tab === 'palette') return renderProjectPalette(p, model);
@@ -718,7 +766,8 @@ function renderProjectPalette(p, model) {
 function renderDetails(p) {
   const el = document.getElementById('tab'); const admin = isAdmin();
   if (!admin) {
-    el.innerHTML = `<div class="card">${p.description ? `<p style="margin-top:0">${esc(p.description)}</p>` : ''}${p.location ? `<p>📍 ${esc(p.location)}</p>` : ''}<p class="small muted" style="margin-bottom:0">Last updated ${new Date(p.updated_at).toLocaleDateString()}</p></div>`;
+    el.innerHTML = `<div class="card">${p.description ? `<p style="margin-top:0">${esc(p.description)}</p>` : ''}${p.location ? `<p>📍 ${esc(p.location)}</p>` : ''}${p.updated_at ? `<p class="small muted" style="margin-bottom:0">Last updated ${new Date(p.updated_at).toLocaleDateString()}</p>` : ''}${p.id === LOCKED ? '<button class="btn ghost sm" id="relock">Lock on this device</button>' : ''}</div>`;
+    el.querySelector('#relock')?.addEventListener('click', lockAgain);
     return;
   }
   el.innerHTML = `<div class="card" style="max-width:640px">

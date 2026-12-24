@@ -102,7 +102,7 @@ add('redstone', [
   ['redstone_lamp', '#5f3a1f'], ['observer', '#626262'], ['piston', '#9c8a6e'], ['sticky_piston', '#86955f'], ['dispenser', '#7a7a7a'],
   ['dropper', '#7a7a7a'], ['hopper', '#4b4b4f', { shape: 'small' }], ['crafter', '#6d6460'], ['comparator', '#a39f9b', { shape: 'flat' }],
   ['repeater', '#a39f9b', { shape: 'flat' }], ['redstone_wire', '#9e0f05', { shape: 'flat' }], ['redstone_torch', '#c42d14', { shape: 'small' }],
-  ['lever', '#706858', { shape: 'small' }], ['stone_button', '#7d7d7d', { shape: 'small' }], ['target', '#e2aa9e'], ['note_block', '#58392a'],
+  ['lever', '#706858', { shape: 'small' }], ['stone_button', '#7d7d7d', { shape: 'small' }], ['player_head', '#b58d6e', { shape: 'small' }], ['target', '#e2aa9e'], ['note_block', '#58392a'],
   ['tnt', '#b4422c'], ['daylight_detector', '#82745f', { shape: 'flat' }], ['sculk_sensor', '#0d5262', { shape: 'half' }], ['lightning_rod', '#c06c50', { shape: 'small' }],
   ['rail', '#7e7058', { shape: 'flat' }], ['powered_rail', '#9a7f43', { shape: 'flat' }], ['detector_rail', '#7c6a59', { shape: 'flat' }],
   ['activator_rail', '#73574c', { shape: 'flat' }], ['tripwire_hook', '#8d8d8d', { shape: 'small' }],

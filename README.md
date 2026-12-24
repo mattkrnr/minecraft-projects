@@ -34,4 +34,6 @@ A design can also export `pieces()`, the list for **Download pieces**. Its build
 
 Versions of a build (`suburban-v1` and so on) are separate rows in `mc_projects`, grouped by design name in `app.js` (`VERSION_OF`). They show in the main project's **Versions** tab, not on the Projects page.
 
+One project is locked. It's stored encrypted in `vault.json` (`vault.js` has the encryption), shows on the Projects page as a locked card, and opens with a password that isn't in the repo. To edit it, run `VAULT_PASSWORD=... node scripts/vault.mjs unlock`, change the files in `private/` (ignored by git), then run the same command with `lock`. It has no database row, so checkmarks stay on each device.
+
 Guides live in `guides/<design>.js` and are listed in `guide.js`. Each one has its phases, and a `phaseOf` function that sorts every block into a phase. Craftorio with Farms doesn't have one yet; the others do. Craftorio's also shows a chest map for the golem sorters, read live from the planner's `craftorio_items` table. A guide can also give a plain version of the build (`clean`): rooms go up plain first, and the changed blocks go in during a later phase. Checked steps are saved in the project's `gathered` field under `guide:` keys.
