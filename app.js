@@ -275,7 +275,8 @@ function lockAgain() {
 function renderInfoTab(t) {
   const table = ([head, ...rows]) => `<table style="max-width:460px"><thead><tr>${head.map((c, i) => `<th class="${i ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const chars = (list) => `<div class="cards">${list.map(c => `<div class="card" style="border-top:3px solid ${esc(c.color)}"><b style="font-size:17px">${esc(c.name)}</b> <span class="small muted">${esc(c.role)}</span>
-    ${c.abilities.map(([n, cost, text]) => `<div style="margin-top:10px"><div class="row"><b class="grow">${esc(n)}</b><span class="small muted">${esc(cost)} emeralds</span></div><div class="small">${esc(text)}</div></div>`).join('')}</div>`).join('')}</div>`;
+    ${c.abilities.map(([n, cost, text]) => `<div style="margin-top:10px"><div class="row"><b class="grow">${esc(n)}</b><span class="small muted">${esc(cost)} emeralds</span></div><div class="small">${esc(text)}</div></div>`).join('')}
+    ${c.ult ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b class="grow">Ult: ${esc(c.ult[0])}</b><span class="small muted">5 diamonds</span></div><div class="small">${esc(c.ult[1])}</div>${c.ult[2] ? `<div class="small muted" style="margin-top:4px">${esc(c.ult[2])}</div>` : ''}</div>` : ''}</div>`).join('')}</div>`;
   document.getElementById('tab').innerHTML = `<div style="max-width:${t.blocks.some(b => b.chars) ? 'none' : '700px'}">${t.blocks.map(b => `${b.h ? `<h2>${esc(b.h)}</h2>` : ''}${b.p ? `<p style="margin-top:0">${esc(b.p)}</p>` : ''}
     ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table) : ''}${b.chars ? chars(b.chars) : ''}`).join('')}</div>`;
 }
