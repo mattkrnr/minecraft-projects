@@ -67,7 +67,7 @@ async function loadProjects() {
 }
 async function loadModel(p) {
   if (state.modelFor === p.id && state.model) return state.model;
-  if (p.id === LOCKED) { state.model = Model.fromJSON(p.model); state.modelFor = p.id; state.dirty = false; return state.model; }
+  if (p.id === LOCKED) { state.model = Model.fromJSON(p.builds.find(b => b.key === p.build).model); state.modelFor = p.id; state.dirty = false; return state.model; }
   const { data, error } = await sb.from('mc_projects').select('model').eq('id', p.id).single();
   if (fail(error, 'load the build')) return null;
   state.model = data.model ? Model.fromJSON(data.model) : p.design ? await generate(p.design) : new Model(16, 16, 16);
@@ -81,7 +81,8 @@ async function generate(design) {
   return fn();
 }
 // Designs can name the parts of a big site, so the 3D tab can list them and fly to each one.
-async function designPlaces(design) {
+async function designPlaces(design, p) {
+  if (p?.builds) return p.builds.find(b => b.key === p.build).places;
   if (!design) return [];
   try { return (await import(`./designs/${design}.js`)).places?.() || []; } catch { return []; }
 }
@@ -245,9 +246,9 @@ function newProject() {
 const VAULT_KEY = 'mcp.vault', VAULT_GOT = 'mcp.vault.got';
 async function unlock(password) {
   const res = await fetch('./vault.json'); if (!res.ok) throw new Error('load');
-  const { project, tabs, model } = await openVault(await res.json(), password);
+  const { project, tabs, builds } = await openVault(await res.json(), password);
   let gathered = {}; try { gathered = JSON.parse(localStorage.getItem(VAULT_GOT)) || {}; } catch {}
-  state.vault = { ...project, id: LOCKED, tabs, model, gathered };
+  state.vault = { ...project, id: LOCKED, tabs, builds, build: builds[0].key, got: gathered, gathered: gathered[builds[0].key] || {} };
 }
 async function renderLocked(tab) {
   if (!state.vault) {
@@ -296,11 +297,18 @@ async function renderProject(p, tab) {
   const info = p.tabs?.find(t => t.key === tab); if (info) return renderInfoTab(info);
   if (tab === 'details') return renderDetails(p);
   if (tab === 'versions' && hasVersions) return renderVersions(p);
+  // A project with several builds gets a switch above the tabs that use one.
+  if (p.builds) {
+    const pick = document.createElement('div'); pick.className = 'seg'; pick.style.marginBottom = '12px';
+    pick.innerHTML = p.builds.map(b => `<button data-build="${esc(b.key)}" class="${b.key === p.build ? 'on' : ''}">${esc(b.name)}</button>`).join('');
+    pick.querySelectorAll('[data-build]').forEach(b => b.onclick = () => { p.build = b.dataset.build; p.gathered = p.got[p.build] || {}; state.model = null; state.modelFor = null; render(); });
+    document.getElementById('tab').before(pick);
+  }
   const model = await loadModel(p); if (!model) return;
   if (route().id !== p.id || route().tab !== tab) return;
   if (tab === 'materials') return renderMaterials(document.getElementById('tab'), model, {
-    gathered: p.gathered || {}, onToggle: async (id, v) => { const g = { ...(p.gathered || {}), [id]: v }; if (!v) delete g[id]; if (isAdmin()) await saveProject(p, { gathered: g }); else { p.gathered = g; if (p.id === LOCKED) try { localStorage.setItem(VAULT_GOT, JSON.stringify(g)); } catch {} } },
-    canEdit: isAdmin(), title: p.name,
+    gathered: p.gathered || {}, onToggle: async (id, v) => { const g = { ...(p.gathered || {}), [id]: v }; if (!v) delete g[id]; if (isAdmin()) await saveProject(p, { gathered: g }); else { p.gathered = g; if (p.id === LOCKED) try { p.got[p.build] = g; localStorage.setItem(VAULT_GOT, JSON.stringify(p.got)); } catch {} } },
+    canEdit: isAdmin(), title: p.builds ? `${p.name} ${p.builds.find(b => b.key === p.build).name}` : p.name,
   });
   if (tab === 'palette') return renderProjectPalette(p, model);
   if (tab === 'guide' && hasGuide(p.design)) return renderGuide(p, model);
@@ -312,6 +320,7 @@ const linkLabel = (url) => /craftorio/i.test(url) ? 'Open Craftorio planner' : u
 const TOOLS = [['orbit', '🖐', 'Look'], ['place', '🧱', 'Place'], ['erase', '⛏', 'Break'], ['paint', '🖌', 'Paint'], ['box', '⬛', 'Box'], ['pick', '💧', 'Pick'], ['inspect', '🔍', 'Inspect']];
 function render3D(p, model) {
   const admin = isAdmin(); const el = document.getElementById('tab');
+  const title = p.builds ? `${p.name} ${p.builds.find(b => b.key === p.build).name}` : p.name;
   const tools = admin ? TOOLS : TOOLS.filter(t => ['orbit', 'inspect'].includes(t[0]));
   el.innerHTML = `
     <div class="toolbar">
@@ -394,15 +403,15 @@ function render3D(p, model) {
     viewer.snapshot(); Object.assign(model, { sx: m.sx, sy: m.sy, sz: m.sz, cells: m.cells, palette: m.palette, index: m.index });
     viewer.rebuild(); viewer.fit(); state.dirty = true; updateDirty(); updateSlice(); updateInfo();
   }
-  el.querySelector('#expLit').onclick = async () => download(`${fileName(p.name)}.litematic`, await writeLitematic(model, p.name, 'Matt'), 'application/octet-stream');
+  el.querySelector('#expLit').onclick = async () => download(`${fileName(title)}.litematic`, await writeLitematic(model, title, 'Matt'), 'application/octet-stream');
   el.querySelector('#expJson').onclick = () => download(`${fileName(p.name)}.json`, JSON.stringify(model.toJSON()), 'application/json');
   loadPieces(p.design).then((set) => {
     const b = el.querySelector('#expPieces'); if (!b || !set) return;
     b.classList.remove('hidden'); b.onclick = () => openPieces(p, model, set);
   }).catch(e => console.error(e));
-  designPlaces(p.design).then((list) => {
+  designPlaces(p.design, p).then((list) => {
     const box = el.querySelector('#places'); if (!box || !list.length) return;
-    const groups = [['afk', 'AFK spot', '#67aa17'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
+    const groups = [['spot', 'Places', '#3fb0a4'], ['afk', 'AFK spot', '#67aa17'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
     box.innerHTML = groups.map(([kind, label, color]) => {
       const items = list.map((x, i) => [x, i]).filter(([x]) => (x.works ? 'works' : x.kind) === kind); if (!items.length) return '';
       return `<h2>${label}</h2><div class="swatches">${items.map(([x, i]) => `<button class="swb" data-place="${i}"><span class="sw" style="background:${color}"></span>${esc(x.name)}</button>`).join('')}</div>`;

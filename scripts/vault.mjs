@@ -10,7 +10,7 @@ if (process.argv[2] === 'unlock') {
   for (const [name, text] of Object.entries(files)) if (/^[\w-]+\.m?js$/.test(name)) await writeFile(new URL(name, dir), text);
   console.log('Wrote', Object.keys(files).join(', '));
 } else if (process.argv[2] === 'lock') {
-  const { project, tabs } = await import(new URL('info.js', dir)), { buildBomb } = await import(new URL('bomb.js', dir));
+  const { project, tabs } = await import(new URL('info.js', dir)), builds = await (await import(new URL('builds.js', dir))).builds();
   const files = {}; for (const n of await readdir(dir)) files[n] = await readFile(new URL(n, dir), 'utf8');
-  await writeFile(file, JSON.stringify(await seal({ project, tabs, model: buildBomb().toJSON(), files }, password)) + '\n'); console.log('Wrote vault.json');
+  await writeFile(file, JSON.stringify(await seal({ project, tabs, builds, files }, password)) + '\n'); console.log('Wrote vault.json');
 } else throw new Error('Use lock or unlock');
