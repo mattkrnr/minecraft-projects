@@ -3,7 +3,7 @@ import { Model } from './model.js';
 import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
-import { hasGuide, loadGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
+import { hasGuide, loadGuide, unpackGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { loadPieces, pieceTags, extract, zip } from './pieces.js';
 import { open as openVault } from './vault.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
@@ -283,8 +283,8 @@ function renderInfoTab(t) {
 // ---------- Project page ----------
 async function renderProject(p, tab) {
   const main = mainOf(p), hasVersions = versionsOf(main || p).length > 0;
-  const tabs = [['3d', '3D build'], ...(hasVersions ? [['versions', 'Versions']] : []), ...(hasGuide(p.design) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details'], ...(p.tabs || []).map(t => [t.key, t.name])];
-  if (p.tabs) tabs.splice(1, 0, ...tabs.splice(-p.tabs.length));
+  const tabs = [['3d', '3D build'], ...(hasVersions ? [['versions', 'Versions']] : []), ...(hasGuide(p.design) || p.builds?.some(b => b.guide) ? [['guide', 'Guide']] : []), ['materials', 'Materials'], ['palette', 'Palette'], ['details', 'Details'], ...(p.tabs || []).map(t => [t.key, t.name])];
+  if (p.tabs) tabs.splice(tabs[1][0] === 'guide' ? 2 : 1, 0, ...tabs.splice(-p.tabs.length));
   $app.innerHTML = `
     <div class="row"><a href="${main ? `#/p/${main.id}/versions` : '#/'}" class="small muted" style="text-decoration:none">← ${main ? `${esc(main.name)} versions` : 'Projects'}</a></div>
     <div class="row" style="margin-top:4px"><h1 class="grow">${esc(p.name)}</h1>
@@ -311,7 +311,7 @@ async function renderProject(p, tab) {
     canEdit: isAdmin(), title: p.builds ? `${p.name} ${p.builds.find(b => b.key === p.build).name}` : p.name,
   });
   if (tab === 'palette') return renderProjectPalette(p, model);
-  if (tab === 'guide' && hasGuide(p.design)) return renderGuide(p, model);
+  if (tab === 'guide' && (hasGuide(p.design) || p.builds)) return renderGuide(p, model);
   render3D(p, model);
 }
 const linkLabel = (url) => /craftorio/i.test(url) ? 'Open Craftorio planner' : url.replace(/^https?:\/\//, '');
@@ -599,7 +599,9 @@ function renderMaterials(el, model, { gathered, onToggle, canEdit = true, title 
 // Progress is kept in the project's `gathered` list under "guide:" keys, so it syncs like the materials checkmarks.
 // Visitors get their own copy on their device.
 async function renderGuide(p, model) {
-  const guide = await loadGuide(p.design); const el = document.getElementById('tab');
+  const el = document.getElementById('tab'), packed = p.builds?.find(b => b.key === p.build).guide;
+  if (p.builds && !packed) { el.innerHTML = '<p class="muted">This build doesn’t have a guide.</p>'; return; }
+  const guide = packed ? unpackGuide(packed) : await loadGuide(p.design);
   if (route().id !== p.id || route().tab !== 'guide') return;
   if (guide.size.some((v, i) => v !== [model.sx, model.sy, model.sz][i])) {
     el.innerHTML = `<p class="muted">This build’s size has changed since the guide was written, so the phases no longer line up. Ask Claude to update the guide.</p>`; return;

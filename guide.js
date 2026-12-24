@@ -5,6 +5,13 @@ const GUIDES = { suburban: () => import('./guides/suburban.js'), 'suburban-inter
 export const hasGuide = (design) => design in GUIDES;
 export const loadGuide = async (design) => (await GUIDES[design]()).guide;
 
+/** A guide stored as data: `cells` holds each cell's phase number, run-length encoded like a build. */
+export function unpackGuide(g) {
+  const [sx, sy, sz] = g.size, cells = new Int8Array(sx * sy * sz); let i = 0;
+  for (const part of g.cells.split(',')) { const [v, n] = part.split('*').map(Number); cells.fill(v, i, i + n); i += n; }
+  return { ...g, phaseOf: (x, y, z) => g.phases[cells[(y * sz + z) * sx + x]]?.key };
+}
+
 /**
  * Sort every cell into a phase. Most blocks have one phase. Where a guide has a plain version of the build
  * (`clean`), blocks that replace a plain one also get an `early` phase: the plain block goes up first.
