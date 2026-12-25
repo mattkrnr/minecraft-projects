@@ -85,7 +85,8 @@ add('natural', [
   ['soul_sand', '#513e32'], ['soul_soil', '#4b392e'], ['glowstone', '#ab8654'], ['shroomlight', '#f19347'], ['sea_lantern', '#acc8be'],
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
   ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
-  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['potted_flowering_azalea_bush', '#7c8a3c', { shape: 'small' }], ['potted_cactus', '#5a8a3a', { shape: 'small' }], ['flowering_azalea_leaves', '#6c7f3a', { see: true }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }],
+  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['potted_flowering_azalea_bush', '#7c8a3c', { shape: 'small' }], ['potted_cactus', '#5a8a3a', { shape: 'small' }], ['flowering_azalea_leaves', '#6c7f3a', { see: true }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }], ['dead_bush', '#7a5a2c', { shape: 'small' }],
+  ['dandelion', '#ffd83a', { shape: 'small' }], ['poppy', '#d0301f', { shape: 'small' }], ['azure_bluet', '#dfe6d6', { shape: 'small' }], ['oxeye_daisy', '#eef0e2', { shape: 'small' }], ['cornflower', '#4a72d8', { shape: 'small' }], ['allium', '#b878e8', { shape: 'small' }],
   ['farmland', '#5a3a20'], ['nether_portal', '#8a35d6', { see: true }], ['melon', '#72931e'], ['pumpkin', '#c67618'], ['carved_pumpkin', '#c67618'],
   ['sugar_cane', '#95c165', { shape: 'small' }], ['bamboo', '#6f9a2b', { shape: 'small' }], ['kelp', '#578c2d', { shape: 'small' }], ['kelp_plant', '#578c2d', { shape: 'small' }],
   ['wheat', '#c9ab45', { shape: 'small' }], ['oak_sapling', '#4f7a2c', { shape: 'small' }], ['dried_kelp_block', '#323a26'], ['magma_block', '#8e3f1f'], ['crimson_nylium', '#821f1f'],
@@ -96,7 +97,7 @@ add('metal', [
   ['iron_block', '#dcdcdc'], ['gold_block', '#f6d03d'], ['diamond_block', '#62ede4'], ['emerald_block', '#2acb57'], ['lapis_block', '#1e438c'],
   ['redstone_block', '#af1805'], ['netherite_block', '#423d3f'], ['coal_block', '#101010'], ['amethyst_block', '#8562bf'],
   ['raw_iron_block', '#a6876b'], ['raw_copper_block', '#9a6a4f'], ['raw_gold_block', '#dda92e'], ['iron_bars', '#888a88', { see: true, shape: 'pane' }],
-  ['chain', '#3d4350', { shape: 'small' }], ['heavy_core', '#4b4e56'],
+  ['chain', '#3d4350', { shape: 'small' }], ['iron_chain', '#3d4350', { shape: 'small' }], ['copper_chain', '#b8654a', { shape: 'small' }], ['heavy_core', '#4b4e56'],
 ]);
 add('redstone', [
   ['redstone_lamp', '#5f3a1f'], ['observer', '#626262'], ['piston', '#9c8a6e'], ['sticky_piston', '#86955f'], ['dispenser', '#7a7a7a'],
@@ -161,7 +162,7 @@ export function blockInfo(state) {
       }
     }
     if (!info) {
-      const wall = base.replace('_wall_', '_');
+      const wall = base.replace(/(^|_)wall_/, '$1');
       info = B[wall] ? { ...B[wall], id: base } : { id: base, color: '#8a8a8a', family: 'other', unknown: true };
     }
   }
@@ -170,6 +171,7 @@ export function blockInfo(state) {
   if (info.shape === 'stairs') info.shape = props.half === 'top' ? 'stairsTop' : 'stairs';
   if (info.shape === 'door') info.shape = 'small';
   if (base === 'redstone_lamp' && props.lit === 'true') info.color = '#f0a85c';
+  if (base.endsWith('campfire') && props.lit === 'true') info.color = '#e8842a';
   if (base.endsWith('copper_bulb') && props.lit === 'true') info.color = '#f2b76b';
   info.count = base === 'nether_portal' ? 0 : props.type === 'double' ? 2 : 1; // portals are lit, not gathered
   info.stack = info.stack || stackFor(base);

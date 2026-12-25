@@ -15,19 +15,36 @@ function stairBoxes(state, top) {
   const base = top ? [0, .5, 0, 1, 1, 1] : [0, 0, 0, 1, .5, 1];
   const y0 = top ? 0 : .5, y1 = top ? .5 : 1;
   const back = { north: [0, y0, 0, 1, y1, .5], south: [0, y0, .5, 1, y1, 1], west: [0, y0, 0, .5, y1, 1], east: [.5, y0, 0, 1, y1, 1] }[f] || [0, y0, 0, 1, y1, .5];
-  return [base, back];
+  const left = LEFT[f], sh = (state.match(/shape=(\w+)/) || [])[1] || 'straight'; if (!left || sh === 'straight') return [base, back];
+  const cut = (d) => ({ north: [0, 0, 1, .5], south: [0, .5, 1, 1], west: [0, 0, .5, 1], east: [.5, 0, 1, 1] })[d], q = (a, b) => { const [p, r] = [cut(a), cut(b)]; return [Math.max(p[0], r[0]), y0, Math.max(p[1], r[1]), Math.min(p[2], r[2]), y1, Math.min(p[3], r[3])]; };
+  const side = sh.endsWith('left') ? left : OPP[left];
+  return sh.startsWith('outer') ? [base, q(f, side)] : [base, back, q(OPP[f], side)];
 }
 // Doors, trapdoors, fences and panes are drawn from their block state; null means use the plain shape.
 const T = 3 / 16;
 const SIDE = { north: [0, 0, 0, 1, 1, T], south: [0, 0, 1 - T, 1, 1, 1], west: [0, 0, 0, T, 1, 1], east: [1 - T, 0, 0, 1, 1, 1] };
 const OPP = { north: 'south', south: 'north', east: 'west', west: 'east' };
+const LEFT = { north: 'west', west: 'south', south: 'east', east: 'north' };
 const TURN = { north: 'east', east: 'south', south: 'west', west: 'north' };
+const PLANTS = /^(short_grass|fern|dead_bush|dandelion|poppy|azure_bluet|oxeye_daisy|cornflower|allium)$/;
 function stateBoxes(state) {
   const id = baseId(state), p = parseProps(state);
   if (id.endsWith('_trapdoor')) return [p.open === 'true' ? SIDE[OPP[p.facing] || 'south'] : p.half === 'top' ? [0, 1 - T, 0, 1, 1, 1] : [0, 0, 0, 1, T, 1]];
   if (id.endsWith('_door')) {
     const f = OPP[p.facing] ? p.facing : 'north';
     return [SIDE[p.open === 'true' ? (p.hinge === 'right' ? TURN[f] : OPP[TURN[f]]) : OPP[f]]];
+  }
+  if (/^(iron_|copper_)?chain$/.test(id)) { const a = .42, b = .58; return [p.axis === 'x' ? [0, a, a, 1, b, b] : p.axis === 'z' ? [a, a, 0, b, b, 1] : [a, 0, a, b, 1, b]]; }
+  if (/lantern$/.test(id) && !/jack|sea/.test(id)) { const y = p.hanging === 'true' ? .06 : 0; return [[.31, y, .31, .69, y + .44, .69], [.38, y + .44, .38, .62, y + .56, .62]]; }
+  if (id.endsWith('torch')) { const a = .43, b = .57, q = p.facing && SIDE[p.facing] && /wall_/.test(id) ? { north: [a, .2, .72, b, .8, .9], south: [a, .2, .1, b, .8, .28], west: [.72, .2, a, .9, .8, b], east: [.1, .2, a, .28, .8, b] }[p.facing] : [a, 0, a, b, .62, b]; return [q]; }
+  if (/^(lightning|end)_rod$/.test(id)) { const a = .42, b = .58, f = p.facing || 'up'; return [f === 'east' || f === 'west' ? [0, a, a, 1, b, b] : f === 'north' || f === 'south' ? [a, a, 0, b, b, 1] : [a, 0, a, b, 1, b]]; }
+  if (id.endsWith('_wall_banner') && SIDE[p.facing]) { const w = 1 / 16; return [{ north: [.08, -.85, 1 - w, .92, .85, 1], south: [.08, -.85, 0, .92, .85, w], west: [1 - w, -.85, .08, 1, .85, .92], east: [0, -.85, .08, w, .85, .92] }[p.facing]]; }
+  if (PLANTS.test(id)) { const h = /grass|fern/.test(id) ? .75 : .55; return [[.46, 0, .15, .54, h, .85], [.15, 0, .46, .85, h, .54]]; }
+  if (id.endsWith('_wall') && 'up' in p) {
+    const out = p.up === 'true' ? [[.25, 0, .25, .75, 1, .75]] : [], h = (d) => (p[d] === 'tall' ? 1 : .875), a = .3125, b = .6875;
+    if (p.north !== 'none') out.push([a, 0, 0, b, h('north'), .5]); if (p.south !== 'none') out.push([a, 0, .5, b, h('south'), 1]);
+    if (p.west !== 'none') out.push([0, 0, a, .5, h('west'), b]); if (p.east !== 'none') out.push([.5, 0, a, 1, h('east'), b]);
+    return out.length ? out : null;
   }
   const fence = id.endsWith('_fence');
   if ((fence || id.endsWith('_pane') || id === 'iron_bars') && 'north' in p) {
