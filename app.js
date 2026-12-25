@@ -3,7 +3,7 @@ import { Model } from './model.js';
 import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
-import { hasGuide, loadGuide, unpackGuide, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
+import { hasGuide, loadGuide, unpackGuide, atLevel, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { loadPieces, pieceTags, extract, zip } from './pieces.js';
 import { open as openVault } from './vault.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
@@ -65,9 +65,16 @@ async function loadProjects() {
   if (fail(error, 'load projects')) { $app.innerHTML = `<p class="muted">Couldn't load projects. Try refreshing.</p>`; return; }
   state.projects = data; state.loaded = true;
 }
+// What a project with several builds is showing: the picked build, at the picked level if it has levels.
+const picked = (p) => p.builds.find(b => b.key === p.build);
+function current(p) {
+  const b = picked(p), key = `${b.key}@${p.level}`; if (p.cut?.key === key) return p.cut;
+  return p.cut = { key, ...(b.levels ? atLevel(b, p.level) : { model: Model.fromJSON(b.model), guide: b.guide && unpackGuide(b.guide), places: b.places }) };
+}
+const titleOf = (p) => (p.builds ? `${p.name} ${picked(p).name}${picked(p).levels ? ` Level ${p.level}` : ''}` : p.name);
 async function loadModel(p) {
   if (state.modelFor === p.id && state.model) return state.model;
-  if (p.id === LOCKED) { state.model = Model.fromJSON(p.builds.find(b => b.key === p.build).model); state.modelFor = p.id; state.dirty = false; return state.model; }
+  if (p.id === LOCKED) { state.model = current(p).model; state.modelFor = p.id; state.dirty = false; return state.model; }
   const { data, error } = await sb.from('mc_projects').select('model').eq('id', p.id).single();
   if (fail(error, 'load the build')) return null;
   state.model = data.model ? Model.fromJSON(data.model) : p.design ? await generate(p.design) : new Model(16, 16, 16);
@@ -82,7 +89,7 @@ async function generate(design) {
 }
 // Designs can name the parts of a big site, so the 3D tab can list them and fly to each one.
 async function designPlaces(design, p) {
-  if (p?.builds) return p.builds.find(b => b.key === p.build).places;
+  if (p?.builds) return current(p).places;
   if (!design) return [];
   try { return (await import(`./designs/${design}.js`)).places?.() || []; } catch { return []; }
 }
@@ -248,7 +255,7 @@ async function unlock(password) {
   const res = await fetch('./vault.json'); if (!res.ok) throw new Error('load');
   const { project, tabs, builds } = await openVault(await res.json(), password);
   let gathered = {}; try { gathered = JSON.parse(localStorage.getItem(VAULT_GOT)) || {}; } catch {}
-  state.vault = { ...project, id: LOCKED, tabs, builds, build: builds[0].key, got: gathered, gathered: gathered[builds[0].key] || {} };
+  state.vault = { ...project, id: LOCKED, tabs, builds, build: builds[0].key, level: 3, got: gathered, gathered: gathered[builds[0].key] || {} };
 }
 async function renderLocked(tab) {
   if (!state.vault) {
@@ -301,15 +308,22 @@ async function renderProject(p, tab) {
   // A project with several builds gets a switch above the tabs that use one.
   if (p.builds) {
     const pick = document.createElement('div'); pick.className = 'seg'; pick.style.marginBottom = '12px';
+    pick.style.cssText += ';display:flex;flex-wrap:wrap;width:fit-content;max-width:100%';
     pick.innerHTML = p.builds.map(b => `<button data-build="${esc(b.key)}" class="${b.key === p.build ? 'on' : ''}">${esc(b.name)}</button>`).join('');
     pick.querySelectorAll('[data-build]').forEach(b => b.onclick = () => { p.build = b.dataset.build; p.gathered = p.got[p.build] || {}; state.model = null; state.modelFor = null; render(); });
     document.getElementById('tab').before(pick);
+    if (picked(p).levels) {
+      const lv = document.createElement('div'); lv.style.marginBottom = '12px';
+      lv.innerHTML = `<div class="seg">${picked(p).levels.map((l, i) => `<button data-level="${i + 1}" class="${p.level === i + 1 ? 'on' : ''}">${i + 1}: ${esc(l.name)}</button>`).join('')}</div><p class="small muted" style="margin:6px 0 0">${esc(picked(p).about)} ${esc(picked(p).levels[p.level - 1].about)}</p>`;
+      lv.querySelectorAll('[data-level]').forEach(b => b.onclick = () => { p.level = +b.dataset.level; state.model = null; state.modelFor = null; render(); });
+      pick.after(lv);
+    }
   }
   const model = await loadModel(p); if (!model) return;
   if (route().id !== p.id || route().tab !== tab) return;
   if (tab === 'materials') return renderMaterials(document.getElementById('tab'), model, {
     gathered: p.gathered || {}, onToggle: async (id, v) => { const g = { ...(p.gathered || {}), [id]: v }; if (!v) delete g[id]; if (isAdmin()) await saveProject(p, { gathered: g }); else { p.gathered = g; if (p.id === LOCKED) try { p.got[p.build] = g; localStorage.setItem(VAULT_GOT, JSON.stringify(p.got)); } catch {} } },
-    canEdit: isAdmin(), title: p.builds ? `${p.name} ${p.builds.find(b => b.key === p.build).name}` : p.name,
+    canEdit: isAdmin(), title: titleOf(p),
   });
   if (tab === 'palette') return renderProjectPalette(p, model);
   if (tab === 'guide' && (hasGuide(p.design) || p.builds)) return renderGuide(p, model);
@@ -321,7 +335,7 @@ const linkLabel = (url) => /craftorio/i.test(url) ? 'Open Craftorio planner' : u
 const TOOLS = [['orbit', '🖐', 'Look'], ['place', '🧱', 'Place'], ['erase', '⛏', 'Break'], ['paint', '🖌', 'Paint'], ['box', '⬛', 'Box'], ['pick', '💧', 'Pick'], ['inspect', '🔍', 'Inspect']];
 function render3D(p, model) {
   const admin = isAdmin(); const el = document.getElementById('tab');
-  const title = p.builds ? `${p.name} ${p.builds.find(b => b.key === p.build).name}` : p.name;
+  const title = titleOf(p);
   const tools = admin ? TOOLS : TOOLS.filter(t => ['orbit', 'inspect'].includes(t[0]));
   el.innerHTML = `
     <div class="toolbar">
@@ -600,14 +614,15 @@ function renderMaterials(el, model, { gathered, onToggle, canEdit = true, title 
 // Progress is kept in the project's `gathered` list under "guide:" keys, so it syncs like the materials checkmarks.
 // Visitors get their own copy on their device.
 async function renderGuide(p, model) {
-  const el = document.getElementById('tab'), packed = p.builds?.find(b => b.key === p.build).guide;
+  const el = document.getElementById('tab'), packed = p.builds && current(p).guide;
   if (p.builds && !packed) { el.innerHTML = '<p class="muted">This build doesn’t have a guide.</p>'; return; }
-  const guide = packed ? unpackGuide(packed) : await loadGuide(p.design);
+  const guide = packed ? packed : await loadGuide(p.design);
   if (route().id !== p.id || route().tab !== 'guide') return;
   if (guide.size.some((v, i) => v !== [model.sx, model.sy, model.sz][i])) {
     el.innerHTML = `<p class="muted">This build’s size has changed since the guide was written, so the phases no longer line up. Ask Claude to update the guide.</p>`; return;
   }
-  const lsKey = `mcp.guide.${p.id}`; let local = {}; try { local = JSON.parse(localStorage.getItem(lsKey)) || {}; } catch {}
+  const lsKey = `mcp.guide.${p.id}${p.builds && picked(p).levels ? `.${p.build}` : ''}`; // levels of one theme share progress
+  let local = {}; try { local = JSON.parse(localStorage.getItem(lsKey)) || {}; } catch {}
   const get = (k) => (isAdmin() ? p.gathered || {} : local)['guide:' + k];
   const put = async (k, v) => {
     const g = { ...(isAdmin() ? p.gathered || {} : local) }; if (v) g['guide:' + k] = v; else delete g['guide:' + k];

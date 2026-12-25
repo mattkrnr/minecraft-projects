@@ -13,7 +13,7 @@ add('stone', [
   ['cracked_stone_bricks', '#767574'], ['chiseled_stone_bricks', '#777676'],
   ['andesite', '#888889'], ['polished_andesite', '#848786'], ['diorite', '#bcbcbd'], ['polished_diorite', '#c0c1c2'],
   ['granite', '#956755'], ['polished_granite', '#9a6a59'], ['tuff', '#6c6d66'], ['polished_tuff', '#626862'],
-  ['tuff_bricks', '#62665f'], ['calcite', '#dfe0dc'], ['dripstone_block', '#866b5c'],
+  ['tuff_bricks', '#62665f'], ['chiseled_tuff_bricks', '#646960'], ['calcite', '#dfe0dc'], ['dripstone_block', '#866b5c'],
 ]);
 add('deepslate', [
   ['deepslate', '#505053'], ['cobbled_deepslate', '#4d4d50'], ['polished_deepslate', '#48484a'],
@@ -29,7 +29,7 @@ add('blackstone', [
   ['chiseled_polished_blackstone', '#35303b'], ['gilded_blackstone', '#3a2e27'], ['basalt', '#515156'], ['polished_basalt', '#5a5a5d'],
 ]);
 add('sandstone', [
-  ['sandstone', '#d8cb9b'], ['cut_sandstone', '#d9cd9f'], ['smooth_sandstone', '#dcd0a6'], ['chiseled_sandstone', '#d8ca9b'],
+  ['sandstone', '#d8cb9b'], ['cut_sandstone', '#d9cd9f'], ['smooth_sandstone', '#dcd0a6'], ['chiseled_sandstone', '#cdbb85'], ['chiseled_red_sandstone', '#b0601f'],
   ['red_sandstone', '#ba6621'], ['cut_red_sandstone', '#bd6a24'], ['smooth_red_sandstone', '#b5621f'],
   ['sand', '#dbcfa3'], ['red_sand', '#be6621'],
 ]);
@@ -54,7 +54,7 @@ const woods = {
 for (const [w, [plank, log]] of Object.entries(woods)) {
   const stem = w === 'crimson' || w === 'warped';
   add('wood', [
-    [`${w}_planks`, plank],
+    [`${w}_planks`, plank], [`${w}_${stem ? 'hyphae' : 'wood'}`, log],
     [w === 'bamboo' ? 'bamboo_block' : stem ? `${w}_stem` : `${w}_log`, log],
     [stem ? `stripped_${w}_stem` : w === 'bamboo' ? 'stripped_bamboo_block' : `stripped_${w}_log`, plank],
   ]);
@@ -80,12 +80,12 @@ for (const [c, hex] of Object.entries(dyes)) {
 add('glass', [['glass', '#c2dde3', { see: true }], ['glass_pane', '#c2dde3', { see: true, shape: 'pane' }], ['tinted_glass', '#2c2630', { see: true }]]);
 add('natural', [
   ['grass_block', '#6a9a3f'], ['dirt', '#866043'], ['coarse_dirt', '#77553b'], ['podzol', '#5c3f18'], ['mud', '#3c393c'], ['clay', '#a0a6b3'],
-  ['gravel', '#837f7e'], ['moss_block', '#596e2d'], ['snow_block', '#f9fefe'], ['ice', '#91b7fd', { see: true }], ['packed_ice', '#8db4fa'], ['blue_ice', '#74a8fd'],
+  ['gravel', '#837f7e'], ['moss_block', '#596e2d'], ['moss_carpet', '#596e2d', { shape: 'flat' }], ['snow_block', '#f9fefe'], ['ice', '#91b7fd', { see: true }], ['packed_ice', '#8db4fa'], ['blue_ice', '#74a8fd'],
   ['water', '#3f76e4', { see: true }], ['lava', '#d4600f'], ['obsidian', '#0f0b19'], ['crying_obsidian', '#200a3c'], ['netherrack', '#622626'],
   ['soul_sand', '#513e32'], ['soul_soil', '#4b392e'], ['glowstone', '#ab8654'], ['shroomlight', '#f19347'], ['sea_lantern', '#acc8be'],
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
-  ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
-  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['potted_flowering_azalea_bush', '#7c8a3c', { shape: 'small' }], ['potted_cactus', '#5a8a3a', { shape: 'small' }], ['flowering_azalea_leaves', '#6c7f3a', { see: true }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }], ['dead_bush', '#7a5a2c', { shape: 'small' }],
+  ['jungle_leaves', '#4f8a22', { see: true }], ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
+  ['nether_wart_block', '#730a0a'], ['azalea', '#66802f', { shape: 'small' }], ['flowering_azalea', '#7c8a3c', { shape: 'small' }], ['potted_fern', '#5f8a3a', { shape: 'small' }], ['potted_azalea_bush', '#66802f', { shape: 'small' }], ['potted_flowering_azalea_bush', '#7c8a3c', { shape: 'small' }], ['potted_cactus', '#5a8a3a', { shape: 'small' }], ['potted_dead_bush', '#7a5a2c', { shape: 'small' }], ['potted_poppy', '#d0301f', { shape: 'small' }], ['potted_allium', '#b878e8', { shape: 'small' }], ['flowering_azalea_leaves', '#6c7f3a', { see: true }], ['fern', '#5f8a3a', { shape: 'small' }], ['short_grass', '#6a9a3f', { shape: 'small' }], ['dead_bush', '#7a5a2c', { shape: 'small' }],
   ['dandelion', '#ffd83a', { shape: 'small' }], ['poppy', '#d0301f', { shape: 'small' }], ['azure_bluet', '#dfe6d6', { shape: 'small' }], ['oxeye_daisy', '#eef0e2', { shape: 'small' }], ['cornflower', '#4a72d8', { shape: 'small' }], ['allium', '#b878e8', { shape: 'small' }],
   ['farmland', '#5a3a20'], ['nether_portal', '#8a35d6', { see: true }], ['melon', '#72931e'], ['pumpkin', '#c67618'], ['carved_pumpkin', '#c67618'],
   ['sugar_cane', '#95c165', { shape: 'small' }], ['bamboo', '#6f9a2b', { shape: 'small' }], ['kelp', '#578c2d', { shape: 'small' }], ['kelp_plant', '#578c2d', { shape: 'small' }],

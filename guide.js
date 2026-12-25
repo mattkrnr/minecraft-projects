@@ -12,6 +12,14 @@ export function unpackGuide(g) {
   return { ...g, phaseOf: (x, y, z) => g.phases[cells[(y * sz + z) * sx + x]]?.key };
 }
 
+/** A build with levels, cut down to level n. Each guide phase belongs to a level, and a level includes the ones below it. */
+export function atLevel(b, n) {
+  const full = Model.fromJSON(b.model), g = unpackGuide(b.guide), level = new Map(g.phases.map(p => [p.key, p.level])), info = b.levels[n - 1];
+  const model = new Model(full.sx, Math.min(full.sy, info.height), full.sz); model.palette = full.palette; model.index = full.index;
+  full.forEach((x, y, z, p) => { if (y < model.sy && level.get(g.phaseOf(x, y, z)) <= n) model.cells[model.idx(x, y, z)] = p; });
+  return { model, guide: { ...g, size: [model.sx, model.sy, model.sz], phases: g.phases.filter(p => p.level <= n), intro: info.intro, site: info.site }, places: b.places.filter(q => (q.level || 1) <= n) };
+}
+
 /**
  * Sort every cell into a phase. Most blocks have one phase. Where a guide has a plain version of the build
  * (`clean`), blocks that replace a plain one also get an `early` phase: the plain block goes up first.
