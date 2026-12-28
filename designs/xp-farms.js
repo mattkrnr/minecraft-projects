@@ -7,6 +7,7 @@
 // - Hybrid: one empty column between the two groups. Side by side, a powered block in the last container-based slice
 //   keeps a dropper in the first counter-based slice switched on, and that slice never stops.
 import { Model } from '../model.js';
+import { placeFuelLoop, placeKelpFloor, FLOORS } from './kelp-farm.js';
 
 const KEY = {
   a: 'piston[extended=false,facing=east]',
@@ -90,7 +91,8 @@ const SLICES = {
 };
 const FRAME_X = 4; // the item frame shares the comparator's space, on the face of the block to its west
 
-const HYBRID_Z = 8, COUNTER_Z = 5, CONTAINER_Z = 19;
+export const COUNTER_Z = 14; // the kelp tower stands over this slice, z 3 to 23
+const HYBRID_Z = 27, CONTAINER_Z = 38;
 const PARTS = [ // slice, z, y
   ['counter', 'counter', COUNTER_Z, 0],
   ...Array.from({ length: 6 }, (_, i) => ['hybrid', 'container', HYBRID_Z + i, 2]),
@@ -99,7 +101,7 @@ const PARTS = [ // slice, z, y
 ];
 
 export function buildXpFarms(M = Model) {
-  const m = new M(8, 10, 20), tag = (t) => { m.tag = t; };
+  const m = new M(10, 36, 39), tag = (t) => { m.tag = t; };
   tag('starter');
   const chest = 'chest[facing=south,type=single,waterlogged=false]';
   m.set(0, 0, 0, chest); m.set(1, 0, 0, 'hopper[enabled=true,facing=west]');
@@ -110,8 +112,12 @@ export function buildXpFarms(M = Model) {
     tag(part);
     SLICES[slice].rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') m.set(x, y + y0, z, KEY[c]); }));
   }
+  tag('kelp'); const put = (x, y, z, b) => m.set(x, y, z + COUNTER_Z, b);
+  placeFuelLoop(put); for (let f = 0; f < FLOORS; f++) placeKelpFloor(put, f);
   return m;
 }
+/** Is this cell part of the counter-based slice under the kelp tower? */
+export const inCounterSlice = (x, y, z) => z === COUNTER_Z && (SLICES.counter.rows[y]?.[x] || '.') !== '.';
 
 /** Things a block list can't hold: what's inside containers, crafter slots that are turned off, and item frames. */
 export function extras() {
@@ -128,6 +134,7 @@ const GROUP = 'XP farms';
 export const pieces = () => [
   { key: 'starter', name: 'Starter smoker', group: GROUP, note: 'Day one. No Nether materials' },
   { key: 'counter', name: 'Counter-based slice', group: GROUP, note: 'One slice, after your first Nether trip' },
+  { key: 'kelp', name: 'Kelp farm', group: GROUP, note: 'Feeds one counter-based slice and returns its fuel', bus: ['counter'], busName: 'the slice it sits on', busFile: 'with slice' },
   { key: 'hybrid', name: 'Modified hybrid (8 slices)', group: GROUP, note: 'The one the designer recommends' },
   { key: 'container', name: 'Container-based slice', group: GROUP, note: 'Designer doesn’t recommend a setup made only of these' },
 ];
@@ -135,12 +142,15 @@ export const pieces = () => [
 const FRAME = 'Check for the empty item frame: it goes on the smoker side of the block between the two top comparators.';
 const COUNTER = 'Put 557 dried kelp (8 stacks + 45) in the left of the two droppers that face each other.';
 const BULBS = 'Pasted in creative, the bulbs are already set. Built by hand: power the far-left copper bulb with a redstone block, then take it away. Repeat until that bulb and the upper middle one both stay lit.';
+const LATCH = 'Built by hand: the observer between the two bottom pistons must sit right against the left piston, facing down. If it has moved, break it and put it back before you set the bulbs.';
 const FUEL = 'Keep dried kelp blocks in the fuel hopper. One charge burns about 505.';
 const CRAFTER = 'In the upper-left crafter, turn off the first 7 of the 9 slots. Leave the last 2 on.';
 export const places = () => [
   { name: 'Starter smoker', kind: 'spot', lo: [0, 0, 0], hi: [2, 3, 1], text: 'Kelp or other food goes in the top chest, fuel in the left chest. Flip the lever to lock the bottom hopper, then take one cooked item out by hand to collect the XP.' },
   { name: 'Counter-based slice', works: true, tested: true, lo: [0, 0, COUNTER_Z], hi: [7, 9, COUNTER_Z], text: 'One smoker. Kelp goes in the top hopper and dried kelp blocks in the one beside the smoker.',
-    setup: [COUNTER, BULBS, FUEL, FRAME, 'The first run only smelts 64. After that, each charge takes about 14 hours and holds about 1,009 XP.'] },
+    setup: [LATCH, COUNTER, BULBS, FUEL, FRAME, 'The first run only smelts 64. After that, each charge takes about 14 hours and holds about 1,009 XP.'] },
+  { name: 'Kelp farm with slice', works: true, tested: true, lo: [0, 0, COUNTER_Z - 11], hi: [9, 35, COUNTER_Z + 9], text: '120 kelp on 4 floors, feeding one slice nonstop. Kelp drops down the shaft into the slice, and the dried kelp blocks ride a bubble column back up as fuel. Extra blocks go in the chest.',
+    setup: ['Pasted in creative: it starts on its own at the next sunrise or sunset.', 'Leave open sky above the four daylight detectors.', 'Built by hand: follow phase 3 in the Guide tab.'] },
   { name: 'Modified hybrid', works: true, tested: true, lo: [0, 0, HYBRID_Z], hi: [7, 9, HYBRID_Z + 8], text: 'Six container-based slices and two counter-based ones, with an empty column between the groups. Keep that gap, or the counter slice next to it never stops.',
     setup: ['In all 8 slices: ' + FRAME[0].toLowerCase() + FRAME.slice(1), 'Container slices: ' + CRAFTER[0].toLowerCase() + CRAFTER.slice(1), 'Counter slices: ' + COUNTER[0].toLowerCase() + COUNTER.slice(1), 'Pasted in creative: that’s all, just keep kelp and fuel coming. Built by hand: do the reset steps in the Guide tab first.'] },
   { name: 'Container-based slice', works: true, tested: true, lo: [0, 0, CONTAINER_Z], hi: [7, 7, CONTAINER_Z], text: 'A spare slice for making the hybrid longer. The designer’s sign says not to use a setup made only of these.',

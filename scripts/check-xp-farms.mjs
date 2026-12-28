@@ -12,7 +12,7 @@ for (const e of ex) check(m.stateAt(e.x, e.y, e.z).replace(/^minecraft:|\[.*/g, 
 const split = splitPhases(guide, m); check(split.phase.every((p, i) => (p >= 0) === !!m.cells[i]), 'a block has no phase');
 check(upToPhase(m, split, guide.phases.length - 1).blockCount() === m.blockCount(), 'phases miss blocks');
 for (const p of pieces()) {
-  const part = extract(site, m, [p.key]), file = await writeLitematic(part, p.name, 'Matt', { extras: ex }), back = (await readLitematic(file.buffer)).model;
+  const part = extract(site, m, [p.key, ...(p.bus || [])]), file = await writeLitematic(part, p.name, 'Matt', { extras: ex }), back = (await readLitematic(file.buffer)).model;
   const t = part.clone(); t.trim();
   check(t.sx === back.sx && t.sy === back.sy && t.sz === back.sz && t.cells.every((c, i) => t.palette[c] === back.palette[back.cells[i]]), `${p.name} doesn't survive the file format`);
   console.log(p.name, [t.sx, t.sy, t.sz].join(' × '), t.blockCount(), 'blocks', p.key === 'hybrid' || p.key === 'container' || p.key === 'counter' ? t.materials().map(x => `${x.count} ${x.id}`).join(', ') : '');

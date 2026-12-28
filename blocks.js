@@ -81,7 +81,7 @@ add('glass', [['glass', '#c2dde3', { see: true }], ['glass_pane', '#c2dde3', { s
 add('natural', [
   ['grass_block', '#6a9a3f'], ['dirt', '#866043'], ['coarse_dirt', '#77553b'], ['podzol', '#5c3f18'], ['mud', '#3c393c'], ['clay', '#a0a6b3'],
   ['gravel', '#837f7e'], ['moss_block', '#596e2d'], ['moss_carpet', '#596e2d', { shape: 'flat' }], ['snow_block', '#f9fefe'], ['ice', '#91b7fd', { see: true }], ['packed_ice', '#8db4fa'], ['blue_ice', '#74a8fd'],
-  ['water', '#3f76e4', { see: true }], ['lava', '#d4600f'], ['obsidian', '#0f0b19'], ['crying_obsidian', '#200a3c'], ['netherrack', '#622626'],
+  ['water', '#3f76e4', { see: true }], ['bubble_column', '#6f9cf0', { see: true }], ['lava', '#d4600f'], ['obsidian', '#0f0b19'], ['crying_obsidian', '#200a3c'], ['netherrack', '#622626'],
   ['soul_sand', '#513e32'], ['soul_soil', '#4b392e'], ['glowstone', '#ab8654'], ['shroomlight', '#f19347'], ['sea_lantern', '#acc8be'],
   ['oak_leaves', '#4a7a2a', { see: true }], ['spruce_leaves', '#3b5d3b', { see: true }], ['birch_leaves', '#5d8a3c', { see: true }],
   ['jungle_leaves', '#4f8a22', { see: true }], ['dark_oak_leaves', '#3e6b22', { see: true }], ['cherry_leaves', '#e5aec6', { see: true }], ['azalea_leaves', '#5a7a2c', { see: true }],
@@ -173,7 +173,7 @@ export function blockInfo(state) {
   if (base === 'redstone_lamp' && props.lit === 'true') info.color = '#f0a85c';
   if (base.endsWith('campfire') && props.lit === 'true') info.color = '#e8842a';
   if (base.endsWith('copper_bulb') && props.lit === 'true') info.color = '#f2b76b';
-  info.count = base === 'nether_portal' ? 0 : props.type === 'double' ? 2 : 1; // portals are lit, not gathered
+  info.count = base === 'nether_portal' || base === 'bubble_column' || (base === 'water' && +props.level > 0) ? 0 : props.type === 'double' ? 2 : 1; // portals are lit, and flowing water spreads by itself
   info.stack = info.stack || stackFor(base);
   info.name = prettyName(base);
   // An upper door/bed half is the same item as the lower one; don't count it twice.

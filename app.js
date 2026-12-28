@@ -499,7 +499,7 @@ function openPieces(p, model, { list, build }) {
       try {
         site ||= build();
         const same = ['sx', 'sy', 'sz'].every(k => site[k] === model[k]), live = same ? model : null;
-        const want = list.filter(x => picked.has(x.key)), name = (x) => x.name + (bus.has(x.key) ? ' with bus' : '');
+        const want = list.filter(x => picked.has(x.key)), name = (x) => x.name + (bus.has(x.key) ? ` ${x.busFile || 'with bus'}` : '');
         const extras = await loadExtras(p.design), lit = async (tags, n) => writeLitematic(extract(site, live, tags), n, 'Matt', { extras });
         if (split && want.length > 1) {
           const files = []; for (const x of want) files.push({ name: `${fileName(name(x))}.litematic`, data: await lit(pieceTags(x, bus.has(x.key)), name(x)) });
