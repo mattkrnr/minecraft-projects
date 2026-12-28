@@ -8,7 +8,7 @@ const INTROS = {
   v5: 'Version 5: smooth sandstone walls, oak floors and white tile.',
   v1: 'Smooth sandstone walls and oak floors, with chiseled bookshelf tile in the kitchen, baths, entry and hall.',
   v2: 'Smooth sandstone walls and oak floors, with mud brick tile in the kitchen, baths, entry and hall.',
-  v3: 'Smooth sandstone walls and oak floors, with stripped birch tile in the kitchen, baths, entry and hall.',
+  v3: 'Smooth sandstone walls and oak floors, with checkered stripped birch tile (the grain alternates direction block by block) in the kitchen, baths, entry and hall.',
   v4: 'Smooth sandstone walls and oak floors, with mushroom stem tile in the kitchen, baths, entry and hall.',
 };
 

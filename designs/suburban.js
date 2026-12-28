@@ -42,7 +42,7 @@ const STYLES = {
   v5: { ...COZY, name: 'smooth sandstone walls, oak floors, white tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
   v1: { ...COZY, name: 'smooth sandstone walls, oak floors, chiseled bookshelf tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'chiseled_bookshelf[facing=north,slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=false]', dark: 'oak_planks' },
   v2: { ...COZY, name: 'smooth sandstone walls, oak floors, mud brick tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'mud_bricks', dark: 'oak_planks' },
-  v3: { ...COZY, name: 'smooth sandstone walls, oak floors, stripped birch tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'stripped_birch_log[axis=x]', dark: 'oak_planks' },
+  v3: { ...COZY, name: 'smooth sandstone walls, oak floors, checkered stripped birch tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: (x, z) => `stripped_birch_log[axis=${(x + z) & 1 ? 'x' : 'z'}]`, dark: 'oak_planks' },
   v4: { ...COZY, name: 'smooth sandstone walls, oak floors, mushroom stem tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'mushroom_stem[down=true,east=true,north=true,south=true,up=true,west=true]', dark: 'oak_planks' },
 };
 
