@@ -6,10 +6,7 @@ import { buildSuburban, SUBURBAN_VERSIONS } from '../designs/suburban.js';
 const INTROS = {
   base: 'The Suburban Home with furniture in every room, upstairs and in the basement: smooth sandstone walls, oak floors and white tile.',
   v5: 'Version 5: smooth sandstone walls, oak floors and white tile.',
-  v1: 'Smooth sandstone walls and oak floors, with chiseled bookshelf tile in the kitchen, baths, entry and hall.',
-  v2: 'Smooth sandstone walls and oak floors, with mud brick tile in the kitchen, baths, entry and hall.',
   v3: 'Smooth sandstone walls and oak floors, with checkered stripped birch tile (the grain alternates direction block by block) in the kitchen, baths, entry and hall.',
-  v4: 'Smooth sandstone walls and oak floors, with mushroom stem tile in the kitchen, baths, entry and hall.',
 };
 
 export function makeInteriorGuide(version = 'base') {
