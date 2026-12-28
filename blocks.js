@@ -34,7 +34,7 @@ add('sandstone', [
   ['sand', '#dbcfa3'], ['red_sand', '#be6621'],
 ]);
 add('brick', [
-  ['bricks', '#976253'], ['mud_bricks', '#89684f'], ['packed_mud', '#8e6b50'], ['terracotta', '#985e43'],
+  ['bricks', '#976253'], ['mud_bricks', '#89684f'], ['mushroom_stem', '#cbc4b9'], ['packed_mud', '#8e6b50'], ['terracotta', '#985e43'],
   ['nether_bricks', '#2c1519'], ['red_nether_bricks', '#450709'], ['end_stone', '#dbdea0'], ['end_stone_bricks', '#dadd9e'],
   ['prismarine', '#63a29b'], ['prismarine_bricks', '#63ab9e'], ['dark_prismarine', '#335b4b'], ['purpur_block', '#a97da9'], ['purpur_pillar', '#ab80aa'],
 ]);

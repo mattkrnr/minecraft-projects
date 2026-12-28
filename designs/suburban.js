@@ -11,13 +11,12 @@ import { blockInfo, baseId } from '../blocks.js';
 // All versions share one layout (30 deep, 6-block ceilings); they differ in floors.
 const SIZE = { back: 12, front: 12, ceiling: 8 };
 export const SUBURBAN_VERSIONS = {
-  base: { ...SIZE, style: 'v1' },
+  base: { ...SIZE, style: 'v5' },
   v1: { ...SIZE, style: 'v1' },
   v2: { ...SIZE, style: 'v2' },
   v3: { ...SIZE, style: 'v3' },
   v4: { ...SIZE, style: 'v4' },
   v5: { ...SIZE, style: 'v5' },
-  v6: { ...SIZE, style: 'v6' },
 };
 
 // Every z position in the house comes from these few numbers. Kept in one place so the guide can use them too.
@@ -38,20 +37,20 @@ const COZY = {
   leather: ['brown', 'spruce'], white: ['white', 'smooth_quartz'], base: 'green_terracotta', baseFloor: 'spruce_planks',
 };
 const STYLES = {
-  v1: { ...COZY, name: 'calcite walls, oak floors, white tile', wall: 'calcite', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
-  v2: { ...COZY, name: 'birch plank walls, oak floors, gray stone tile', wall: 'birch_planks', floor: 'oak_planks', tile: 'polished_andesite', dark: 'oak_planks' },
-  v3: { ...COZY, name: 'stripped birch walls, oak floors, white tile', wall: 'stripped_birch_log[axis=y]', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
-  v4: { ...COZY, name: 'stripped birch walls, dark spruce floors, gray stone tile', wall: 'stripped_birch_log[axis=y]', floor: 'spruce_planks', tile: 'polished_andesite', dark: 'spruce_planks' },
-  // v5 and v6 each change one thing from v1: sandstone on the walls, or on the floors.
+  // Version 5 is the favorite: smooth sandstone walls, oak floors, white tile. The others change only the tile
+  // (kitchen, baths, entry, hall and laundry).
   v5: { ...COZY, name: 'smooth sandstone walls, oak floors, white tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'quartz_bricks', dark: 'oak_planks' },
-  v6: { ...COZY, name: 'calcite walls, oak floors, sandstone tile', wall: 'calcite', floor: 'oak_planks', tile: 'sandstone', dark: 'oak_planks' },
+  v1: { ...COZY, name: 'smooth sandstone walls, oak floors, chiseled bookshelf tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'chiseled_bookshelf[facing=north,slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=false]', dark: 'oak_planks' },
+  v2: { ...COZY, name: 'smooth sandstone walls, oak floors, mud brick tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'mud_bricks', dark: 'oak_planks' },
+  v3: { ...COZY, name: 'smooth sandstone walls, oak floors, stripped birch tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'stripped_birch_log[axis=x]', dark: 'oak_planks' },
+  v4: { ...COZY, name: 'smooth sandstone walls, oak floors, mushroom stem tile', wall: 'smooth_sandstone', floor: 'oak_planks', tile: 'mushroom_stem[down=true,east=true,north=true,south=true,up=true,west=true]', dark: 'oak_planks' },
 };
 
 const X0 = -20, X1 = 67, Z0 = -41, Y0 = -5;
 const SIDING = 'clay', BIRCH = 'birch_planks', TRIM = 'smooth_quartz', ROOF = 'cobbled_deepslate', ROOF_SLAB = 'cobbled_deepslate_slab[type=bottom]', GLASS = 'gray_stained_glass_pane';
 const MULCH = 'coarse_dirt';
 
-export function buildSuburban({ furnished = false, back, front, ceiling, style = 'v1' } = {}) {
+export function buildSuburban({ furnished = false, back, front, ceiling, style = 'v5' } = {}) {
   const L = suburbanLayout({ back, front, ceiling }), S = STYLES[style];
   const { zb, zk, zh, zf, zp, zg, zgw, yc, hc, mz, Z1 } = L;
   const WALL = S.wall, GREEN = S.base;

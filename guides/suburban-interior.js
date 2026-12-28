@@ -4,13 +4,12 @@ import { makeSuburbanGuide } from './suburban.js';
 import { buildSuburban, SUBURBAN_VERSIONS } from '../designs/suburban.js';
 
 const INTROS = {
-  base: 'The Suburban Home with furniture in every room, upstairs and in the basement.',
-  v1: 'Version 1: calcite walls, oak floors and white tile.',
-  v2: 'Version 2: birch plank walls, oak floors and gray stone tile.',
-  v3: 'Version 3: stripped birch walls, oak floors and white tile.',
-  v4: 'Version 4: stripped birch walls, dark spruce floors and gray stone tile.',
+  base: 'The Suburban Home with furniture in every room, upstairs and in the basement: smooth sandstone walls, oak floors and white tile.',
   v5: 'Version 5: smooth sandstone walls, oak floors and white tile.',
-  v6: 'Version 6: calcite walls, oak floors and sandstone tile in the kitchen, baths, entry and hall.',
+  v1: 'Smooth sandstone walls and oak floors, with chiseled bookshelf tile in the kitchen, baths, entry and hall.',
+  v2: 'Smooth sandstone walls and oak floors, with mud brick tile in the kitchen, baths, entry and hall.',
+  v3: 'Smooth sandstone walls and oak floors, with stripped birch tile in the kitchen, baths, entry and hall.',
+  v4: 'Smooth sandstone walls and oak floors, with mushroom stem tile in the kitchen, baths, entry and hall.',
 };
 
 export function makeInteriorGuide(version = 'base') {
