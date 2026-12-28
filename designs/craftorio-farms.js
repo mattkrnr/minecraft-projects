@@ -9,6 +9,7 @@
 // floor, since everything goes through the sorters anyway.
 import { Model } from '../model.js';
 import { buildCraftorio, pieces as shops } from './craftorio.js';
+import { siteExtras } from './craftorio-crafters.js';
 import { smelter } from './ruin.js';
 import { placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
@@ -90,6 +91,8 @@ export const pieces = () => [...shops(),
   ...FARMS.map(f => ({ key: f.key, name: f.name, shape: !f.works && f.zone !== 'link',
     group: f.zone === 'nether' ? 'Nether farms' : ['smelter', 'annex', 'portal'].includes(f.key) ? 'Smelting, sorting and travel' : 'Overworld farms' })),
   { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
+
+export const extras = () => siteExtras(OX, OZ);
 
 export function buildCraftorioFarms(M = Model) {
   const m = new M(...SIZE);

@@ -4,6 +4,7 @@ import { baseId } from '../blocks.js';
 import { BUILDINGS } from '../designs/craftorio.js';
 import { BRIDGES, lanes } from '../designs/craftorio-bridges.js';
 import { ROWS, BAYS, PER_BAY } from '../designs/craftorio-hub.js';
+import { CRAFTERS, inCrafter } from '../designs/craftorio-crafters.js';
 
 const SHOPS = [
   { key: 'sawmill', name: 'Sawmill', side: 'north', roof: 'Build the timber gable from the long edges to the ridge. Put torches all over the attic floor before you close it. Then build the saw blade on top and the log hoist on the west side.', high: 'The blade stands well above the ridge. Scaffold up both sides of it.', gather: 'Stripped spruce logs are the timber frame. Use an axe on spruce logs after placing them, or strip them first.' },
@@ -13,20 +14,34 @@ const SHOPS = [
 ];
 const shopPhases = SHOPS.flatMap((s) => [
   {
-    key: `${s.key}-walls`, group: s.name, name: 'Walls and floors', access: 'Stop before the roof if you want to wait for this shop’s machines. They aren’t designed yet, and they’re much easier to place with the top open.',
+    key: `${s.key}-walls`, group: s.name, name: 'Walls and floors', access: 'Leave the small holes in the floors. Each lane crafter puts a redstone torch in one.',
     steps: [
       `The ${s.name} stands ${s.side} of the Hub. Lay the ground floor.`,
       'Raise the walls and outside trim together, one layer at a time, from inside.',
       'Keep the 3-wide door on the far side clear, and the wide opening that faces the Hub.',
       'Layer 6: lay the second floor around the ladder hole in the corner. Place the ladder as you go up.',
       'Put torches on both floors, then raise the second story.',
+      ...(s.key === 'redstone' ? ['Layer 12: lay the third floor the same way, light it, and raise the last story.'] : []),
     ],
     check: 'The opening facing the Hub should line up with the Hub’s own opening. Check this before you go on to the bridge.',
     gather: s.gather,
   },
   {
+    key: `${s.key}-crafters`, group: s.name, name: 'Autocrafters', access: 'Do this before the roof, while there’s light and headroom. Leave every lever switched on (that’s off for the crafter) until its settings are done.',
+    steps: [
+      'Build one crafter first and get it running before you build the rest.',
+      'Place each layer from the floor up. Put the sticky pistons in before the observers they push.',
+      'Put a book and quill with 15 pages in each lectern and turn it to page 9.',
+      'Lock the empty slots in each crafter, using the settings below.',
+      'Fill the barrels. For a lane crafter, lane 1 is the one nearest the crafter.',
+      'Flip the lever last. A crafter that starts before its lectern shows page 9 crafts the wrong thing and jams.',
+    ],
+    check: 'Each one should craft, then stop by itself when its output barrel is about 80% full. If one jams, switch it off, empty the crafter, check the page and the locked slots, and start it again.',
+    gather: 'Each crafter also needs a 15-page book and quill, which isn’t in the list. Barrels are filled by hand for now. The rails from the bus come later.',
+  },
+  {
     key: `${s.key}-roof`, group: s.name, name: 'Roof', access: s.high,
-    steps: ['Layer 12: close the top of the building. Light the second floor first.', s.roof, 'Take the scaffolding down from the top.'],
+    steps: [`Layer ${s.key === 'redstone' ? 18 : 12}: close the top of the building. Light the top floor first.`, s.roof, 'Take the scaffolding down from the top.'],
     check: 'Look at it from the Hub side and the far side. Stairs placed by Easy Place sometimes face the wrong way.',
     gather: 'Check the layer list below and carry one or two layers at a time.',
   },
@@ -46,7 +61,7 @@ const shopPhases = SHOPS.flatMap((s) => [
 export const guide = {
   size: [158, 45, 158],
   offset: [-79, 0, -79],
-  intro: 'A 158 × 158 site, about 65,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of three phases, in any order you like. The insides of the four shops aren’t designed yet.',
+  intro: 'A 158 × 158 site, about 65,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of four phases, in any order you like. The shops hold 91 autocrafters, one per recipe.',
   site: 'Pick flat ground at least 158 blocks each way, with 45 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
   phases: [
     {
@@ -126,6 +141,7 @@ export const guide = {
     },
   ],
   phaseOf(x, y, z, state) {
+    if (inCrafter(x, y, z)) return `${BUILDINGS.slice(1).find(bd => x > bd.x0 && x < bd.x0 + bd.w && z > bd.z0 && z < bd.z0 + bd.d).key}-crafters`;
     const b = baseId(state), rail = /rail$/.test(b);
     const r = Math.hypot(x + .5, z + .5), at = (cx, cz) => Math.hypot(x - cx, z - cz) <= 14.5;
     const inBox = (bd, pad) => x >= bd.x0 - pad && x < bd.x0 + bd.w + pad && z >= bd.z0 - pad && z < bd.z0 + bd.d + pad;
@@ -174,4 +190,9 @@ export const guide = {
     }));
   },
   chestPhase: 'hub-sorters',
+  // Settings for the crafters built in a phase, in model coords.
+  crafterMap(phase) {
+    const shop = phase.match(/^(.*)-crafters$/)?.[1]; if (!shop) return null;
+    return CRAFTERS.filter(c => c.shop === shop).map(c => ({ name: c.name, makes: c.makes, small: c.small, floor: c.floor + 1, at: [c.at[0] + 79, c.at[1], c.at[2] + 79], locked: c.locked, lanes: c.inputs.map(i => i.item) }));
+  },
 };

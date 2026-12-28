@@ -5,7 +5,7 @@
 import { Model } from './model.js';
 
 // Parts laid over buildings. What they cover is kept, so a piece can be taken with or without them.
-const OVERLAY = /^(bus:|belts$|grounds$|afk$|markers$)/;
+const OVERLAY = /^(bus:|crafters:|belts$|grounds$|afk$|markers$)/;
 
 export class TaggedModel extends Model {
   constructor(...size) {
@@ -64,7 +64,7 @@ export async function loadExtras(design) {
 }
 
 /** Every tag that goes into a piece. */
-export const pieceTags = (piece, withBus) => [piece.key, ...(withBus ? piece.bus || [] : [])];
+export const pieceTags = (piece, withBus) => [piece.key, ...(piece.with || []), ...(withBus ? piece.bus || [] : [])];
 
 /**
  * Cut the blocks with these tags out of the site, at their real positions.

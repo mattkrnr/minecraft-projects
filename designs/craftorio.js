@@ -3,12 +3,13 @@
 // Items made in one shop and used in another travel through the Hub. Loop rail, stations,
 // plazas, tank yards and greenery are in craftorio-grounds.js.
 // Shells and doorways here; facades, roofs and signature features are in
-// craftorio-exterior.js. The Hub's interior is in craftorio-hub.js; the shops' machinery goes in later.
+// craftorio-exterior.js. The Hub's interior is in craftorio-hub.js; the shops' autocrafters are in craftorio-crafters.js.
 import { Model } from '../model.js';
 import { dressExterior } from './craftorio-exterior.js';
 import { placeBridges } from './craftorio-bridges.js';
 import { placeGrounds } from './craftorio-grounds.js';
 import { placeHub } from './craftorio-hub.js';
+import { placeCrafters, siteExtras } from './craftorio-crafters.js';
 
 const STYLES = {
   hub: { wall: 'deepslate_bricks', pillar: 'polished_deepslate', trim: 'waxed_cut_copper', roof: 'deepslate_tiles', window: 'waxed_copper_grate', floor: 'polished_deepslate', accent: 'waxed_copper_bulb' },
@@ -23,16 +24,20 @@ export const BUILDINGS = [
   { key: 'hub', name: 'Sorting Hub', x0: -24, z0: -16, w: 48, d: 32, floors: 2, fh: 7 },
   { key: 'sawmill', name: 'Sawmill', x0: -20, z0: -56, w: 40, d: 24, floors: 2, fh: 6, door: 'south' },
   { key: 'stonemason', name: 'Stonemason', x0: 40, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'west' },
-  { key: 'redstone', name: 'Redstone Works', x0: -20, z0: 32, w: 40, d: 24, floors: 2, fh: 6, door: 'north' },
+  { key: 'redstone', name: 'Redstone Works', x0: -20, z0: 32, w: 40, d: 24, floors: 3, fh: 6, door: 'north' },
   { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'east' },
 ];
 
 // Pieces the 3D tab can download one at a time (pieces.js). `key` is the tag its blocks are placed under;
 // `bus` lists the tags of its bridges: the span itself, plus the ends that run inside the building.
 const SHOPS = ['sawmill', 'stonemason', 'redstone', 'compaction'];
-export const pieces = () => BUILDINGS.map(({ key, name }) => key === 'hub'
+export const pieces = () => [...BUILDINGS.map(({ key, name }) => key === 'hub'
   ? { key, name, group: 'Craftorio shops', bus: SHOPS.flatMap(k => [`bus:${k}`, `bus:${k}@hub`]), busName: 'all 4 buses' }
-  : { key, name, group: 'Craftorio shops', bus: [`bus:${key}`, `bus:${key}@shop`], busName: 'bus to Hub', note: 'Empty inside for now' });
+  : { key, name, group: 'Craftorio shops', bus: [`bus:${key}`, `bus:${key}@shop`], busName: 'bus to Hub', with: [`crafters:${key}`] }),
+  ...BUILDINGS.slice(1).map(({ key, name }) => ({ key: `crafters:${key}`, name: `${name} crafters`, group: 'Autocrafters only' }))];
+
+/** What the crafters need stored in .litematic files. buildCraftorio() trims to a box that starts at (-79, -79). */
+export const extras = () => siteExtras(79, 79);
 
 export function buildCraftorio(M = Model) {
   const OX = 84, OZ = 84; // shift so every coordinate is >= 0
@@ -54,6 +59,7 @@ export function buildCraftorio(M = Model) {
   dressExterior(BUILDINGS, { set, get, fill, tag });
   placeBridges(BUILDINGS, { set, tag });
   tag('hub'); placeHub({ set, fill });
+  placeCrafters({ set, tag });
   tag('grounds'); placeGrounds(BUILDINGS, { set, get });
   m.trim();
   return m;

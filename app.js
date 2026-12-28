@@ -664,11 +664,23 @@ async function renderGuide(p, model) {
       ${layers.map(l => `<details class="layer"><summary>${layerName(l.y)} <span class="muted small">${fmt(l.total)} blocks</span></summary><div class="mats">${l.mats.map(m => `<span>${line(m)}</span>`).join('')}</div></details>`).join('')}`;
     el.querySelector('#gcopy').onclick = async () => { try { await navigator.clipboard.writeText(`${p.name}: ${guide.phases[cur].name}\n` + mats.map(m => `${m.name}: ${fmt(m.count)} (${stacksText(m.count, m.stack)})`).join('\n')); toast('Copied'); } catch { toast('Copy failed'); } };
   };
+  // Autocrafter settings: where each one is, which slots to lock and what goes in each lane.
+  const crafterTable = (list) => {
+    if (!list) return '';
+    const o = origin(), real = o.length === 3 && o.every(Number.isFinite), row = (c) => {
+      const runs = []; c.lanes.forEach((item, i) => { const r = runs[runs.length - 1]; if (r && r.item === item) r.to = i + 1; else runs.push({ item, from: i + 1, to: i + 1 }); });
+      return `<details class="layer"><summary>${esc(c.name)} <span class="muted small">makes ${c.makes}, at ${c.at.map((v, i) => (real ? v + o[i] : v)).join(' ')}</span></summary>
+        <p style="margin:8px 0"><b>Lock slots:</b> ${c.locked.length ? c.locked.join(', ') : 'none'}</p>
+        <p style="margin:8px 0">${c.small ? `<b>Barrel:</b> ${esc(c.lanes[0])}` : `<b>Lanes:</b> ${runs.map(r => `${r.from === r.to ? r.from : `${r.from}–${r.to}`} ${esc(r.item)}`).join(', ')}`}</p></details>`;
+    };
+    return `<h2>Crafter settings</h2><p class="small muted">Slots count left to right, top to bottom. ${real ? 'Coordinates are the crafter block itself.' : 'Coordinates count from the origin. Enter your origin above to see real ones.'}</p>
+      ${[...new Set(list.map(c => c.floor))].sort().map(f => `<h3 style="margin:14px 0 4px">Floor ${f}</h3>${list.filter(c => c.floor === f).map(row).join('')}`).join('')}`;
+  };
   // Sorter chests: the item list comes live from the Craftorio planner.
   let planner = null;
   const drawChestMap = async () => {
     const box = el.querySelector('#cmap'); const show = () => guide.chestMap && guide.phases[cur].key === guide.chestPhase;
-    if (!show()) { box.innerHTML = ''; return; }
+    if (!show()) { box.innerHTML = guide.crafterMap ? crafterTable(guide.crafterMap(guide.phases[cur].key)) : ''; return; }
     if (!planner) { const { data, error } = await sb.from('craftorio_items').select('name,kind,building,sort').order('sort'); if (fail(error, 'load the item list')) return; planner = data; }
     if (!show()) return;
     box.innerHTML = `<h2>Chest map</h2><p class="small muted">Bay 1 is at the east end. Each bay has 8 double chests: fill them in any order. The list comes from the Craftorio planner.</p>
@@ -708,7 +720,7 @@ async function renderGuide(p, model) {
   el.querySelector('#gfit').onclick = aim;
   el.querySelector('#gall').onclick = () => viewer?.fit();
   el.querySelectorAll('[data-o]').forEach(inp => inp.onchange = async () => {
-    const v = [...el.querySelectorAll('[data-o]')].map(i => i.value.trim()); const save = put('origin', v.some(Boolean) ? v.join(',') : ''); drawSlice(); drawLists(); await save;
+    const v = [...el.querySelectorAll('[data-o]')].map(i => i.value.trim()); const save = put('origin', v.some(Boolean) ? v.join(',') : ''); drawSlice(); drawLists(); drawChestMap(); await save;
   });
   draw();
 }

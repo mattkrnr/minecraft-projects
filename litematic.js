@@ -140,6 +140,10 @@ function extraTags(m, extras, [ox, oy, oz]) {
     const tag = { id: T.str('minecraft:' + e.block), x: T.int(x), y: T.int(y), z: T.int(z) };
     if (e.signal !== undefined) tag.OutputSignal = T.int(e.signal);
     if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count) })));
+    if (e.page) { // a lectern with a 15-page book open at this page, which makes a comparator read the page number
+      tag.Page = T.int(e.page - 1);
+      tag.Book = T.comp({ id: T.str('minecraft:writable_book'), count: T.int(1), components: T.comp({ 'minecraft:writable_book_content': T.comp({ pages: T.list(10, Array.from({ length: 15 }, () => T.comp({ raw: T.str('') }))) }) }) });
+    }
     if (e.off) tag.disabled_slots = T.ints(e.off);
     tiles.push(T.comp(tag));
   }

@@ -12,6 +12,7 @@ export function turn(state, k) {
     let [a, v] = p.split('=');
     if (SIDES4.includes(a)) a = cw(a);
     else if (a === 'facing') v = cw(v);
+    else if (a === 'orientation') v = v.split('_').map(cw).join('_');
     else if (a === 'axis' && k % 2) v = v === 'x' ? 'z' : v === 'z' ? 'x' : v;
     else if (a === 'shape' && /_/.test(v)) {
       if (v === 'east_west' || v === 'north_south') v = k % 2 ? (v === 'east_west' ? 'north_south' : 'east_west') : v;
