@@ -39,6 +39,8 @@ function stateBoxes(state) {
   if (id.endsWith('torch')) { const a = .43, b = .57, q = p.facing && SIDE[p.facing] && /wall_/.test(id) ? { north: [a, .2, .72, b, .8, .9], south: [a, .2, .1, b, .8, .28], west: [.72, .2, a, .9, .8, b], east: [.1, .2, a, .28, .8, b] }[p.facing] : [a, 0, a, b, .62, b]; return [q]; }
   if (/^(lightning|end)_rod$/.test(id)) { const a = .42, b = .58, f = p.facing || 'up'; return [f === 'east' || f === 'west' ? [0, a, a, 1, b, b] : f === 'north' || f === 'south' ? [a, a, 0, b, b, 1] : [a, 0, a, b, 1, b]]; }
   if (id.endsWith('_wall_banner') && SIDE[p.facing]) { const w = 1 / 16; return [{ north: [.08, -.85, 1 - w, .92, .85, 1], south: [.08, -.85, 0, .92, .85, w], west: [1 - w, -.85, .08, 1, .85, .92], east: [0, -.85, .08, w, .85, .92] }[p.facing]]; }
+  if (id.endsWith('_wall_sign') && SIDE[p.facing]) { const t = .11, o = 1 - t; return [{ north: [0, .28, o, 1, .78, 1], south: [0, .28, 0, 1, .78, t], west: [o, .28, 0, 1, .78, 1], east: [0, .28, 0, t, .78, 1] }[p.facing]]; }
+  if (id.endsWith('_sign') && 'rotation' in p && !/hanging/.test(id)) return [[0, .55, .44, 1, 1, .56], [.45, 0, .45, .55, .55, .55]];
   if (PLANTS.test(id)) { const h = /grass|fern/.test(id) ? .75 : .55; return [[.46, 0, .15, .54, h, .85], [.15, 0, .46, .85, h, .54]]; }
   if (id.endsWith('_wall') && 'up' in p) {
     const out = p.up === 'true' ? [[.25, 0, .25, .75, 1, .75]] : [], h = (d) => (p[d] === 'tall' ? 1 : .875), a = .3125, b = .6875;

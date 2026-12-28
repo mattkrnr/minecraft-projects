@@ -121,7 +121,7 @@ export async function readLitematic(buf) {
   return { model: m, name: meta.Name || '', author: meta.Author || '' };
 }
 
-// Container contents, crafter slots and item frames, from a design's extras(). Anything whose block is gone is left out.
+// Sign text, container contents, crafter slots and item frames, from a design's extras(). Anything whose block is gone is left out.
 const FRAME_DIR = { south: [0, 0, 1, 3], west: [-1, 0, 90, 4], north: [0, -1, 180, 2], east: [1, 0, 270, 5] }; // x, z, yaw, facing id
 function extraTags(m, extras, [ox, oy, oz]) {
   const tiles = [], entities = [];
@@ -137,9 +137,17 @@ function extraTags(m, extras, [ox, oy, oz]) {
       }));
       continue;
     }
+    if (e.sign) { // four lines, the same on both sides
+      const side = () => T.comp({ messages: T.list(8, [0, 1, 2, 3].map(i => T.str(JSON.stringify(e.sign[i] || '')))), color: T.str('black'), has_glowing_text: T.byte(0) });
+      tiles.push(T.comp({ id: T.str('minecraft:sign'), x: T.int(x), y: T.int(y), z: T.int(z), is_waxed: T.byte(1), front_text: side(), back_text: side() }));
+      continue;
+    }
     const tag = { id: T.str('minecraft:' + e.block), x: T.int(x), y: T.int(y), z: T.int(z) };
     if (e.signal !== undefined) tag.OutputSignal = T.int(e.signal);
-    if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count, name]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count), ...(name ? { components: T.comp({ 'minecraft:custom_name': T.str(JSON.stringify(name)) }) } : {}) })));
+    if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count, name, burst]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count), ...(name || burst ? { components: T.comp({
+      ...(name ? { 'minecraft:custom_name': T.str(JSON.stringify(name)) } : {}),
+      ...(burst ? { 'minecraft:fireworks': T.comp({ flight_duration: T.byte(1), explosions: T.list(10, [T.comp({ shape: T.str('large_ball'), colors: T.ints([burst]) })]) }) } : {}), // burst: the color
+    }) } : {}) })));
     if (e.page) { // a lectern with a 15-page book open at this page, which makes a comparator read the page number
       tag.Page = T.int(e.page - 1);
       tag.Book = T.comp({ id: T.str('minecraft:writable_book'), count: T.int(1), components: T.comp({ 'minecraft:writable_book_content': T.comp({ pages: T.list(10, Array.from({ length: 15 }, () => T.comp({ raw: T.str('') }))) }) }) });

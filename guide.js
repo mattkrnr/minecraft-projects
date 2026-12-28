@@ -17,7 +17,7 @@ export function atLevel(b, n) {
   const full = Model.fromJSON(b.model), g = unpackGuide(b.guide), level = new Map(g.phases.map(p => [p.key, p.level])), info = b.levels[n - 1];
   const model = new Model(full.sx, Math.min(full.sy, info.height), full.sz); model.palette = full.palette; model.index = full.index;
   full.forEach((x, y, z, p) => { if (y < model.sy && level.get(g.phaseOf(x, y, z)) <= n) model.cells[model.idx(x, y, z)] = p; });
-  return { model, guide: { ...g, size: [model.sx, model.sy, model.sz], phases: g.phases.filter(p => p.level <= n), intro: info.intro, site: info.site }, places: b.places.filter(q => (q.level || 1) <= n) };
+  return { model, guide: { ...g, size: [model.sx, model.sy, model.sz], phases: g.phases.filter(p => p.level <= n), intro: info.intro, site: info.site }, places: b.places.filter(q => (q.level || 1) <= n), extras: b.extras };
 }
 
 /**
