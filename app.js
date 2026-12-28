@@ -426,9 +426,9 @@ function render3D(p, model) {
   }).catch(e => console.error(e));
   designPlaces(p.design, p).then((list) => {
     const box = el.querySelector('#places'); if (!box || !list.length) return;
-    const groups = [['spot', 'Places', '#3fb0a4'], ['afk', 'AFK spot', '#67aa17'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
+    const groups = [['spot', 'Places', '#3fb0a4'], ['afk', 'AFK spot', '#67aa17'], ['tested', 'Full designs, run on a test server', '#4caf6d'], ['works', 'Full designs, not yet tested in-game', '#4caf6d'], ['main', 'Shape only: runs from the AFK spot', '#3fb0a4'], ['hands', 'Shape only: worked by hand', '#f8c527'], ['nether', 'Shape only: Nether plot', '#c0392b'], ['room', 'Room to grow', '#e9ecec'], ['link', 'Links', '#8a35d6'], ['site', 'Factory', '#bf6a4f']];
     box.innerHTML = groups.map(([kind, label, color]) => {
-      const items = list.map((x, i) => [x, i]).filter(([x]) => (x.works ? 'works' : x.kind) === kind); if (!items.length) return '';
+      const items = list.map((x, i) => [x, i]).filter(([x]) => (x.tested ? 'tested' : x.works ? 'works' : x.kind) === kind); if (!items.length) return '';
       return `<h2>${label}</h2><div class="swatches">${items.map(([x, i]) => `<button class="swb" data-place="${i}"><span class="sw" style="background:${color}"></span>${esc(x.name)}</button>`).join('')}</div>`;
     }).join('') + `<p class="small muted">Tap a name to fly to it. Fit goes back to the whole site.</p>`;
     // The note sits right under the 3D view, so it's readable on a phone after the page scrolls up.

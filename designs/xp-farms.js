@@ -1,6 +1,11 @@
 // XP Farms: smokers that bank kelp XP until you open them.
 // The slices are copied from the designer's world download, "Kelp XP Machine" (video: youtube.com/watch?v=V9xB50PA8NA).
 // Block states are a snapshot of a working machine, so a pasted copy starts mid-cycle.
+// Two fixes, both found by running the slices on a 26.4.1 server:
+// - Container-based: the far-left observer starts in the lower of its two spots. In the upper one, the slice empties
+//   itself when it finishes instead of when you collect.
+// - Hybrid: one empty column between the two groups. Side by side, a powered block in the last container-based slice
+//   keeps a dropper in the first counter-based slice switched on, and that slice never stops.
 import { Model } from '../model.js';
 
 const KEY = {
@@ -44,7 +49,7 @@ const KEY = {
 // One slice is 8 wide (x) and 1 deep (z). Rows go bottom to top. `tiles` are [x, y, what's inside].
 const SLICES = {
   container: {
-    rows: ['abbbcd.e', 'b..f.gdc', '..bhibjk', 'c.lbmnof', 'p.gb.qrs', 'c.tkbokb', 'ubmbhvw.', '.....o..'],
+    rows: ['abbbcd.e', 'b..f.gdc', 'c.bhibjk', '..lbmnof', 'p.gb.qrs', 'c.tkbokb', 'ubmbhvw.', '.....o..'],
     tiles: [
       [3, 2, {signal: 7}],
       [4, 2, {off: [0, 1, 2, 3, 4, 5, 6]}],
@@ -85,16 +90,16 @@ const SLICES = {
 };
 const FRAME_X = 4; // the item frame shares the comparator's space, on the face of the block to its west
 
-const HYBRID_Z = 8, COUNTER_Z = 5, CONTAINER_Z = 18;
+const HYBRID_Z = 8, COUNTER_Z = 5, CONTAINER_Z = 19;
 const PARTS = [ // slice, z, y
   ['counter', 'counter', COUNTER_Z, 0],
   ...Array.from({ length: 6 }, (_, i) => ['hybrid', 'container', HYBRID_Z + i, 2]),
-  ...Array.from({ length: 2 }, (_, i) => ['hybrid', 'hybridCounter', HYBRID_Z + 6 + i, 0]),
+  ...Array.from({ length: 2 }, (_, i) => ['hybrid', 'hybridCounter', HYBRID_Z + 7 + i, 0]),
   ['container', 'container', CONTAINER_Z, 0],
 ];
 
 export function buildXpFarms(M = Model) {
-  const m = new M(8, 10, 19), tag = (t) => { m.tag = t; };
+  const m = new M(8, 10, 20), tag = (t) => { m.tag = t; };
   tag('starter');
   const chest = 'chest[facing=south,type=single,waterlogged=false]';
   m.set(0, 0, 0, chest); m.set(1, 0, 0, 'hopper[enabled=true,facing=west]');
@@ -129,13 +134,15 @@ export const pieces = () => [
 
 const FRAME = 'Check for the empty item frame: it goes on the smoker side of the block between the two top comparators.';
 const COUNTER = 'Put 557 dried kelp (8 stacks + 45) in the left of the two droppers that face each other.';
+const BULBS = 'Pasted in creative, the bulbs are already set. Built by hand: power the far-left copper bulb with a redstone block, then take it away. Repeat until that bulb and the upper middle one both stay lit.';
+const FUEL = 'Keep dried kelp blocks in the fuel hopper. One charge burns about 505.';
 const CRAFTER = 'In the upper-left crafter, turn off the first 7 of the 9 slots. Leave the last 2 on.';
 export const places = () => [
   { name: 'Starter smoker', kind: 'spot', lo: [0, 0, 0], hi: [2, 3, 1], text: 'Kelp or other food goes in the top chest, fuel in the left chest. Flip the lever to lock the bottom hopper, then take one cooked item out by hand to collect the XP.' },
-  { name: 'Counter-based slice', works: true, lo: [0, 0, COUNTER_Z], hi: [7, 9, COUNTER_Z], text: 'One smoker that makes its own fuel. Kelp goes in the top hopper, startup fuel in the one beside the smoker.',
-    setup: [COUNTER, 'Power the copper bulb at the far left once.', 'Put dried kelp blocks in the fuel hopper.', FRAME, 'The first run only smelts 64. After that it’s calibrated.'] },
-  { name: 'Modified hybrid', works: true, lo: [0, 0, HYBRID_Z], hi: [7, 9, HYBRID_Z + 7], text: 'Six container-based slices and two counter-based ones, side by side.',
-    setup: ['In all 8 slices: ' + FRAME[0].toLowerCase() + FRAME.slice(1), 'Container slices: ' + CRAFTER[0].toLowerCase() + CRAFTER.slice(1), 'Counter slices: ' + COUNTER[0].toLowerCase() + COUNTER.slice(1), 'Counter slices: power the copper bulb at the far left once.', 'Put dried kelp blocks in every fuel hopper.'] },
-  { name: 'Container-based slice', works: true, lo: [0, 0, CONTAINER_Z], hi: [7, 7, CONTAINER_Z], text: 'A spare slice for making the hybrid longer. The designer’s sign says not to use a setup made only of these.',
-    setup: [CRAFTER, 'Point the lower-right crafter down.', 'Put dried kelp blocks in the fuel hopper.', FRAME] },
+  { name: 'Counter-based slice', works: true, tested: true, lo: [0, 0, COUNTER_Z], hi: [7, 9, COUNTER_Z], text: 'One smoker. Kelp goes in the top hopper and dried kelp blocks in the one beside the smoker.',
+    setup: [COUNTER, BULBS, FUEL, FRAME, 'The first run only smelts 64. After that, each charge takes about 14 hours and holds about 1,009 XP.'] },
+  { name: 'Modified hybrid', works: true, tested: true, lo: [0, 0, HYBRID_Z], hi: [7, 9, HYBRID_Z + 8], text: 'Six container-based slices and two counter-based ones, with an empty column between the groups. Keep that gap, or the counter slice next to it never stops.',
+    setup: ['In all 8 slices: ' + FRAME[0].toLowerCase() + FRAME.slice(1), 'Container slices: ' + CRAFTER[0].toLowerCase() + CRAFTER.slice(1), 'Counter slices: ' + COUNTER[0].toLowerCase() + COUNTER.slice(1), 'Pasted in creative: that’s all, just keep kelp and fuel coming. Built by hand: do the reset steps in the Guide tab first.'] },
+  { name: 'Container-based slice', works: true, tested: true, lo: [0, 0, CONTAINER_Z], hi: [7, 7, CONTAINER_Z], text: 'A spare slice for making the hybrid longer. The designer’s sign says not to use a setup made only of these.',
+    setup: [CRAFTER, FUEL, FRAME, 'Pasted in creative: ready to go. Built by hand: do the reset steps in the Guide tab first.'] },
 ];
