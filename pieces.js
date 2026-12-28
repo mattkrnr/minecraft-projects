@@ -5,7 +5,7 @@
 import { Model } from './model.js';
 
 // Parts laid over buildings. What they cover is kept, so a piece can be taken with or without them.
-const OVERLAY = /^(bus:|crafters:|belts$|grounds$|afk$|markers$)/;
+const OVERLAY = /^(bus:|crafters:|rails:|belts$|grounds$|afk$|markers$)/;
 
 export class TaggedModel extends Model {
   constructor(...size) {

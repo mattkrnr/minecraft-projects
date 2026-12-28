@@ -40,17 +40,17 @@ export function placeHub({ set, fill }) {
   for (const { z } of ROWS) for (let n = 0; n < BAYS; n++) set(EAST - 3 - n * PITCH, 6, z + 1, HANGING);
   for (const x of [-18, -9, 0, 9, 18]) for (const z of [-9, -2, 5]) set(x, 13, z, HANGING);
   tracks({ set });
+  for (let y = 2; y <= 7; y++) set(EAST, y, -8, hopper('down')); // the filter line's leftovers (craftorio-rails.js)
 }
 
 // Each shop's output lane carries on across the upper floor and parks over the first copper chest of its row.
 // The cart waits on an unpowered powered rail with a hopper under it; the button on the stop block sends it back.
 export const TRACKS = {
-  sawmill: { row: 'north', cells: path([1, -11], [18, -11], [18, -8], [16, -8]), stop: [15, -8] },
   stonemason: { row: 'middle', cells: path([18, 3], [18, 0], [16, 0]), stop: [15, 0] },
   redstone: { row: 'south', cells: path([10, 10], [18, 10], [18, 6], [16, 6]), stop: [15, 6] },
   compaction: { row: 'south', cells: path([-19, 9], [13, 9], [13, 7], [16, 7]), stop: [17, 7] },
 };
-const FROM = { sawmill: [1, -12], stonemason: [19, 3], redstone: [10, 11], compaction: [-20, 9] }; // last bridge rail
+const FROM = { stonemason: [19, 3], redstone: [10, 11], compaction: [-20, 9] }; // last bridge rail
 function path(...pts) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) { let [x, z] = out[out.length - 1]; const [X, Z] = pts[i]; while (x !== X || z !== Z) { x += Math.sign(X - x); z += Math.sign(Z - z); out.push([x, z]); } }

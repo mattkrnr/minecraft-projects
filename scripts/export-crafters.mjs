@@ -21,4 +21,8 @@ for (const b of BUILDINGS.slice(1)) {
   site.forEach((x, y, z, p) => { const X = x - S, Z = z - S; if (X >= b.x0 && X < b.x0 + b.w && Z >= b.z0 && Z < b.z0 + b.d && inCrafter(X, y, Z)) m.set(x, y, z, site.palette[p]); });
   await save(`Shop crafters/${b.name.replace('&', 'and')} crafters.litematic`, m, `${b.name} crafters`, stored);
 }
+{ // The Hub, the Sawmill and the bridge between them: everything that runs by itself so far.
+  const m = new Model(site.sx, site.sy, site.sz); site.forEach((x, y, z, p) => { const X = x - S, Z = z - S; if (X >= -30 && X <= 29 && Z >= -60 && Z <= 19) m.set(x, y, z, site.palette[p]); });
+  await save('Hub and Sawmill.litematic', m, 'Hub and Sawmill', stored);
+}
 await save('Craftorio full site.litematic', site, 'Craftorio', stored);

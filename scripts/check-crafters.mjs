@@ -17,9 +17,10 @@ let n = -1; placeCrafters({ tag: () => { who = CRAFTERS[++n]; }, set: (x, y, z, 
   const k = `${x},${y},${z}`, bd = BUILDINGS.find(q => q.key === who.shop); mine.set(k, id(b));
   check(!seen.has(k), `${who.name} overlaps ${seen.get(k)?.name} at ${k}`); seen.set(k, who);
   check(x > bd.x0 && x < bd.x0 + bd.w - 1 && z > bd.z0 && z < bd.z0 + bd.d - 1 && y < bd.floors * bd.fh, `${who.name} leaves the building at ${k}`);
-  const under = m.under.get(m.idx(x + S, y, z + S));
-  if (y % bd.fh === 0) check(id(b) === 'redstone_wall_torch' && under, `${who.name} replaces floor with ${b}`); else check(!under, `${who.name} replaces ${under && m.palette[under[0][1]]} at ${k}`);
-  check(id(at(x, y, z)) === id(b), `${who.name}: ${k} was covered by ${at(x, y, z)}`);
+  const i = m.idx(x + S, y, z + S), railed = /^rails:/.test(m.tags[m.owner[i]]); // rails swap barrels for hoppers
+  const under = m.under.get(i)?.filter(([t]) => !/^crafters:/.test(m.tags[t]));
+  check(y % bd.fh !== 0, `${who.name} replaces floor with ${b}`); check(!under?.length || (who.lift && y % bd.fh === who.lift), `${who.name} replaces ${under?.length && m.palette[under[0][1]]} at ${k}`);
+  check(railed || id(at(x, y, z)) === id(b), `${who.name}: ${k} was covered by ${at(x, y, z)}`);
 } });
 const ex = extras(); check(ex.filter(e => e.off).length === 91 && ex.filter(e => e.page).length === 91, 'stored data is missing for some crafters');
 for (const e of ex) check(id(m.stateAt(e.x, e.y, e.z)) === e.block, `stored ${e.block} data at ${e.x},${e.y},${e.z} has no block`);
@@ -31,12 +32,14 @@ for (const [k, a] of mine) if (POWER.test(a)) { const [x, y, z] = k.split(',').m
 for (const [k, v] of Object.entries(near)) console.log('  look at', k, v.length, v.slice(0, 4).join(' · '));
 // Room to walk: every lever and output barrel can be reached from the door or ladder.
 for (const bd of BUILDINGS.slice(1)) {
-  const pass = (x, y, z) => { const s = id(at(x, y, z)); return s === 'air' || s === 'ladder' || /rail$/.test(s); }, stand = (x, y, z) => pass(x, y, z) && pass(x, y + 1, z);
-  const lad = [bd.x0 + bd.w - 4, bd.z0 + bd.d - 2]; const q = [[lad[0], 1, lad[1]]], got = new Set(q.map(String));
-  while (q.length) { const [x, y, z] = q.pop(); const next = [[x + 1, y, z], [x - 1, y, z], [x, y, z + 1], [x, y, z - 1]].filter(([, yy]) => (yy - 1) % bd.fh === 0); if (id(at(x, y, z)) === 'ladder' || id(at(x, y - 1, z)) === 'ladder') next.push([x, y + 1, z]); if (id(at(x, y - 1, z)) === 'ladder') next.push([x, y - 1, z]);
-    for (const c of next) if (!got.has(String(c)) && c[1] < bd.floors * bd.fh && c[0] > bd.x0 && c[0] < bd.x0 + bd.w - 1 && c[2] > bd.z0 && c[2] < bd.z0 + bd.d - 1 && stand(...c)) { got.add(String(c)); q.push(c); } }
+  // You can walk over dust and repeaters, step up one block, and drop down.
+  const pass = (x, y, z) => /^(air|ladder|.*rail|redstone_wire|repeater|comparator|lever|.*torch)$/.test(id(at(x, y, z))), stand = (x, y, z) => pass(x, y, z) && pass(x, y + 1, z) && (!pass(x, y - 1, z) || id(at(x, y, z)) === 'ladder' || id(at(x, y - 1, z)) === 'ladder');
+  const inside = ([x, y, z]) => x > bd.x0 && x < bd.x0 + bd.w - 1 && z > bd.z0 && z < bd.z0 + bd.d - 1 && y >= 0 && y < bd.floors * bd.fh;
+  const lad = [bd.x0 + bd.w - 4, 1, bd.z0 + bd.d - 2], door = { sawmill: [0, 1, -55], redstone: [0, 1, 54], stonemason: [62, 1, 0], compaction: [-63, 1, 0] }[bd.key], q = [lad, door], got = new Set(q.map(String));
+  while (q.length) { const [x, y, z] = q.pop(), next = []; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const dy of [0, 1, -1]) if (dy < 1 || pass(x, y + 2, z)) next.push([x + dx, y + dy, z + dz]); next.push([x, y + 1, z], [x, y - 1, z]);
+    for (const c of next) if (!got.has(String(c)) && inside(c) && stand(...c)) { got.add(String(c)); q.push(c); } }
   for (const c of CRAFTERS.filter(c => c.shop === bd.key)) for (const [part, p] of [['lever', c.lever], ['lectern', c.lectern], ['crafter', c.at], ['output', c.out], ...c.inputs.map(i => [i.item, i.at])]) {
-    let best = Infinity; for (const g of got) { const [x, y, z] = g.split(',').map(Number); if (y !== c.floor * bd.fh + 1) continue; best = Math.min(best, Math.hypot(Math.max(0, Math.abs(p[0] - x) - .5), p[1] < y + 1.6 ? Math.max(0, y + 1.6 - p[1] - 1) : p[1] - y - 1.6, Math.max(0, Math.abs(p[2] - z) - .5))); }
+    let best = Infinity; for (const g of got) { const [x, y, z] = g.split(',').map(Number); if (Math.floor(y / bd.fh) !== c.floor) continue; best = Math.min(best, Math.hypot(Math.max(0, Math.abs(p[0] - x) - .5), p[1] < y + 1.6 ? Math.max(0, y + 1.6 - p[1] - 1) : p[1] - y - 1.6, Math.max(0, Math.abs(p[2] - z) - .5))); }
     check(best <= 4.5, `${bd.name}: ${c.name} ${part} is ${best.toFixed(1)} blocks from anywhere you can stand`);
   }
 }

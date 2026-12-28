@@ -9,6 +9,7 @@ import { dressExterior } from './craftorio-exterior.js';
 import { placeBridges } from './craftorio-bridges.js';
 import { placeGrounds } from './craftorio-grounds.js';
 import { placeHub } from './craftorio-hub.js';
+import { placeRails, railExtras } from './craftorio-rails.js';
 import { placeCrafters, siteExtras } from './craftorio-crafters.js';
 
 const STYLES = {
@@ -32,12 +33,12 @@ export const BUILDINGS = [
 // `bus` lists the tags of its bridges: the span itself, plus the ends that run inside the building.
 const SHOPS = ['sawmill', 'stonemason', 'redstone', 'compaction'];
 export const pieces = () => [...BUILDINGS.map(({ key, name }) => key === 'hub'
-  ? { key, name, group: 'Craftorio shops', bus: SHOPS.flatMap(k => [`bus:${k}`, `bus:${k}@hub`]), busName: 'all 4 buses' }
-  : { key, name, group: 'Craftorio shops', bus: [`bus:${key}`, `bus:${key}@shop`], busName: 'bus to Hub', with: [`crafters:${key}`] }),
+  ? { key, name, group: 'Craftorio shops', with: ['rails:hub'], bus: SHOPS.flatMap(k => [`bus:${k}`, `bus:${k}@hub`]), busName: 'all 4 buses' }
+  : { key, name, group: 'Craftorio shops', bus: [`bus:${key}`, `bus:${key}@shop`], busName: 'bus to Hub', with: [`crafters:${key}`, `rails:${key}`] }),
   ...BUILDINGS.slice(1).map(({ key, name }) => ({ key: `crafters:${key}`, name: `${name} crafters`, group: 'Autocrafters only' }))];
 
 /** What the crafters need stored in .litematic files. buildCraftorio() trims to a box that starts at (-79, -79). */
-export const extras = () => siteExtras(79, 79);
+export const extras = () => [...siteExtras(79, 79), ...railExtras(79, 79)];
 
 export function buildCraftorio(M = Model) {
   const OX = 84, OZ = 84; // shift so every coordinate is >= 0
@@ -60,6 +61,7 @@ export function buildCraftorio(M = Model) {
   placeBridges(BUILDINGS, { set, tag });
   tag('hub'); placeHub({ set, fill });
   placeCrafters({ set, tag });
+  placeRails({ set, get: (x, y, z) => m.stateAt(x + OX, y, z + OZ), tag });
   tag('grounds'); placeGrounds(BUILDINGS, { set, get });
   m.trim();
   return m;

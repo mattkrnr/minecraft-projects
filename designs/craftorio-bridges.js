@@ -6,7 +6,7 @@
 // items made in other shops (8 for Redstone Works, 2 for Compaction). Counted from the Craftorio
 // planner, Dec 2026. Change a number here and the bridge, openings and posts follow.
 export const BRIDGES = [
-  { key: 'sawmill', hubSide: 'north', shopSide: 'south', ingredients: 3, accent: 'spruce_planks' },
+  { key: 'sawmill', hubSide: 'north', shopSide: 'south', ingredients: 7, accent: 'spruce_planks' },
   { key: 'stonemason', hubSide: 'east', shopSide: 'west', ingredients: 7, accent: 'bricks' },
   { key: 'redstone', hubSide: 'south', shopSide: 'north', ingredients: 20, accent: 'red_concrete' },
   { key: 'compaction', hubSide: 'west', shopSide: 'east', ingredients: 18, accent: 'yellow_concrete' },

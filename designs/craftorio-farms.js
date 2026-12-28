@@ -10,6 +10,7 @@
 import { Model } from '../model.js';
 import { buildCraftorio, pieces as shops } from './craftorio.js';
 import { siteExtras } from './craftorio-crafters.js';
+import { railExtras } from './craftorio-rails.js';
 import { smelter } from './ruin.js';
 import { placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
@@ -92,7 +93,7 @@ export const pieces = () => [...shops(),
     group: f.zone === 'nether' ? 'Nether farms' : ['smelter', 'annex', 'portal'].includes(f.key) ? 'Smelting, sorting and travel' : 'Overworld farms' })),
   { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
 
-export const extras = () => siteExtras(OX, OZ);
+export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ)];
 
 export function buildCraftorioFarms(M = Model) {
   const m = new M(...SIZE);

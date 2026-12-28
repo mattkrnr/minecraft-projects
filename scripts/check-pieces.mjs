@@ -17,7 +17,7 @@ for (const x of farmPieces()) for (const bus of x.bus ? [false, true] : [false])
   const back = (await readLitematic(await writeLitematic(part, name))).model; check(same(t, back), `${name} doesn't survive the file format`);
   if (x.bus) check(same(t, states(extract(A, plainA, pieceTags(x, bus)))), `${name} differs between the two projects`);
   let rails = 0; t.forEach((a, y, z, p) => { if (/rail\[/.test(t.palette[p])) rails++; });
-  if (x.bus && x.key !== 'hub') check(bus ? rails > 0 : rails === 0, `${name} has ${rails} rails`);
+  if (x.bus && x.key !== 'hub') check(bus ? rails > 0 : rails === 0 || x.with?.some(t => B.tags.includes(t) && t.startsWith('rails:')), `${name} has ${rails} rails`);
   console.log(`${name.padEnd(34)} ${[t.sx, t.sy, t.sz].join(' × ').padEnd(16)} ${t.blockCount()} blocks${x.shape ? '  (shape only)' : ''}`);
 }
 // A farm is everything in its box: compare with a plain crop.
