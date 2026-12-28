@@ -155,3 +155,17 @@ export function crafterExtras(c, place) {
 export const siteExtras = (ox, oz) => CRAFTERS.flatMap(c => crafterExtras(c, (set) => {
   const t = placed({ set: (x, y, z, b) => set(x + ox, y, z + oz, b) }, c.origin, c.k); c.small ? smallCrafter(t) : laneCrafter(t, c.inputs.length);
 }));
+
+// ---------- small crafter on a mixed line ----------
+// For the shops that need too many ingredients for one lane each. A hopper line with everything on it runs past a row
+// of these at (3, 5), and each has its own item filter (the Hub's design), so it takes only what it needs and the
+// rest goes on to the next. No input barrel: once a crafter's stock is full, its share passes down the line.
+// 9 deep (x -1 to 7), 5 tall, one every 4 blocks. Tested on 26.4; no shop uses it yet.
+export const FILTERED = { deep: 9, line: [3, 5], filter: [3, 4, 1] };
+export function filteredCrafter(t) {
+  const { set } = t; smallCrafter(t);
+  set(0, 3, 1, hop('down')); set(1, 3, 1, hop('west')); set(2, 3, 1, hop('west')); set(3, 3, 1, 'hopper[enabled=false,facing=west]');
+  set(3, 4, 1, hop('east')); set(4, 4, 1, cmp('west', true)); for (const x of [4, 5, 6]) set(x, 3, 1, SMOOTH);
+  set(5, 4, 1, wire({ east: S, west: S })); set(6, 4, 1, wire({ east: S, west: S })); set(7, 2, 1, SMOOTH); set(7, 3, 1, wire({ east: S, west: U }));
+  set(6, 1, 1, SMOOTH); set(6, 2, 1, 'repeater[delay=1,facing=east,locked=false,powered=false]'); set(5, 2, 1, SMOOTH); set(4, 2, 1, torch('west', true));
+}
