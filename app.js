@@ -6,6 +6,7 @@ import { readLitematic, writeLitematic } from './litematic.js';
 import { hasGuide, loadGuide, unpackGuide, atLevel, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { loadPieces, loadExtras, pieceTags, extract, zip } from './pieces.js';
 import { open as openVault } from './vault.js';
+import { renderGather } from './gather.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -279,13 +280,16 @@ function lockAgain() {
   try { localStorage.removeItem(VAULT_KEY); } catch {}
   state.vault = null; if (state.modelFor === LOCKED) { state.model = null; state.modelFor = null; } location.hash = '#/';
 }
-function renderInfoTab(t) {
+function renderInfoTab(t, p) {
   const table = ([head, ...rows]) => `<table style="max-width:460px"><thead><tr>${head.map((c, i) => `<th class="${i ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const chars = (list) => `<div class="cards">${list.map(c => `<div class="card" style="border-top:3px solid ${esc(c.color)}"><b style="font-size:17px">${esc(c.name)}</b> <span class="small muted">${esc(c.role)}</span>
     ${c.abilities.map(([n, cost, text]) => `<div style="margin-top:10px"><div class="row"><b class="grow">${esc(n)}</b><span class="small muted">${esc(cost)} emeralds</span></div><div class="small">${esc(text)}</div></div>`).join('')}
     ${c.ult ? `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div class="row"><b class="grow">Ult: ${esc(c.ult[0])}</b><span class="small muted">5 diamonds</span></div><div class="small">${esc(c.ult[1])}</div>${c.ult[2] ? `<div class="small muted" style="margin-top:4px">${esc(c.ult[2])}</div>` : ''}</div>` : ''}</div>`).join('')}</div>`;
   document.getElementById('tab').innerHTML = `<div style="max-width:${t.blocks.some(b => b.chars) ? 'none' : '700px'}">${t.blocks.map(b => `${b.h ? `<h2>${esc(b.h)}</h2>` : ''}${b.p ? `<p style="margin-top:0">${esc(b.p)}</p>` : ''}
-    ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table) : ''}${b.chars ? chars(b.chars) : ''}`).join('')}</div>`;
+    ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table) : ''}${b.chars ? chars(b.chars) : ''}${b.gather ? '<div data-gather></div>' : ''}`).join('')}</div>`;
+  const el = document.querySelector('#tab [data-gather]'), key = `tab:${t.key}`;
+  if (el) renderGather(el, t.blocks.find(b => b.gather).gather, { saved: p.got[key], esc, fmt, stacks: stacksText,
+    onSave: (s) => { p.got[key] = s; try { localStorage.setItem(VAULT_GOT, JSON.stringify(p.got)); } catch {} } });
 }
 
 // ---------- Project page ----------
@@ -302,7 +306,7 @@ async function renderProject(p, tab) {
     <div class="tabs">${tabs.map(([k, l]) => `<a href="#/p/${p.id}/${k}" class="${tab === k ? 'on' : ''}">${l}</a>`).join('')}</div>
     <div id="tab"><p class="muted">Loading build…</p></div>`;
   $app.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { if (await saveProject(p, { status: b.dataset.st })) render(); });
-  const info = p.tabs?.find(t => t.key === tab); if (info) return renderInfoTab(info);
+  const info = p.tabs?.find(t => t.key === tab); if (info) return renderInfoTab(info, p);
   if (tab === 'details') return renderDetails(p);
   if (tab === 'versions' && hasVersions) return renderVersions(p);
   // A project with several builds gets a switch above the tabs that use one.
