@@ -188,7 +188,7 @@ window.addEventListener('hashchange', () => {
 // Some designs come in versions. Each is still its own project, with its own build and progress, but it's
 // listed in the main project's Versions tab instead of on the Projects page.
 const VERSION_OF = (d) => (/^suburban-(v\d+|interior)$/.test(d || '') ? 'suburban' : null);
-const SAME_AS = { 'suburban-interior': 'suburban-v1' }; // identical build, so it isn't listed twice
+const SAME_AS = { 'suburban-interior': 'suburban-v5' }; // identical build, so it isn't listed twice
 const mainOf = (p) => { const d = VERSION_OF(p.design); return (d && state.projects.find(x => x.design === d)) || null; };
 const versionsOf = (p) => state.projects.filter(x => mainOf(x) === p && !state.projects.some(y => y.design === SAME_AS[x.design]))
   .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
