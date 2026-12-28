@@ -1,0 +1,141 @@
+// XP Farms: smokers that bank kelp XP until you open them.
+// The slices are copied from the designer's world download, "Kelp XP Machine" (video: youtube.com/watch?v=V9xB50PA8NA).
+// Block states are a snapshot of a working machine, so a pasted copy starts mid-cycle.
+import { Model } from '../model.js';
+
+const KEY = {
+  a: 'piston[extended=false,facing=east]',
+  b: 'light_gray_concrete',
+  c: 'observer[facing=up,powered=false]',
+  d: 'dark_oak_trapdoor[facing=west,half=top,open=true,powered=false,waterlogged=false]',
+  e: 'piston[extended=false,facing=west]',
+  f: 'stone_slab[type=top,waterlogged=false]',
+  g: 'observer[facing=down,powered=false]',
+  h: 'comparator[facing=east,mode=compare,powered=true]',
+  i: 'crafter[crafting=false,orientation=west_up,triggered=false]',
+  j: 'dropper[facing=down,triggered=false]',
+  k: 'comparator[facing=west,mode=compare,powered=false]',
+  l: 'redstone_wire[east=side,north=side,power=7,south=side,west=side]',
+  m: 'comparator[facing=east,mode=compare,powered=false]',
+  n: 'dropper[facing=east,triggered=false]',
+  o: 'hopper[enabled=true,facing=down]',
+  p: 'sticky_piston[extended=false,facing=down]',
+  q: 'crafter[crafting=false,orientation=down_west,triggered=false]',
+  r: 'observer[facing=east,powered=false]',
+  s: 'activator_rail[powered=false,shape=east_west,waterlogged=false]',
+  t: 'waxed_oxidized_copper_bulb[lit=false,powered=false]',
+  u: 'redstone_lamp[lit=false]',
+  v: 'smoker[facing=west,lit=false]',
+  w: 'hopper[enabled=true,facing=west]',
+  x: 'spruce_trapdoor[facing=west,half=bottom,open=true,powered=true,waterlogged=false]',
+  y: 'dropper[facing=west,triggered=false]',
+  z: 'comparator[facing=west,mode=compare,powered=true]',
+  A: 'observer[facing=west,powered=false]',
+  B: 'waxed_copper_bulb[lit=false,powered=false]',
+  C: 'hopper[enabled=true,facing=east]',
+  D: 'composter[level=0]',
+  E: 'waxed_copper_bulb[lit=true,powered=false]',
+  F: 'note_block[instrument=bass,note=0,powered=false]',
+  G: 'waxed_copper_bulb[lit=true,powered=true]',
+  H: 'hopper[enabled=false,facing=down]',
+  I: 'note_block[instrument=harp,note=0,powered=false]',
+  J: 'note_block[instrument=basedrum,note=0,powered=true]',
+};
+// One slice is 8 wide (x) and 1 deep (z). Rows go bottom to top. `tiles` are [x, y, what's inside].
+const SLICES = {
+  container: {
+    rows: ['abbbcd.e', 'b..f.gdc', '..bhibjk', 'c.lbmnof', 'p.gb.qrs', 'c.tkbokb', 'ubmbhvw.', '.....o..'],
+    tiles: [
+      [3, 2, {signal: 7}],
+      [4, 2, {off: [0, 1, 2, 3, 4, 5, 6]}],
+      [4, 6, {signal: 5}],
+      [5, 6, {items: [[1, 'dried_kelp_block', 64]]}],
+    ],
+  },
+  counter: {
+    rows: ['...c....', '.ag.e...', '.c.bc...', 'xhnyzcAj', 'g..mBmCo', 'bf...njD', 'Ezbb.qrF', 'c.GzbHkb', 'ubmbhvw.', '.....o..'],
+    tiles: [
+      [1, 3, {signal: 14}],
+      [2, 3, {items: [[0, 'dried_kelp', 63], [1, 'dried_kelp', 61], [2, 'dried_kelp', 64], [3, 'dried_kelp', 62], [4, 'dried_kelp', 64], [5, 'dried_kelp', 63], [6, 'dried_kelp', 62], [7, 'dried_kelp', 63], [8, 'dried_kelp', 45]]}],
+      [3, 3, {items: [[0, 'dried_kelp', 10]]}],
+      [4, 3, {signal: 1}],
+      [1, 6, {signal: 15}],
+      [5, 6, {items: [[0, 'dried_kelp', 1], [1, 'dried_kelp', 1], [2, 'dried_kelp', 1]]}],
+      [3, 7, {signal: 15}],
+      [4, 8, {signal: 5}],
+      [5, 8, {items: [[1, 'dried_kelp_block', 64]]}],
+      [6, 8, {items: [[1, 'dried_kelp_block', 51], [2, 'dried_kelp_block', 64], [3, 'dried_kelp_block', 64], [4, 'dried_kelp_block', 64]]}],
+    ],
+  },
+  hybridCounter: {
+    rows: ['...c....', '.ag.e...', '.c.bc...', 'xhnyzcjI', 'g..mBmob', 'bf...njc', 'Ezbb.qrJ', 'c.GzbHkb', 'ubmbhvw.', '.....o..'],
+    tiles: [
+      [1, 3, {signal: 14}],
+      [2, 3, {items: [[0, 'dried_kelp', 63], [1, 'dried_kelp', 61], [2, 'dried_kelp', 64], [3, 'dried_kelp', 62], [4, 'dried_kelp', 64], [5, 'dried_kelp', 63], [6, 'dried_kelp', 62], [7, 'dried_kelp', 63], [8, 'dried_kelp', 45]]}],
+      [3, 3, {items: [[0, 'dried_kelp', 10]]}],
+      [4, 3, {signal: 1}],
+      [1, 6, {signal: 15}],
+      [5, 6, {items: [[0, 'dried_kelp', 1], [1, 'dried_kelp', 1], [2, 'dried_kelp', 1]]}],
+      [3, 7, {signal: 15}],
+      [4, 8, {signal: 5}],
+      [5, 8, {items: [[1, 'dried_kelp_block', 64]]}],
+      [6, 8, {items: [[1, 'dried_kelp_block', 51], [2, 'dried_kelp_block', 64], [3, 'dried_kelp_block', 64], [4, 'dried_kelp_block', 64]]}],
+    ],
+  },
+};
+const FRAME_X = 4; // the item frame shares the comparator's space, on the face of the block to its west
+
+const HYBRID_Z = 8, COUNTER_Z = 5, CONTAINER_Z = 18;
+const PARTS = [ // slice, z, y
+  ['counter', 'counter', COUNTER_Z, 0],
+  ...Array.from({ length: 6 }, (_, i) => ['hybrid', 'container', HYBRID_Z + i, 2]),
+  ...Array.from({ length: 2 }, (_, i) => ['hybrid', 'hybridCounter', HYBRID_Z + 6 + i, 0]),
+  ['container', 'container', CONTAINER_Z, 0],
+];
+
+export function buildXpFarms(M = Model) {
+  const m = new M(8, 10, 19), tag = (t) => { m.tag = t; };
+  tag('starter');
+  const chest = 'chest[facing=south,type=single,waterlogged=false]';
+  m.set(0, 0, 0, chest); m.set(1, 0, 0, 'hopper[enabled=true,facing=west]');
+  m.set(2, 0, 0, 'stone'); m.set(2, 0, 1, 'lever[face=wall,facing=south,powered=false]');
+  m.set(0, 1, 0, 'hopper[enabled=true,facing=east]'); m.set(1, 1, 0, 'smoker[facing=south,lit=false]');
+  m.set(0, 2, 0, chest); m.set(1, 2, 0, 'hopper[enabled=true,facing=down]'); m.set(1, 3, 0, chest);
+  for (const [part, slice, z, y0] of PARTS) {
+    tag(part);
+    SLICES[slice].rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') m.set(x, y + y0, z, KEY[c]); }));
+  }
+  return m;
+}
+
+/** Things a block list can't hold: what's inside containers, crafter slots that are turned off, and item frames. */
+export function extras() {
+  const out = [];
+  for (const [, slice, z, y0] of PARTS) {
+    const { rows, tiles } = SLICES[slice];
+    for (const [x, y, t] of tiles) out.push({ x, y: y + y0, z, block: KEY[rows[y][x]].replace(/\[.*/, ''), ...t });
+    out.push({ x: FRAME_X, y: rows.length - 2 + y0, z, block: 'comparator', frame: 'east' });
+  }
+  return out;
+}
+
+const GROUP = 'XP farms';
+export const pieces = () => [
+  { key: 'starter', name: 'Starter smoker', group: GROUP, note: 'Day one. No Nether materials' },
+  { key: 'counter', name: 'Counter-based slice', group: GROUP, note: 'One slice, after your first Nether trip' },
+  { key: 'hybrid', name: 'Modified hybrid (8 slices)', group: GROUP, note: 'The one the designer recommends' },
+  { key: 'container', name: 'Container-based slice', group: GROUP, note: 'Designer doesn’t recommend a setup made only of these' },
+];
+
+const FRAME = 'Check for the empty item frame: it goes on the smoker side of the block between the two top comparators.';
+const COUNTER = 'Put 557 dried kelp (8 stacks + 45) in the left of the two droppers that face each other.';
+const CRAFTER = 'In the upper-left crafter, turn off the first 7 of the 9 slots. Leave the last 2 on.';
+export const places = () => [
+  { name: 'Starter smoker', kind: 'spot', lo: [0, 0, 0], hi: [2, 3, 1], text: 'Kelp or other food goes in the top chest, fuel in the left chest. Flip the lever to lock the bottom hopper, then take one cooked item out by hand to collect the XP.' },
+  { name: 'Counter-based slice', works: true, lo: [0, 0, COUNTER_Z], hi: [7, 9, COUNTER_Z], text: 'One smoker that makes its own fuel. Kelp goes in the top hopper, startup fuel in the one beside the smoker.',
+    setup: [COUNTER, 'Power the copper bulb at the far left once.', 'Put dried kelp blocks in the fuel hopper.', FRAME, 'The first run only smelts 64. After that it’s calibrated.'] },
+  { name: 'Modified hybrid', works: true, lo: [0, 0, HYBRID_Z], hi: [7, 9, HYBRID_Z + 7], text: 'Six container-based slices and two counter-based ones, side by side.',
+    setup: ['In all 8 slices: ' + FRAME[0].toLowerCase() + FRAME.slice(1), 'Container slices: ' + CRAFTER[0].toLowerCase() + CRAFTER.slice(1), 'Counter slices: ' + COUNTER[0].toLowerCase() + COUNTER.slice(1), 'Counter slices: power the copper bulb at the far left once.', 'Put dried kelp blocks in every fuel hopper.'] },
+  { name: 'Container-based slice', works: true, lo: [0, 0, CONTAINER_Z], hi: [7, 7, CONTAINER_Z], text: 'A spare slice for making the hybrid longer. The designer’s sign says not to use a setup made only of these.',
+    setup: [CRAFTER, 'Point the lower-right crafter down.', 'Put dried kelp blocks in the fuel hopper.', FRAME] },
+];

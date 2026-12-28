@@ -44,7 +44,7 @@ add('copper', [
   ['oxidized_copper', '#52a385'], ['oxidized_cut_copper', '#4f9a7f'], ['copper_bulb', '#9c5739'],
   ['waxed_copper_block', '#c06c50'], ['waxed_cut_copper', '#bf6a4f'], ['waxed_chiseled_copper', '#b8654a'], ['waxed_copper_grate', '#c06c50', { see: true }],
   ['waxed_exposed_copper', '#a17e68'], ['waxed_exposed_cut_copper', '#9b7a65'], ['waxed_weathered_copper', '#6c996e'], ['waxed_oxidized_copper', '#52a385'],
-  ['waxed_oxidized_cut_copper', '#4f9a7f'], ['waxed_copper_bulb', '#9c5739'],
+  ['waxed_oxidized_cut_copper', '#4f9a7f'], ['waxed_copper_bulb', '#9c5739'], ['waxed_oxidized_copper_bulb', '#468669'],
 ]);
 const woods = {
   oak: ['#a2834f', '#6d5533'], spruce: ['#735531', '#3a2615'], birch: ['#c0af79', '#d7d5cb'], jungle: ['#a07351', '#554419'],

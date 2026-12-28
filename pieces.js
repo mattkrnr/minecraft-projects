@@ -58,6 +58,11 @@ export async function loadPieces(design) {
   return { list: mod.pieces(), build: () => build(TaggedModel) };
 }
 
+/** What's inside a design's containers, and its item frames, for .litematic files. Most designs have none. */
+export async function loadExtras(design) {
+  return design ? (await import(`./designs/${design}.js`)).extras?.() || [] : [];
+}
+
 /** Every tag that goes into a piece. */
 export const pieceTags = (piece, withBus) => [piece.key, ...(withBus ? piece.bus || [] : [])];
 

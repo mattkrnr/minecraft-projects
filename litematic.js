@@ -51,12 +51,17 @@ class Writer {
 }
 // Tagged values for writing.
 const T = {
+  byte: (v) => ({ t: 1, v }), float: (v) => ({ t: 5, v }), double: (v) => ({ t: 6, v }), ints: (v) => ({ t: 11, v }),
   int: (v) => ({ t: 3, v }), long: (v) => ({ t: 4, v: BigInt(v) }), str: (v) => ({ t: 8, v }),
   list: (et, v) => ({ t: 9, et, v }), comp: (v) => ({ t: 10, v }), longs: (words) => ({ t: 12, v: words }),
 };
 function writeTag(w, tag) {
   switch (tag.t) {
+    case 1: w.u8(tag.v & 255); break;
     case 3: w.i32(tag.v); break;
+    case 5: w.need(4); w.v.setFloat32(w.p, tag.v); w.p += 4; break;
+    case 6: w.need(8); w.v.setFloat64(w.p, tag.v); w.p += 8; break;
+    case 11: w.i32(tag.v.length); for (const n of tag.v) w.i32(n); break;
     case 4: w.i64(tag.v); break;
     case 8: w.str(tag.v); break;
     case 9: w.u8(tag.v.length ? tag.et : 0); w.i32(tag.v.length); for (const x of tag.v) writeTag(w, x); break;
@@ -116,9 +121,34 @@ export async function readLitematic(buf) {
   return { model: m, name: meta.Name || '', author: meta.Author || '' };
 }
 
+// Container contents, crafter slots and item frames, from a design's extras(). Anything whose block is gone is left out.
+const FRAME_DIR = { south: [0, 0, 1, 3], west: [-1, 0, 90, 4], north: [0, -1, 180, 2], east: [1, 0, 270, 5] }; // x, z, yaw, facing id
+function extraTags(m, extras, [ox, oy, oz]) {
+  const tiles = [], entities = [];
+  for (const e of extras) {
+    const x = e.x - ox, y = e.y - oy, z = e.z - oz;
+    if (m.stateAt(x, y, z).replace(/^minecraft:|\[.*$/g, '') !== e.block) continue;
+    if (e.frame) {
+      const [dx, dz, yaw, id] = FRAME_DIR[e.frame];
+      entities.push(T.comp({
+        id: T.str('minecraft:item_frame'), Facing: T.byte(id), Fixed: T.byte(0), Invisible: T.byte(0),
+        Pos: T.list(6, [x + .5 - dx * .46875, y + .5, z + .5 - dz * .46875].map(T.double)), Rotation: T.list(5, [yaw, 0].map(T.float)),
+        TileX: T.int(x), TileY: T.int(y), TileZ: T.int(z),
+      }));
+      continue;
+    }
+    const tag = { id: T.str('minecraft:' + e.block), x: T.int(x), y: T.int(y), z: T.int(z) };
+    if (e.signal !== undefined) tag.OutputSignal = T.int(e.signal);
+    if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count) })));
+    if (e.off) tag.disabled_slots = T.ints(e.off);
+    tiles.push(T.comp(tag));
+  }
+  return { tiles, entities };
+}
+
 /** Build a .litematic file (Uint8Array) from a model. */
-export async function writeLitematic(model, name = 'Build', author = '', { trim = true } = {}) {
-  const m = model.clone(); if (trim) m.trim(); // phase files keep the full box so they all share one origin
+export async function writeLitematic(model, name = 'Build', author = '', { trim = true, extras = [] } = {}) {
+  const m = model.clone(), cutOff = trim ? m.trim() : [0, 0, 0]; // phase files keep the full box so they all share one origin
   const { sx, sy, sz } = m;
   const used = [...new Set(m.cells)].sort((a, b) => a - b);
   if (used[0] !== 0) used.unshift(0);
@@ -140,11 +170,12 @@ export async function writeLitematic(model, name = 'Build', author = '', { trim 
     if (mt[2]) entry.Properties = T.comp(Object.fromEntries(mt[2].split(',').map(kv => { const [k, v] = kv.split('='); return [k, T.str(v)]; })));
     return T.comp(entry);
   });
+  const { tiles, entities } = extraTags(m, extras, cutOff);
   const now = BigInt(Date.now());
   const vec = (x, y, z) => T.comp({ x: T.int(x), y: T.int(y), z: T.int(z) });
   const root = T.comp({
     MinecraftDataVersion: T.int(3953), // 1.21; Litematica upgrades older data versions on load
-    Version: T.int(6),
+    Version: T.int(7), SubVersion: T.int(1), // 7: item format from 1.20.5 and later
     Metadata: T.comp({
       Name: T.str(name), Author: T.str(author), Description: T.str('Made in Minecraft Projects'),
       EnclosingSize: vec(sx, sy, sz), RegionCount: T.int(1), TimeCreated: T.long(now), TimeModified: T.long(now),
@@ -153,7 +184,7 @@ export async function writeLitematic(model, name = 'Build', author = '', { trim 
     Regions: T.comp({
       [name]: T.comp({
         Position: vec(0, 0, 0), Size: vec(sx, sy, sz), BlockStatePalette: T.list(10, palette), BlockStates: T.longs(words),
-        TileEntities: T.list(10, []), Entities: T.list(10, []), PendingBlockTicks: T.list(10, []), PendingFluidTicks: T.list(10, []),
+        TileEntities: T.list(10, tiles), Entities: T.list(10, entities), PendingBlockTicks: T.list(10, []), PendingFluidTicks: T.list(10, []),
       }),
     }),
   });

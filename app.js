@@ -4,7 +4,7 @@ import { Viewer } from './viewer.js';
 import { blockInfo, baseId, searchableIds, prettyName } from './blocks.js';
 import { readLitematic, writeLitematic } from './litematic.js';
 import { hasGuide, loadGuide, unpackGuide, atLevel, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
-import { loadPieces, pieceTags, extract, zip } from './pieces.js';
+import { loadPieces, loadExtras, pieceTags, extract, zip } from './pieces.js';
 import { open as openVault } from './vault.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
@@ -418,7 +418,7 @@ function render3D(p, model) {
     viewer.snapshot(); Object.assign(model, { sx: m.sx, sy: m.sy, sz: m.sz, cells: m.cells, palette: m.palette, index: m.index });
     viewer.rebuild(); viewer.fit(); state.dirty = true; updateDirty(); updateSlice(); updateInfo();
   }
-  el.querySelector('#expLit').onclick = async () => download(`${fileName(title)}.litematic`, await writeLitematic(model, title, 'Matt'), 'application/octet-stream');
+  el.querySelector('#expLit').onclick = async () => download(`${fileName(title)}.litematic`, await writeLitematic(model, title, 'Matt', { extras: await loadExtras(p.design) }), 'application/octet-stream');
   el.querySelector('#expJson').onclick = () => download(`${fileName(p.name)}.json`, JSON.stringify(model.toJSON()), 'application/json');
   loadPieces(p.design).then((set) => {
     const b = el.querySelector('#expPieces'); if (!b || !set) return;
@@ -441,7 +441,7 @@ function render3D(p, model) {
       note.querySelector('#partLit')?.addEventListener('click', async () => {
         const [a, b, c] = x.lo, part = new Model(x.hi[0] - a + 1, Math.min(x.hi[1], model.sy - 1) - b + 1, x.hi[2] - c + 1);
         for (let y = 0; y < part.sy; y++) for (let z = 0; z < part.sz; z++) for (let i = 0; i < part.sx; i++) { const q = model.get(a + i, b + y, c + z); if (q) part.set(i, y, z, model.palette[q]); }
-        download(`${fileName(x.name)}.litematic`, await writeLitematic(part, x.name, 'Matt'), 'application/octet-stream');
+        download(`${fileName(x.name)}.litematic`, await writeLitematic(part, x.name, 'Matt', { extras: (await loadExtras(p.design)).map(e => ({ ...e, x: e.x - a, y: e.y - b, z: e.z - c })) }), 'application/octet-stream');
       });
       el.querySelector('#vw').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
@@ -500,7 +500,7 @@ function openPieces(p, model, { list, build }) {
         site ||= build();
         const same = ['sx', 'sy', 'sz'].every(k => site[k] === model[k]), live = same ? model : null;
         const want = list.filter(x => picked.has(x.key)), name = (x) => x.name + (bus.has(x.key) ? ' with bus' : '');
-        const lit = async (tags, n) => writeLitematic(extract(site, live, tags), n, 'Matt');
+        const extras = await loadExtras(p.design), lit = async (tags, n) => writeLitematic(extract(site, live, tags), n, 'Matt', { extras });
         if (split && want.length > 1) {
           const files = []; for (const x of want) files.push({ name: `${fileName(name(x))}.litematic`, data: await lit(pieceTags(x, bus.has(x.key)), name(x)) });
           download(`${fileName(p.name)}_pieces.zip`, zip(files), 'application/zip');
@@ -689,7 +689,7 @@ async function renderGuide(p, model) {
     box.querySelectorAll('[data-step]').forEach(c => c.onchange = () => { put(`${ph.key}:${c.dataset.step}`, c.checked); drawChips(); });
     box.querySelector('#gdl').onclick = async () => {
       const name = `${p.name} ${cur + 1} ${ph.name}`;
-      download(`${fileName(name)}.litematic`, await writeLitematic(upToPhase(model, split, cur), name, 'Matt', { trim: false }), 'application/octet-stream');
+      download(`${fileName(name)}.litematic`, await writeLitematic(upToPhase(model, split, cur), name, 'Matt', { trim: false, extras: await loadExtras(p.design) }), 'application/octet-stream');
     };
     const pv = previewModel(model, split, cur); half = pv.half;
     if (viewer) { viewer.model = pv.model; viewer.rebuild(); viewer.draw(); }
