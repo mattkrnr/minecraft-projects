@@ -92,4 +92,5 @@ m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'redsto
       let r = [X, y, Z]; for (let n = 0; n < 5 && id(...r) === 'repeater'; n++) { const f = full(...r).match(/facing=(\w+)/)[1], [ex, ez] = D[f]; if (ex !== -dx || ez !== -dz) break; r = [r[0] + dx, y, r[2] + dz]; hit.add(String(r)); go(...r, 15); } } }
   for (const l of LANES) { const cs = cellsOf(l.path); for (const [w, a, b] of [['hub', cs[0], cs[1]], ['shop', cs.at(-1), cs.at(-2)]]) if (l.wait.includes(w)) check(hit.has(`${2 * a[0] - b[0]},${a[1]},${2 * a[2] - b[2]}`) || hit.has(String(a)), `${l.name}: no pulse reaches the ${w} end`); }
 }
-console.log(`${LANES.length} lanes, ${mine.size} rails, ${FILTERS.length} filters`); console.log(bad ? `${bad} problems` : 'All checks passed'); process.exit(bad ? 1 : 0);
+console.log(`${LANES.length} lanes, ${mine.size} rails, ${FILTERS.length} filters`); for (const l of LANES) { const c = cellsOf(l.path); for (const [e, n] of [['hub', c[1]], ['shop', c[c.length - 2]]]) if (l.wait.includes(e)) check(id(...n) !== 'powered_rail', `${l.name}: a powered rail beside the ${e} end keeps it switched on`); }
+console.log(bad ? `${bad} problems` : 'All checks passed'); process.exit(bad ? 1 : 0);

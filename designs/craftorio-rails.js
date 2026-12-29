@@ -296,7 +296,8 @@ function layLane(lane, { parts, get, taken }) {
       if (y > 0) { if (!near(x, y - 1, z)) spot = [x, y - 1, z]; }
       else spot = DIRS.map(([, dx, dz]) => [x + dx, 0, z + dz]).find(q => !taken.has(key(...q)) && !stops.includes(key(...q)) && !/hopper|air$/.test(get(...q)) && !near(...q)) || null;
     }
-    const want = !waits && (end || since >= (slope ? (lane.mixed ? 0 : 1) : 6));
+    // A powered rail passes its power on to the next one, so the one before a waiting end stays plain, or no cart would ever wait there.
+    const beside = (i === 1 && lane.wait.includes('hub')) || (i === last - 1 && lane.wait.includes('shop')), want = !waits && !beside && (end || since >= (slope ? (lane.mixed ? 0 : 1) : 6));
     if (end && !spot && !waits) throw new Error(`${lane.name}: can't power the end at ${c}`);
     const on = want && spot; since = on ? 0 : since + 1; if (on) powered.push(i);
     if (y > 0 && !hopperUnder) set(x, y - 1, z, on ? BLOCK : /redstone_wire/.test(get(x, y - 2, z)) ? GLASS : /air$|rail\[/.test(get(x, y - 1, z)) || get(x, y - 1, z).includes(BLOCK) ? SMOOTH : get(x, y - 1, z));
