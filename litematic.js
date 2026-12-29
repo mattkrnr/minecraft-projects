@@ -124,12 +124,12 @@ export async function readLitematic(buf) {
 // Sign text, container contents, crafter slots and item frames, from a design's extras(). Anything whose block is gone is left out.
 const FRAME_DIR = { south: [0, 0, 1, 3], west: [-1, 0, 90, 4], north: [0, -1, 180, 2], east: [1, 0, 270, 5] }; // x, z, yaw, facing id
 const stack = ([item, count, more]) => ({ id: T.str('minecraft:' + item), count: T.int(count), ...(more ? { components: T.comp(itemParts(more)) } : {}) });
-/** more: { potion, bundle: [[item, count]], loaded: [item, shots], multishot: 1 } */
-const itemParts = ({ potion, bundle, loaded, multishot } = {}) => ({
+/** more: { potion, bundle: [[item, count]], loaded: [item, shots], multishot: 1, vanish: 1 } */
+const itemParts = ({ potion, bundle, loaded, multishot, vanish } = {}) => ({
   ...(potion ? { 'minecraft:potion_contents': T.comp({ potion: T.str('minecraft:' + potion) }) } : {}),
   ...(bundle ? { 'minecraft:bundle_contents': T.list(10, bundle.map(b => T.comp(stack(b)))) } : {}),
   ...(loaded ? { 'minecraft:charged_projectiles': T.list(10, Array.from({ length: loaded[1] }, () => T.comp({ ...stack([loaded[0], 1]), ...(loaded[0] === 'firework_rocket' ? { components: T.comp({ 'minecraft:fireworks': T.comp({ flight_duration: T.byte(1), explosions: T.list(10, [T.comp({ shape: T.str('large_ball'), colors: T.ints([15435844]) })]) }) }) } : {}) }))) } : {}),
-  ...(multishot ? { 'minecraft:enchantments': T.comp({ levels: T.comp({ 'minecraft:multishot': T.int(1) }) }) } : {}),
+  ...(multishot || vanish ? { 'minecraft:enchantments': T.comp({ levels: T.comp({ ...(multishot ? { 'minecraft:multishot': T.int(1) } : {}), ...(vanish ? { 'minecraft:vanishing_curse': T.int(1) } : {}) }) }) } : {}),
 });
 function extraTags(m, extras, [ox, oy, oz]) {
   const tiles = [], entities = [];
