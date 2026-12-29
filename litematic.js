@@ -123,6 +123,14 @@ export async function readLitematic(buf) {
 
 // Sign text, container contents, crafter slots and item frames, from a design's extras(). Anything whose block is gone is left out.
 const FRAME_DIR = { south: [0, 0, 1, 3], west: [-1, 0, 90, 4], north: [0, -1, 180, 2], east: [1, 0, 270, 5] }; // x, z, yaw, facing id
+const stack = ([item, count, more]) => ({ id: T.str('minecraft:' + item), count: T.int(count), ...(more ? { components: T.comp(itemParts(more)) } : {}) });
+/** more: { potion, bundle: [[item, count]], loaded: [item, shots], multishot: 1 } */
+const itemParts = ({ potion, bundle, loaded, multishot } = {}) => ({
+  ...(potion ? { 'minecraft:potion_contents': T.comp({ potion: T.str('minecraft:' + potion) }) } : {}),
+  ...(bundle ? { 'minecraft:bundle_contents': T.list(10, bundle.map(b => T.comp(stack(b)))) } : {}),
+  ...(loaded ? { 'minecraft:charged_projectiles': T.list(10, Array.from({ length: loaded[1] }, () => T.comp({ ...stack([loaded[0], 1]), ...(loaded[0] === 'firework_rocket' ? { components: T.comp({ 'minecraft:fireworks': T.comp({ flight_duration: T.byte(1), explosions: T.list(10, [T.comp({ shape: T.str('large_ball'), colors: T.ints([15435844]) })]) }) }) } : {}) }))) } : {}),
+  ...(multishot ? { 'minecraft:enchantments': T.comp({ levels: T.comp({ 'minecraft:multishot': T.int(1) }) }) } : {}),
+});
 function extraTags(m, extras, [ox, oy, oz]) {
   const tiles = [], entities = [];
   for (const e of extras) {
@@ -144,7 +152,9 @@ function extraTags(m, extras, [ox, oy, oz]) {
     }
     const tag = { id: T.str('minecraft:' + e.block), x: T.int(x), y: T.int(y), z: T.int(z) };
     if (e.signal !== undefined) tag.OutputSignal = T.int(e.signal);
-    if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count, name, burst]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count), ...(name || burst ? { components: T.comp({
+    if (e.block === 'decorated_pot' && e.items) tag.item = T.comp(stack(e.items[0].slice(1)));
+    else if (e.items) tag.Items = T.list(10, e.items.map(([slot, item, count, name, burst, more]) => T.comp({ Slot: T.byte(slot), id: T.str('minecraft:' + item), count: T.int(count), ...(name || burst || more ? { components: T.comp({
+      ...itemParts(more),
       ...(name ? { 'minecraft:custom_name': T.str(JSON.stringify(name)) } : {}),
       ...(burst ? { 'minecraft:fireworks': T.comp({ flight_duration: T.byte(1), explosions: T.list(10, [T.comp({ shape: T.str('large_ball'), colors: T.ints([burst]) })]) }) } : {}), // burst: the color
     }) } : {}) })));
