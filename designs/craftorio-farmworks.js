@@ -2,6 +2,7 @@
 // blaze, and the item link between the two dimensions. Each is written in its own local coords and turned into place
 // (`placed`). Every one ends in a hopper at y = 1 that pushes out of the farm, where its belt picks up.
 import { hop, clock, placed, TOWER, flushTower } from './craftorio-machines.js';
+import { filteredCrafter } from './craftorio-crafters.js';
 import { placeKelpFloor } from './kelp-farm.js';
 
 const DEEP = 'polished_deepslate', BARREL = 'barrel[facing=up,open=false]', SMOOTH = 'smooth_stone', GLASS = 'glass';
@@ -15,7 +16,7 @@ const cmp = (f, mode = 'compare') => `comparator[facing=${f},mode=${mode},powere
  *  unload into the row at z0 - 1, which runs east. */
 export function underCarts({ set, fill }, x0, z0, loops, len, y) {
   for (let k = 0; k < loops * 2; k++) for (let i = 0; i < len; i++) {
-    const x = x0 + k, east = k % 2 === 0, boost = i % 8 === 5 && i < len - 1;
+    const x = x0 + k, east = k % 2 === 0, boost = len < 8 ? i === len - 2 : i % 8 === 5 && i < len - 1;
     const s = i === 0 ? (east ? 'south_east' : 'south_west') : i === len - 1 ? (east ? 'north_east' : 'north_west') : 'north_south';
     set(x, y, z0 + i, boost ? 'redstone_block' : east && i < 3 ? hop('north') : SMOOTH);
     set(x, y + 1, z0 + i, boost ? 'powered_rail[powered=true,shape=north_south,waterlogged=false]' : rail(s));
@@ -131,24 +132,84 @@ export function witchFarm(t) {
 }
 
 // ---------- gold ----------
-// 30 × 30. Magma floors, where nothing but zombified piglins and magma cubes can stand up to spawn, with a pit in the
-// middle of each. A turtle egg on a post in the pit draws the piglins (zombies can't leave one alone), and the open
-// trapdoors around it look like floor to them. They fall 25 blocks. Nine of the nuggets they drop make an ingot in the
-// crafter on the west side. You wait on the ground next door: far enough for spawns, near enough to keep it going.
-export const GOLD = { floors: [39, 43, 47], c: 14, crafter: [18, 7, 13] };
+// 30 × 30. A magma floor, where nothing but zombified piglins and magma cubes can stand up to spawn, with a pit in the
+// middle. A turtle egg in the pit draws the piglins (zombies can't leave one alone), and the open
+// trapdoors around it look like floor to them. They fall 29 blocks. Nine of the nuggets they drop make an ingot in the
+// crafter on the deck. You wait on a pillar straight above, about 60 blocks over the floor: far enough for spawns, and so
+// high that the caves below the Nether roof are out of range and don't fill the mob cap.
+export const GOLD = { floors: [43], c: 14, crafter: [18, 7, 13] };
 export function goldFarm(t) {
   const { set, fill } = t, { floors, c } = GOLD, top = floors[floors.length - 1] + 4;
   for (const [x, z] of [[1, 1], [1, 27], [27, 1], [27, 27]]) fill(x, 0, z, x, top, z, 'polished_blackstone_bricks');
   for (const f of floors) {
-    fill(1, f, 1, 27, f, 27, 'magma_block'); fill(c - 1, f, c - 1, c + 1, f, c + 1, 'air');
+    fill(1, f, 1, 27, f, 27, 'magma_block'); fill(c - 2, f, c - 2, c + 2, f, c + 2, 'air');
     for (let y = f + 1; y <= f + 3; y++) { fill(1, y, 0, 27, y, 0, 'polished_blackstone_bricks'); fill(1, y, 28, 27, y, 28, 'polished_blackstone_bricks'); fill(0, y, 1, 0, y, 27, 'polished_blackstone_bricks'); fill(28, y, 1, 28, y, 27, 'polished_blackstone_bricks'); }
-    set(c, f, c, 'gold_block'); set(c, f + 1, c, 'turtle_egg[eggs=1,hatch=0]');
-    for (const [dx, dz, face] of [[-1, -1, 'south'], [0, -1, 'south'], [1, -1, 'south'], [-1, 1, 'north'], [0, 1, 'north'], [1, 1, 'north'], [-1, 0, 'east'], [1, 0, 'west']]) set(c + dx, f, c + dz, `crimson_trapdoor[facing=${face},half=top,open=true,powered=false,waterlogged=false]`);
+    // The egg sits in a glass well, open on top, or sooner or later something tramples it.
+    fill(c - 1, f, c - 1, c + 1, f, c + 1, 'gold_block'); fill(c - 1, f + 1, c - 1, c + 1, f + 2, c + 1, GLASS); fill(c, f + 1, c, c, f + 3, c, 'air'); set(c, f + 1, c, 'turtle_egg[eggs=1,hatch=0]');
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) set(c + dx, f, c + dz, `crimson_trapdoor[facing=${dz === -2 ? 'south' : dz === 2 ? 'north' : dx < 0 ? 'east' : 'west'},half=top,open=true,powered=false,waterlogged=false]`);
   }
   fill(1, top, 1, 27, top, 27, slab('polished_blackstone_brick'));
   // Kill floor up on a tower, so the ingots can run on to the bartering station from above.
-  for (const x of [c - 2, c + 2]) for (const z of [c - 2, c + 2]) fill(x, 0, z, x, 18, z, 'polished_blackstone_bricks');
-  for (let y = 13; y <= 18; y++) { fill(c - 2, y, c - 1, c - 2, y, c + 1, GLASS); fill(c + 2, y, c - 1, c + 2, y, c + 1, GLASS); fill(c - 1, y, c - 2, c + 1, y, c - 2, GLASS); fill(c - 1, y, c + 2, c + 1, y, c + 2, GLASS); }
-  for (let x = c - 1; x <= c + 1; x++) for (let z = c - 1; z <= c + 1; z++) { set(x, 13, z, hop(z < c ? 'south' : z > c ? 'north' : 'east')); set(x, 14, z, 'soul_campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]'); }
-  return c;
+  const lo = c - 3, hi = c + 3; for (const x of [lo, hi]) for (const z of [lo, hi]) fill(x, 0, z, x, 18, z, 'polished_blackstone_bricks');
+  for (let y = 13; y <= 18; y++) { for (const x of [lo, hi]) fill(x, y, lo + 1, x, y, hi - 1, GLASS); for (const z of [lo, hi]) fill(lo + 1, y, z, hi - 1, y, z, GLASS); }
+  for (let x = lo + 1; x < hi; x++) for (let z = lo + 1; z < hi; z++) { set(x, 13, z, hop(z < c ? 'south' : z > c ? 'north' : 'east')); set(x, 14, z, 'soul_campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]'); }
+  // Out to a small crafter for the nuggets, on a deck. Everything else runs past its filter and down.
+  const [ox, oy, oz] = GOLD.crafter;
+  fill(16, oy - 1, 10, 26, oy - 1, 16, 'polished_blackstone_bricks'); fill(17, oy, 11, 26, oy, 15, SMOOTH); for (const x of [17, 26]) for (const z of [10, 16]) fill(x, 0, z, x, oy - 2, z, 'polished_blackstone_bricks');
+  filteredCrafter(placed(t, [ox, oy, oz], 0));
+  for (let x = 17; x <= 20; x++) set(x, 13, 14, hop('east')); set(21, 13, 14, hop('down')); set(21, 12, 14, hop('south')); for (let y = 12; y >= 2; y--) set(21, y, 15, hop('down'));
+  for (let x = 21; x < 25; x++) set(x, 1, 15, hop('east'));
+  // Ingots: a slow clock locks the hopper to the main line half of the time, and what comes then goes on to the piglins.
+  for (let x = ox; x < 25; x++) set(x, oy, oz, hop('east')); for (let z = oz; z > 9; z--) set(25, oy, z, hop('north')); for (let x = 25; x <= 26; x++) set(x, oy, 9, hop('east'));
+  fill(27, 5, 10, 30, 5, 15, 'polished_blackstone_bricks'); for (const z of [10, 15]) fill(30, 0, z, 30, 4, z, 'polished_blackstone_bricks'); clock(placed(t, [29, 5, 11], 1)); set(26, 6, oz, DEEP);
+  for (let y = oy - 1; y >= 2; y--) set(25, y, oz, hop('down'));
+  for (let z = 15; z >= 0; z--) set(25, 1, z, hop('north'));
+  for (let y = 1; y <= oy; y++) set(23, y, 9, 'ladder[facing=north,waterlogged=false]'); fill(23, 1, 10, 23, oy - 2, 10, 'polished_blackstone_bricks');
 }
+
+// ---------- bartering ----------
+// 12 × 14. Four piglins, each on a hopper in a glass cell. A clock drops one ingot onto each every eight seconds, and
+// what they throw back falls into the hopper under them. Spare gold runs past and out.
+export function barterFarm(t) {
+  const { set, fill } = t, B = 'polished_blackstone_bricks';
+  fill(0, 0, 0, 11, 0, 13, B); for (const k of [0, 13]) fill(0, 0, k, 11, 0, k, 'quartz_block'); for (const k of [0, 11]) fill(k, 0, 0, k, 0, 13, 'quartz_block');
+  for (const [x, z] of [[1, 0], [9, 0], [1, 7], [9, 7]]) fill(x, 1, z, x, 4, z, B); fill(1, 5, 0, 9, 5, 4, B);
+  fill(1, 3, 6, 9, 6, 7, GLASS); fill(1, 3, 5, 9, 4, 5, GLASS); fill(1, 3, 7, 9, 3, 7, B);
+  for (let x = 0; x <= 9; x++) set(x, 7, 5, hop('east')); for (let y = 7; y >= 2; y--) set(10, y, 5, hop('down')); for (let z = 5; z >= 0; z--) set(10, 1, z, hop('north'));
+  for (let x = 2; x <= 9; x++) set(x, 3, 6, hop('east')); set(10, 3, 6, hop('north'));
+  for (const x of [2, 4, 6, 8]) { set(x, 6, 5, hop('down')); set(x, 5, 5, 'dropper[facing=south,triggered=false]'); fill(x, 4, 6, x, 5, 6, 'air'); }
+  for (const x of [1, 3, 5, 7, 9]) set(x, 5, 5, B);
+  for (let x = 2; x <= 8; x++) set(x, 6, 4, wire({ east: S, west: S, ...(x === 5 ? { north: S } : {}) })); set(5, 6, 3, wire({ north: S, south: S }));
+  clock(placed(t, [3, 5, 0], 0));
+  for (let y = 1; y <= 5; y++) set(0, y, 2, 'ladder[facing=west,waterlogged=false]'); fill(1, 1, 2, 1, 4, 2, B);
+}
+
+// ---------- blaze ----------
+// 19 × 19, around a fortress spawner that ends up at (8, 6, 8). Rods only drop when you do the killing, so you drink
+// Fire Resistance in the booth and step in with a sword. Hopper minecarts under the floor pick up what falls.
+export function blazeFarm(t) {
+  const { set, fill } = t, B = 'nether_bricks';
+  fill(0, 0, 0, 18, 0, 18, B); for (const k of [0, 18]) { fill(0, 0, k, 18, 0, k, 'orange_concrete'); fill(k, 0, 0, k, 0, 18, 'orange_concrete'); }
+  // Six blocks square: most blazes appear within two blocks of the spawner, and in here you can reach nearly all of them from the door.
+  fill(5, 1, 5, 12, 9, 12, B); fill(6, 4, 6, 11, 8, 11, 'air'); underCarts(t, 6, 6, 3, 6, 1); fill(12, 1, 1, 12, 3, 5, B);
+  for (let z = 5; z >= 0; z--) set(12, 1, z, hop('north'));
+  set(8, 6, 8, 'spawner'); for (const x of [5, 12]) fill(x, 5, 7, x, 7, 10, 'tinted_glass');
+  fill(7, 1, 13, 10, 3, 15, B); for (const x of [6, 11]) fill(x, 1, 13, x, 7, 15, B); fill(7, 7, 13, 10, 7, 15, B); fill(7, 4, 15, 10, 6, 15, B); 
+  for (const [half, y] of [['lower', 4], ['upper', 5]]) set(8, y, 12, `crimson_door[facing=north,half=${half},hinge=left,open=false,powered=false]`); fill(9, 5, 12, 10, 5, 12, GLASS);
+  fill(6, 4, 14, 6, 5, 14, 'air'); for (let i = 0; i < 3; i++) { if (i < 2) fill(5 - i, 1, 14, 5 - i, 2 - i, 14, B); set(5 - i, 3 - i, 14, 'nether_brick_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]'); }
+  set(8, 6, 14, 'shroomlight');
+}
+
+// ---------- portal ----------
+// 11 × 9. Items thrown in on the other side come out here. The gate stands on a floor with a hopper minecart under it.
+export function portalCatch(t) {
+  const { set, fill } = t;
+  const B = 'polished_blackstone_bricks', W = 'polished_blackstone_brick_wall';
+  fill(0, 0, 0, 10, 0, 8, B); fill(1, 1, 2, 10, 3, 7, B); underCarts(placed(t, [2, 0, 5], 3), 0, 0, 1, 8, 1); for (let z = 3; z >= 0; z--) set(1, 1, z, hop('north'));
+  gate(t, 3, 3, 4);
+  // A low wall keeps what lands there over the track.
+  for (const z of [3, 6]) for (let x = 2; x <= 9; x++) set(x, 4, z, `${W}[east=${x < 9 ? 'low' : 'none'},north=none,south=none,up=${x === 2 || x === 9},waterlogged=false,west=${x > 2 ? 'low' : 'none'}]`);
+  for (const x of [1, 10]) for (const z of [4, 5]) set(x, 4, z, `${W}[east=none,north=${z === 5 ? 'low' : 'none'},south=${z === 4 ? 'low' : 'none'},up=true,waterlogged=false,west=none]`);
+}
+/** A 6 × 7 gate, inside 4 × 5, standing along x with its corner at (x, y). */
+export function gate({ fill }, x, y, z) { fill(x, y, z, x + 5, y + 6, z, 'obsidian'); fill(x + 1, y + 1, z, x + 4, y + 5, z, 'nether_portal[axis=x]'); }

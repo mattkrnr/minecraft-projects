@@ -14,7 +14,7 @@ import { railExtras } from './craftorio-rails.js';
 import { smelter } from './ruin.js';
 import { placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
-import { cobbleFarm, treeFarm, kelpFarm, drownedTower, witchFarm } from './craftorio-farmworks.js';
+import { cobbleFarm, treeFarm, kelpFarm, drownedTower, witchFarm, goldFarm, barterFarm, blazeFarm, portalCatch, gate as frameGate, GOLD, WITCH } from './craftorio-farmworks.js';
 
 const OX = 124, OZ = 124, SIZE = [248, 64, 306];
 const SITE = 79;             // buildCraftorio() trims to a box that starts at (-79, -79)
@@ -51,7 +51,7 @@ export const FARMS = [
     setup: ['Spawn golems in each bay, the same as in the Hub.', 'Put one of an item in a chest to claim that chest for it.', 'Anything no chest has claimed ends in the Misc barrel on the bottom floor.'], note: 'The lift from the Hub’s Misc barrels to the overhead belt comes with the belts phase.' },
   { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', works: true, x: [-102, -87], z: [6, 37], h: 24, rate: 'About 1,800 an hour',
     setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the north end.'] },
-  { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', x: [-38, -9], z: [136, 165], h: 38 },
+  { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', x: [-38, -9], z: [136, 165], h: 47 },
   { key: 'barter', name: 'Bartering station', item: 'Nether quartz', zone: 'nether', x: [-3, 8], z: [144, 157], h: 8 },
   { key: 'blaze', name: 'Blaze farm', item: 'Blaze rods', zone: 'nether', x: [16, 34], z: [141, 159], h: 14, note: 'Has to be built around a real fortress spawner, and you stand within 16 blocks of it.' },
 ];
@@ -195,10 +195,7 @@ const BUILD = {
   },
   cobble(t, f) { cobbleFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
   witch(t, f) { witchFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
-  portal(t, f) {
-    pad(t, f, 'polished_blackstone_bricks', 'gilded_blackstone');
-    gate(t, mid(f.x), mid(f.z));
-  },
+  portal(t, f) { portalCatch(placed(t, [f.x[0], 0, f.z[0]], 0)); },
   wheat(t, f) { wheatFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
   annex(t, f) {
     const { set, fill } = t, { x, z } = f, E = x[1] - 3, Z = z[0] + 4, posts = [0, 8, 17, 25];
@@ -213,37 +210,9 @@ const BUILD = {
     fill(x[0] + 13, 1, z[0], x[0] + 14, 3, z[0], 'air');
     for (const y of [4, 9, 14]) for (const a of [3, 9, 16, 22]) for (const b of [2, 9, 16, 23]) if (t.get(x[0] + a, y, z[0] + b) === 0) set(x[0] + a, y, z[0] + b, 'lantern[hanging=true,waterlogged=false]');
   },
-  gold(t, f) {
-    const { set, fill } = t, cx = mid(f.x), cz = mid(f.z);
-    frame(t, f.x, f.z, 0, 'gold_block');
-    // Magma floors for zombified piglins around an open drop shaft.
-    for (const y of [4, 8]) { fill(f.x[0] + 1, y, f.z[0] + 1, f.x[1] - 1, y, f.z[1] - 1, 'magma_block'); fill(cx - 2, y, cz - 2, cx + 3, y, cz + 3, 'air'); }
-    for (const [a, b] of corners(f, 1)) fill(a, 1, b, a, 8, b, 'polished_blackstone_bricks');
-    fill(cx - 2, 1, cz - 2, cx + 3, 1, cz + 3, 'hopper[enabled=true,facing=down]');
-    // Its own AFK perch, 24+ blocks above the top floor so it doesn't stop spawns.
-    fill(cx, 9, cz, cx, 32, cz, 'polished_blackstone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]');
-    fill(cx - 2, 33, cz - 2, cx + 2, 33, cz + 2, 'polished_blackstone_bricks'); set(cx, 33, cz, 'lime_concrete');
-    for (let y = 34; y <= 36; y++) frame(t, [cx - 2, cx + 2], [cz - 2, cz + 2], y, 'glass'); fill(cx - 2, 37, cz - 2, cx + 2, 37, cz + 2, 'gold_block');
-  },
-  barter(t, f) {
-    const { set, fill } = t, { x, z } = f;
-    pad(t, f, 'polished_blackstone_bricks', 'quartz_block');
-    // Piglins in small cells, fed gold from droppers above.
-    for (let b = z[0] + 2; b <= z[1] - 3; b += 4) for (const a of [x[0] + 2, x[1] - 4]) {
-      for (let y = 1; y <= 3; y++) { frame(t, [a, a + 2], [b, b + 2], y, 'glass'); } fill(a, 4, b, a + 2, 4, b + 2, 'gold_block'); set(a + 1, 5, b + 1, 'dropper[facing=down,triggered=false]'); set(a + 1, 0, b + 1, 'soul_sand');
-    }
-    for (const [a, b] of corners(f)) fill(a, 1, b, a, 7, b, 'quartz_pillar[axis=y]'); frame(t, x, z, 8, slab('smooth_quartz'));
-  },
-  blaze(t, f) {
-    const { set, fill } = t, { x, z } = f, cx = mid(x), cz = mid(z);
-    pad(t, f, 'nether_bricks', 'orange_concrete');
-    for (let y = 1; y <= 11; y++) frame(t, x, z, y, 'nether_bricks', 2);
-    fill(x[0] + 5, 3, z[0] + 2, x[1] - 5, 9, z[0] + 2, DARK); fill(x[1] - 2, 3, z[0] + 5, x[1] - 2, 9, z[1] - 5, DARK);
-    fill(cx, 1, cz, cx, 5, cz, 'nether_brick_fence[east=false,north=false,south=false,waterlogged=false,west=false]'); set(cx, 6, cz, 'spawner');
-    frame(t, x, z, 12, 'nether_bricks', 2); frame(t, x, z, 13, slab('nether_brick'), 2);
-    for (const [a, b] of corners(f, 2)) { fill(a, 1, b, a, 13, b, 'red_nether_bricks'); set(a, 14, b, 'shroomlight'); }
-    stand(t, cx, 0, z[0] + 1);
-  },
+  gold(t, f) { goldFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
+  barter(t, f) { barterFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
+  blaze(t, f) { blazeFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
 };
 
 // Pixel creeper face on the side away from the site.
