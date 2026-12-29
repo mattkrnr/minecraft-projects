@@ -25,8 +25,8 @@ export const BUILDINGS = [
   { key: 'hub', name: 'Sorting Hub', x0: -24, z0: -16, w: 48, d: 32, floors: 2, fh: 7 },
   { key: 'sawmill', name: 'Sawmill', x0: -20, z0: -56, w: 40, d: 24, floors: 2, fh: 6, door: 'south' },
   { key: 'stonemason', name: 'Stonemason', x0: 40, z0: -20, w: 24, d: 40, floors: 4, fh: 6, door: 'west' },
-  { key: 'redstone', name: 'Redstone Works', x0: -20, z0: 32, w: 40, d: 24, floors: 3, fh: 6, door: 'north' },
-  { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'east' },
+  { key: 'redstone', name: 'Redstone Works', x0: -20, z0: 32, w: 40, d: 24, floors: 4, fh: 9, door: 'north' },
+  { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 3, fh: 9, door: 'east', stairs: [-61, 16, 'east'] },
 ];
 
 // Pieces the 3D tab can download one at a time (pieces.js). `key` is the tag its blocks are placed under;
@@ -42,7 +42,7 @@ export const extras = () => [...siteExtras(79, 79), ...railExtras(79, 79)];
 
 export function buildCraftorio(M = Model) {
   const OX = 84, OZ = 84; // shift so every coordinate is >= 0
-  const m = new M(168, 64, 168), tag = (t) => { m.tag = t; };
+  const m = new M(168, 80, 168), tag = (t) => { m.tag = t; };
   const set = (x, y, z, b) => m.set(x + OX, y, z + OZ, b);
   const get = (x, y, z) => m.get(x + OX, y, z + OZ);
   const fill = (x1, y1, z1, x2, y2, z2, b) => m.fill(x1 + OX, y1, z1 + OZ, x2 + OX, y2, z2 + OZ, b);
@@ -106,7 +106,8 @@ function shell(bd, s, set, fill) {
   for (const z of zs) for (const x of [x0, x1]) set(x, yP + 1, z, s.accent);
   // Stair hole between floors (3x3 in the back corner) with a ladder column.
   for (let f = 1; f < floors; f++) {
-    fill(x1 - 4, f * fh, z1 - 4, x1 - 2, f * fh, z1 - 2, 'air');
-    for (let y = f * fh - fh + 1; y <= f * fh; y++) set(x1 - 3, y, z1 - 1, 'ladder[facing=north]');
+    const [sx, sz, face] = bd.stairs || [x1 - 3, z1 - 3, 'north'], [lx, lz] = face === 'north' ? [sx, sz + 2] : [sx - 2, sz];
+    fill(sx - 1, f * fh, sz - 1, sx + 1, f * fh, sz + 1, 'air');
+    for (let y = f * fh - fh + 1; y <= f * fh; y++) set(lx, y, lz, `ladder[facing=${face}]`);
   }
 }

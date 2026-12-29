@@ -2,14 +2,14 @@
 // Lower deck (ground) runs Hub -> shop. Upper deck runs back to the Hub and adds one mixed
 // output lane. Both decks are the same width, so the lower deck has one spare lane.
 //
-// `ingredients` is how many different inputs reach the shop from the Hub, all tiers: raw inputs plus
-// items made in other shops (8 for Redstone Works, 2 for Compaction). Counted from the Craftorio
-// planner, Dec 2026. Change a number here and the bridge, openings and posts follow.
+// `ingredients` is how many lanes the shop needs, less one for its output. The Sawmill has a lane per ingredient. The
+// other shops get everything mixed in one cart, so 4 lanes would do. Change a number here and the bridge, openings and
+// posts follow.
 export const BRIDGES = [
   { key: 'sawmill', hubSide: 'north', shopSide: 'south', ingredients: 7, accent: 'spruce_planks' },
   { key: 'stonemason', hubSide: 'east', shopSide: 'west', ingredients: 7, accent: 'bricks' },
-  { key: 'redstone', hubSide: 'south', shopSide: 'north', ingredients: 20, accent: 'red_concrete' },
-  { key: 'compaction', hubSide: 'west', shopSide: 'east', ingredients: 18, accent: 'yellow_concrete' },
+  { key: 'redstone', hubSide: 'south', shopSide: 'north', ingredients: 3, accent: 'red_concrete' },
+  { key: 'compaction', hubSide: 'west', shopSide: 'east', ingredients: 3, accent: 'yellow_concrete' },
 ];
 export const UPPER = 7;       // upper deck floor; rails sit on top of it
 export const OPEN_TOP = 10;   // highest cleared block of the upper opening
@@ -30,7 +30,7 @@ export function placeBridges(buildings, { set, tag }) {
     const p = (i, y, k, blk) => { const t = wh + dir * i; alongX ? set(t, y, k, blk) : set(k, y, t, blk); };
     const shape = alongX ? 'east_west' : 'north_south';
 
-    for (let i = -4; i <= len + 4; i++) {
+    for (let i = -4; i <= len + (shop.fh > 8 ? 0 : 4); i++) { // the shops on one line have a floor in the way, so their decks stop at the wall
       // Tags for pieces.js. Openings and their frames belong to the wall they're in; decks and rails are the bus.
       const bus = `bus:${br.key}${i <= 0 ? '@hub' : i >= len ? '@shop' : ''}`, wall = i === 0 ? 'hub' : i === len ? br.key : bus;
       const out = i > 0 && i < len, powered = (((wh + dir * i) % 8) + 8) % 8 === 0;

@@ -1,7 +1,9 @@
 // Checks the Hub filter line and the shop lanes: node scripts/check-rails.mjs
 import { buildCraftorio } from '../designs/craftorio.js';
 import { LANES, FILTERS, CLOCKS, STONE_LINE, cellsOf } from '../designs/craftorio-rails.js';
-import { CRAFTERS } from '../designs/craftorio-crafters.js';
+import { CRAFTERS as ALL } from '../designs/craftorio-crafters.js';
+import { LINE_SHOPS, lineCells, toWorld } from '../designs/craftorio-lines.js';
+const CRAFTERS = ALL.filter(c => ['sawmill', 'stonemason'].includes(c.shop));
 import { placed, clock } from '../designs/craftorio-machines.js';
 import { TaggedModel } from '../pieces.js';
 let bad = 0; const check = (ok, msg) => { if (!ok) { bad++; console.log('  FAIL', msg); } };
@@ -46,6 +48,8 @@ for (const l of LANES.filter(l => !l.item && !l.wait.length)) check(cellsOf(l.pa
 // Rails, hoppers and wires only replace floors, old track, and a lane crafter's input barrels.
 const tm = buildCraftorio(TaggedModel), covered = {};
 for (const [i, u] of tm.under) if (/^rails:/.test(tm.tags[tm.owner[i]])) { const now = tm.palette[tm.cells[i]].replace(/minecraft:|\[.*/g, ''), was = tm.palette[u[u.length - 1][1]].replace(/minecraft:|\[.*/g, ''), top = tm.palette[u[0][1]].replace(/minecraft:|\[.*/g, ''); const y = Math.floor(i / (tm.sx * tm.sz)), x = i % tm.sx - S, z = Math.floor((i % (tm.sx * tm.sz)) / tm.sx) - S;
+  if (Object.keys(LINE_SHOPS).some(k => { const sh = LINE_SHOPS[k], e = sh.path[0], w = toWorld(k, e); return Math.abs(x - w[0]) <= 5 && Math.abs(z - w[2]) <= 5 && (k === 'redstone' ? z < 34 : x > -43); }) || (now === 'hopper' && top === 'glass')) continue; // the elevator goes up through the trim
+  if (y >= 28 && y <= 28 && x === -10 && z >= 36 && z <= 39) continue; // the bow pipe
   const crafter = /^crafters:/.test(tm.tags[u[0][0]]); if (crafter ? !(/^(barrel|smooth_stone)$/.test(top) && x < 23) : !/^(air|barrel|polished_deepslate|deepslate_tiles|smooth_stone|stone_bricks|redstone_block|.*rail|.*planks|lantern)$/.test(top) || (top !== 'air' && y % 6 && y > 1 && x > 23 && y !== 7 && y !== 8)) (covered[`${now} over ${top}${crafter ? ' (crafter)' : ''}`] ||= []).push(`${x},${y},${z}`); void was; }
 for (const [k, v] of Object.entries(covered)) check(false, `${k}: ${v.length}, ${v.slice(0, 5).join(' ')}`);
 // Stonemason: the line reaches the leftovers cart, every filter hangs right under it, and what a crafter makes drops
@@ -54,6 +58,20 @@ const line = new Map(); { let [x, y, z] = STONE_LINE[0]; for (let n = 0; n < 600
 const drops = {}; for (const c of CRAFTERS.filter(c => c.filtered)) { let [x, y, z] = c.out; y--; for (let n = 0; n < 30 && !line.has(`${x},${y},${z}`) && id(x, y, z) === 'hopper'; n++) { const f = full(x, y, z).match(/facing=(\w+)/)[1]; if (f === 'down') y--; else { x += D[f][0]; z += D[f][1]; } }
   const at = line.get(`${x},${y},${z}`); drops[c.name] = at ?? Infinity; check(at !== undefined || (!c.floor && mine.get(`${x},${y},${z}`) === 'Stone leftovers'), `${c.name}: output goes to ${id(x, y, z)} at ${x},${y},${z}`); }
 for (const c of CRAFTERS.filter(c => c.filtered)) { const [x, y, z] = c.inputs[0].at, at = line.get(`${x},${y + 1},${z}`), from = drops[c.inputs[0].item]; check(at !== undefined, `${c.name}'s filter isn't under the line`); check(from === undefined || from <= at, `${c.name}: ${c.inputs[0].item} joins the line after it has passed`); }
+// The two line shops: the same, for every ingredient of every crafter.
+for (const [shop, sh] of Object.entries(LINE_SHOPS)) {
+  const cs = ALL.filter(c => c.shop === shop), pos = new Map(), step = ([x, y, z]) => { const f = full(x, y, z).match(/facing=(\w+)/)[1]; return f === 'down' ? [x, y - 1, z] : [x + D[f][0], y, z + D[f][1]]; };
+  let p = toWorld(shop, sh.path[0]); for (let n = 0; n < 1500 && id(...p) === 'hopper'; n++) { pos.set(String(p), n); p = step(p); }
+  check(mine.get(String(p))?.toLowerCase().startsWith(shop) && pos.size === lineCells(shop).length, `the ${shop} line ends at ${p} after ${pos.size} of ${lineCells(shop).length} hoppers`);
+  const from = {}, made = new Set(cs.map(c => c.name));
+  for (const c of cs) { let q = [c.out[0], c.out[1] - 1, c.out[2]]; for (let n = 0; n < 60 && !pos.has(String(q)) && (id(...q) === 'hopper' ); n++) q = step(q);
+    if (c.name === 'Bow') { check(id(...q) === 'dropper' && String([q[0], q[1] + 2, q[2]]) === String(cs.find(d => d.name === 'Dispenser').inputs.find(i => i.direct).at), `Bow: the pipe ends in ${id(...q)} at ${q}`); continue; }
+    from[c.name] = pos.get(String(q)) ?? Infinity; check(pos.has(String(q)) || (!c.floor && mine.get(String(q))?.toLowerCase().startsWith(shop)), `${c.name}: output goes to ${id(...q)} at ${q}`); }
+  for (const c of cs) for (const i of c.inputs) if (!i.direct) { const at = pos.get(String([i.at[0], i.at[1] + 1, i.at[2]])); check(id(...i.at) === 'hopper' && at !== undefined, `${c.name}: the filter for ${i.item} isn't under the line`); check(!made.has(i.item) || from[i.item] <= at, `${c.name}: ${i.item} joins the line after it has passed`); }
+  // Locks: every hopper that waits for a valve has dust on it, or on a floor block beside it.
+  m.forEach((X, y, Z) => { const x = X - S, z = Z - S, b = id(x, y, z); if (b !== 'hopper' || y % 9 || !y || !full(x, y, z).includes('enabled=false') || (shop === 'redstone' ? z < 33 || z > 54 : x > -42 || x < -63)) return;
+    const on = (a, c) => id(a, y + 1, c) === 'redstone_wire' && !full(a, y + 1, c).includes('power=0'); check(on(x, z) || Object.values(D).some(([a, c]) => !THIN.test(id(x + a, y, z + c)) && on(x + a, z + c)) || (id(x, y + 1, z) === 'smooth_stone' && Object.values(D).some(([a, c]) => on(x + a, z + c))), `nothing locks the hopper at ${x},${y},${z}`); });
+}
 // Dust, or anything else that powers the block it stands on, must not sit one block above a hopper.
 m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'hopper' && !THIN.test(id(X, y + 1, Z)) && !/^(barrel|chest|dropper|crafter|composter|piston)/.test(id(X, y + 1, Z)) && /^(redstone_wire|lever|redstone_block)$/.test(id(X, y + 2, Z)) && !(X < 23 && Z < -30)) check(false, `hopper at ${X},${y},${Z} is locked by ${id(X, y + 2, Z)} above`); });
 const swing = new Set(CLOCKS.map(c => { let o; placed({ set: (x, y, z) => { o = [x, y, z]; } }, c.at, c.k).set(1, 1, 1, ''); return String(o); })); // the clocks' own blocks move

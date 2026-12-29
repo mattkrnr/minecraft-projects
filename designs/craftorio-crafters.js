@@ -7,6 +7,7 @@
 // scripts/check-crafters.mjs checks them.
 import { hop, placed } from './craftorio-machines.js';
 import { RECIPES, itemId } from './craftorio-recipes.js';
+import { LINE_LAYOUT } from './craftorio-lines.js';
 
 const SMOOTH = 'smooth_stone';
 const wire = (o) => `redstone_wire[${['east', 'north', 'south', 'west'].map(d => `${d}=${o[d] || 'none'}`).join(',')},power=${o.power || 0}]`;
@@ -74,6 +75,49 @@ export function smallCrafter({ set }) {
   set(0, 2, 1, 'hopper[enabled=false,facing=north]'); set(...SMALL.input, barrel('west')); set(-1, 2, 1, 'lever[face=floor,facing=north,powered=true]');
 }
 
+// ---------- lane crafter on a mixed line ----------
+// The lane crafter for the shops with one hopper line that carries everything, at (x, 8, 3). Every lane has its own item
+// filter (the Hub's design, one block wide), so 9 blocks of height and one more behind (z = -1). Filters may stand side
+// by side: a filter's signal never passes 3, and next door that is no more than a resting 2.
+// A lane only takes in items while its dropper is empty. Without that the first lane would swallow 900 of an item before
+// the next one saw any.
+export const MIXED = { tall: 9, line: [8, 3], filter: [7, 3], valve: [2, 1, 7] };
+/** `direct`: items that drop in from above instead of from the line (bows don't stack, so no filter can hold them). */
+export function mixedLane(t, items, direct = []) {
+  const { set } = t; laneCrafter(t, items.length); smallStock.lane(t);
+  // Output: under the barrel, through the floor and into the line below. Dust from the valve locks the first hopper at
+  // rest; it gets there through the block that holds the "empty lane" repeater.
+  set(2, 1, 2, 'hopper[enabled=false,facing=down]'); set(2, 1, 6, SMOOTH); set(2, 1, 5, 'repeater[delay=1,facing=south,locked=false,powered=true]');
+  set(2, 1, 4, wire({ north: S, south: S, power: 15 })); set(2, 1, 3, wire({ north: S, south: S, power: 14 }));
+  items.forEach((item, i) => {
+    const x = 3 + i; set(x, 5, 3, hop('down'));
+    if (direct.includes(item)) return;
+    // Intake, and the lock that holds it while the dropper has something: two torches up from the dropper's comparator.
+    set(x, 6, 3, 'hopper[enabled=false,facing=down]');
+    set(x, 4, 5, 'redstone_torch[lit=true]'); set(x, 5, 5, SMOOTH); set(x, 5, 4, torch('north', false)); set(x, 6, 4, SMOOTH);
+    if (!i) { // The first lane's filter goes over the crafter: on the wall side it would touch the dust that sets the crafter off.
+      set(x, 7, 3, hop('west')); set(2, 7, 3, cmp('east', true)); for (const [q, z] of [[2, 3], [1, 3], [1, 4]]) set(q, 6, z, SMOOTH);
+      set(1, 7, 3, wire({ east: S, south: S })); set(1, 7, 4, wire({ north: S, south: S })); set(1, 5, 5, SMOOTH); set(1, 6, 5, wire({ north: U, south: S }));
+      set(1, 4, 4, SMOOTH); set(1, 5, 4, 'repeater[delay=1,facing=south,locked=false,powered=false]'); set(1, 5, 3, SMOOTH); set(2, 5, 3, torch('east', true));
+      return;
+    }
+    // The other filters, on the wall side.
+    set(x, 7, 3, hop('north')); set(x, 7, 2, cmp('south', true)); for (const z of [2, 1, 0]) set(x, 6, z, SMOOTH);
+    set(x, 7, 1, wire({ north: S, south: S })); set(x, 7, 0, wire({ north: S, south: S })); set(x, 5, -1, SMOOTH); set(x, 6, -1, wire({ north: S, south: U }));
+    set(x, 4, 0, 'glass'); set(x, 5, 0, 'repeater[delay=1,facing=north,locked=false,powered=false]'); set(x, 5, 1, SMOOTH); set(x, 5, 2, torch('south', true));
+  });
+}
+
+// ---------- small stock ----------
+// Compaction and Redstone Works use costly things, so their crafters stop at about 2 stacks instead of 21: otherwise the
+// first iron block crafter on the line would take 12,000 iron before anyone else got some. A repeater in the output
+// barrel's signal path turns a reading of 2 into a full one. Small crafters need a pitch of 5 for it.
+// The glass matters: a solid block there would play the next crafter's note block, and the two would set each other off.
+const smallStock = {
+  lane: ({ set }) => { set(0, 2, 2, wire({ east: S, north: U, south: S, power: 14 })); set(0, 2, 1, 'glass'); set(0, 3, 1, wire({ east: S, south: S, power: 13 })); set(1, 3, 1, 'repeater[delay=1,facing=west,locked=false,powered=true]'); },
+  small: ({ set }) => { set(0, 1, -2, wire({ south: S, east: U })); set(1, 1, -2, SMOOTH); set(1, 2, -2, wire({ west: S, south: S })); set(1, 2, -1, 'repeater[delay=1,facing=north,locked=false,powered=false]'); },
+};
+
 export const FILTERED = { deep: 9, line: [3, 5], filter: [3, 4, 1] };
 
 // ---------- where they go ----------
@@ -82,9 +126,8 @@ export const FILTERED = { deep: 9, line: [3, 5], filter: [3, 4, 1] };
 // Every row leaves the bus rails, the doors and the ladder hole clear.
 const BY_MATERIAL = (shop) => RECIPES.filter(r => r.shop === shop && isSmall(r))
   .map((r, i) => [r, i]).sort(([a, i], [b, j]) => lanesOf(a)[0].localeCompare(lanesOf(b)[0]) || i - j).map(([r]) => r.name);
-const USED = new Set(RECIPES.flatMap(r => r.slots));
 const chunk = (list, a, b) => list.slice(a, b);
-const saw = BY_MATERIAL('sawmill').filter(n => n !== 'Wood planks' && n !== 'Ladder'), util = BY_MATERIAL('compaction');
+const saw = BY_MATERIAL('sawmill').filter(n => n !== 'Wood planks' && n !== 'Ladder');
 // How many crafters deep a stone recipe is. The ones that others need are placed so the line passes them in time:
 // the first four of tier 1 drop just ahead of whoever uses them, and the deepslate tiles come last on their floor.
 const TIERS = [
@@ -114,42 +157,31 @@ export const LAYOUT = [
   { shop: 'stonemason', floor: 2, small: true, filtered: true, k: 0, at: [47, -15], step: [0, 4], names: tier(2).slice(7) },
   { shop: 'stonemason', floor: 1, small: true, filtered: true, k: 0, at: [47, -15], step: [0, 4], names: tier(3) },
   { shop: 'stonemason', floor: 0, small: true, filtered: true, k: 0, at: [47, -3], step: [0, -4], names: tier(4) },
-  { shop: 'stonemason', floor: 0, k: 3, at: [55, 8], names: ['Blast furnace'] },
 
-  { shop: 'redstone', floor: 0, k: 0, at: [-19, 38], names: ['Dispenser', 'Observer', 'Dropper'] },
-  { shop: 'redstone', floor: 0, k: 2, at: [13, 53], names: ['Piston', 'Comparator', 'Powered rail'] },
-  { shop: 'redstone', floor: 1, k: 0, at: [-19, 38], names: ['Target block', 'Copper bulb', 'Hopper', 'Bow'] },
-  { shop: 'redstone', floor: 1, k: 2, at: [13, 53], names: ['Note block', 'Activator rail', 'Repeater'] },
-  { shop: 'redstone', floor: 2, k: 0, at: [-19, 33], names: ['TNT', 'Tripwire hook', 'Redstone lamp', 'Redstone torch', 'Lever'] },
-  { shop: 'redstone', floor: 2, k: 2, at: [13, 48], names: ['Rail', 'Daylight detector', 'Detector rail'] },
-  { shop: 'redstone', floor: 2, small: true, k: 1, at: [10, 52], step: [-4, 0], names: ['Redstone block', 'Honey block'] },
-
-  { shop: 'compaction', floor: 0, small: true, k: 0, at: [-57, -17], step: [0, 4], names: chunk(util, 0, 9) },
-  { shop: 'compaction', floor: 0, small: true, k: 0, at: [-51, -17], step: [0, 4], names: chunk(util, 9) },
-  { shop: 'compaction', floor: 1, k: 3, at: [-63, 18], names: ['Lantern', 'Item frame', 'Concrete powder'] },
-  { shop: 'compaction', floor: 1, k: 1, at: [-48, -19], names: ['Shulker box', 'Torch', 'Firework rocket'] },
+  // Compaction & Utility and Redstone Works (craftorio-lines.js).
+  ...LINE_LAYOUT,
 ];
-const FH = 6; // floor height of every shop
+const FH = 6; // floor height of the Sawmill and the Stonemason
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const spin = ([x, y, z], k) => { for (let i = 0; i < k; i++) [x, z] = [-z, x]; return [x, y, z]; };
 
 // Shops on the rails keep their own stock first (stockGate). Not the planks: the whole Sawmill runs on them.
-const gated = (shop, name, small) => !!small && ['sawmill', 'stonemason'].includes(shop) && name !== 'Wood planks';
+const gated = (shop, name, small, capped) => !!small && !capped && name !== 'Wood planks';
 /** Every crafter with its settings, in world coords: { name, shop, floor, small, at, out, lectern, lever, inputs, locked }. */
-export const CRAFTERS = LAYOUT.flatMap(({ shop, floor, small, filtered = false, k, at, step, names, lift = 0 }) => {
+export const CRAFTERS = LAYOUT.flatMap(({ shop, floor, small, filtered = false, k, at, step, names, lift = 0, fh = FH, mixed = false, capped = false, direct = [], recipeShop = shop }) => {
   let [x, z] = at;
   return names.map((name) => {
-    const r = RECIPES.find(q => q.name === name && q.shop === shop), items = lanesOf(r), n = items.length, M = small ? SMALL : LANE;
-    const o = [x, floor * FH + lift, z], w = (p) => spin(p, k).map((v, i) => v + o[i]);
+    const r = RECIPES.find(q => q.name === name && q.shop === recipeShop), items = lanesOf(r), n = items.length, M = small ? SMALL : LANE;
+    const o = [x, floor * fh + lift, z], w = (p) => spin(p, k).map((v, i) => v + o[i]);
     if (small) { x += step[0]; z += step[1]; }
     // A lane crafter with an even number of lanes ends in an observer that would feed its neighbor's dust: leave a gap.
     else { const len = LANE.long(n) + (n % 2 ? 0 : 1); x += DIR[k][0] * len; z += DIR[k][1] * len; }
-    return { name, shop, floor, lift, small: !!small, filtered, gated: gated(shop, name, small), k, origin: o, makes: r.makes, slots: r.slots, at: w(M.crafter), out: w(M.out), lectern: w(M.lectern), lever: w(small ? [-1, 2, 1] : [0, 3, 6]),
-      inputs: small ? [{ item: items[0], at: w(filtered ? FILTERED.filter : SMALL.input) }] : items.map((item, i) => ({ item, at: w(LANE.input(i)) })), locked: r.slots.flatMap((s, i) => s ? [] : [i + 1]) };
+    return { name, shop, recipeShop, floor, fh, lift, mixed, direct, small: !!small, filtered, capped, gated: gated(shop, name, small, capped), k, origin: o, makes: r.makes, slots: r.slots, at: w(M.crafter), out: w(M.out), lectern: w(M.lectern), lever: w(small ? [-1, 2, 1] : [0, 3, 6]),
+      inputs: small ? [{ item: items[0], at: w(filtered ? FILTERED.filter : SMALL.input) }] : items.map((item, i) => ({ item, at: w(mixed ? [3 + i, direct.includes(item) ? 5 : 7, 3] : LANE.input(i)), direct: direct.includes(item) })), locked: r.slots.flatMap((s, i) => s ? [] : [i + 1]) };
   });
 });
 
-const draw = (c, t) => { if (!c.small) laneCrafter(t, c.inputs.length); else if (c.filtered) filteredCrafter(t); else smallCrafter(t); if (c.gated) stockGate(t); };
+const draw = (c, t) => { if (c.mixed) mixedLane(t, c.inputs.map(i => i.item), c.direct); else if (!c.small) laneCrafter(t, c.inputs.length); else if (c.filtered) filteredCrafter(t); else smallCrafter(t); if (c.gated) stockGate(t); if (c.small && c.capped) smallStock.small(t); };
 export function placeCrafters({ set, tag = () => {} }) {
   for (const c of CRAFTERS) { tag(`crafters:${c.shop}`); const t = placed({ set }, c.origin, c.k); if (c.lift) for (const [x, z] of [[0, -2], [1, -2], [0, -1], [-1, 0], [-1, -1], [-1, -2]]) t.set(x, 0, z, SMOOTH); draw(c, t); }
 }
@@ -161,11 +193,12 @@ export function inCrafter(x, y, z) {
 }
 
 /** What goes in a filter hopper: 41 of the item, and four renamed sticks so nothing else fits. */
-export const filterItems = (name) => [[0, itemId(name), 41], ...[1, 2, 3, 4].map(i => [i, 'stick', 1, `Filler ${i}`])];
+export const filterItems = (name) => [[0, itemId(name), name === 'Honey bottle' ? 10 : 41], // honey stacks to 16, so each one counts for four
+  ...[1, 2, 3, 4].map(i => [i, 'stick', 1, `Filler ${i}`])];
 /** Stored data for one crafter's blocks: locked slots, the lectern's book, each comparator's signal and its filter. */
 export function crafterExtras(c, place) {
   const out = [];
-  if (c.filtered) out.push({ x: c.inputs[0].at[0], y: c.inputs[0].at[1], z: c.inputs[0].at[2], block: 'hopper', items: filterItems(c.inputs[0].item) });
+  for (const { item, at: [x, y, z], direct } of c.filtered || c.mixed ? c.inputs : []) if (!direct) out.push({ x, y, z, block: 'hopper', items: filterItems(item) });
   place((x, y, z, b) => {
     const block = b.replace(/\[.*$/, ''), at = { x, y, z, block };
     if (block === 'crafter') out.push({ ...at, off: c.locked.map(i => i - 1) });
@@ -173,7 +206,7 @@ export function crafterExtras(c, place) {
     if (block === 'chiseled_bookshelf') out.push({ ...at, items: [[4, 'book', 1]], lastSlot: 4 });
     if (block === 'comparator') {
       const f = c.filtered && c.inputs[0].at, byFilter = f && y === f[1] && Math.abs(x - f[0]) + Math.abs(z - f[2]) === 1;
-      out.push({ ...at, signal: byFilter ? 2 : c.gated && y === c.origin[1] + 1 && b.includes('powered=true') ? 5 : b.includes('powered=true') ? 9 : 0 });
+      out.push({ ...at, signal: byFilter || (c.mixed && y === c.origin[1] + 7) ? 2 : c.gated && y === c.origin[1] + 1 && b.includes('powered=true') ? 5 : b.includes('powered=true') ? 9 : 0 });
     }
   });
   return out;

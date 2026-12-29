@@ -1,4 +1,4 @@
-// Rails and item filters that join the Hub to the shops. The Sawmill is done; the other shops follow the same pattern.
+// Rails and item filters that join the Hub to the shops.
 //
 // Each lane is one track with chest minecarts bouncing between its ends, no redstone timing. A cart carries one item,
 // picks it up from a hopper over the track at the Hub and drops it into hoppers under the track in the shop. Output
@@ -7,6 +7,8 @@
 // takes goes to the golem sorters. So everything, planks included, passes the Hub before it's used again.
 import { hop, placed, clock } from './craftorio-machines.js';
 import { CRAFTERS, filterItems } from './craftorio-crafters.js';
+import { LINE_SHOPS, lineClocks, lineWires, placeLine } from './craftorio-lines.js';
+import { BRIDGES, lanes as busLanes } from './craftorio-bridges.js';
 
 const DEEP = 'polished_deepslate', SMOOTH = 'smooth_stone', BLOCK = 'redstone_block', GLASS = 'glass';
 const dust = (...on) => `redstone_wire[${['east', 'north', 'south', 'west'].map(d => { const h = on.find(o => o.startsWith(d)); return `${d}=${h ? (h.endsWith('^') ? 'up' : 'side') : 'none'}`; }).join(',')},power=0]`;
@@ -29,10 +31,15 @@ export const LANES = [
   { name: 'Planks, second floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-4, 8, -15], [-4, 8, -34], [-4, 12, -38], [-4, 12, -43], [-19, 12, -43], [-19, 12, -52], [18, 12, -52]] },
   { name: 'Planks, ground floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-10, 1, -11], [-2, 1, -11], [-2, 1, -34], [-2, 5, -38], [-2, 5, -51], [-19, 5, -51], [-19, 5, -53], [18, 5, -53]] },
   { name: 'Logs', item: 'Wood log', shop: 'sawmill', wait: ['hub', 'shop'], path: [[-12, 1, -13], [-3, 1, -13], [-3, 1, -34], [-3, 5, -38], [-3, 5, -47]] },
-  // Stonemason: the mix goes in at the top, and what nobody takes comes back out at the bottom, with everything the
-  // shop made beyond its own stock.
-  { name: 'Stone leftovers', shop: 'stonemason', wait: ['hub', 'shop'], path: [[16, 8, -8], [16, 8, -4], [41, 8, -4], [41, 8, -5], [41, 0, -13], [41, 0, -18], [50, 0, -18]] },
-  { name: 'Stone supply', mixed: true, shop: 'stonemason', wait: ['hub', 'shop'], path: [[16, 8, 3], [40, 8, 3], [44, 12, 3], [44, 12, 4], [44, 24, 16], [44, 24, 17], [50, 24, 17]] },
+  // Everything else travels as one mix, through the shops one after the other: Hub, Stonemason, Compaction, Redstone
+  // Works, golem sorters. Each shop takes what it needs and adds what it made beyond its own stock, so whatever comes
+  // out at the end is for storage. A later shop can use what an earlier one makes, never the other way around.
+  { name: 'Stone supply', mixed: true, shop: 'stonemason', wait: ['hub', 'shop'], path: [[20, 8, -4], [40, 8, -4], [44, 12, -4], [44, 12, -3], [44, 24, 9], [44, 24, 17], [50, 24, 17]] },
+  { name: 'Stone leftovers', mixed: true, shop: 'stonemason', wait: ['hub', 'shop'], path: [[-20, 8, 5], [20, 8, 5], [20, 8, 3], [41, 8, 3], [41, 8, 2], [41, 0, -6], [41, 0, -18], [50, 0, -18]] },
+  { name: 'Compaction supply', mixed: true, shop: 'compaction', wait: ['hub', 'shop'], path: [[-21, 1, 1], [-35, 1, 1], [-37, 3, 1], [-39, 3, 1]] },
+  { name: 'Compaction leftovers', mixed: true, shop: 'compaction', wait: ['hub', 'shop'], path: [[-2, 8, 14], [-22, 8, 14], [-22, 8, -2], [-41, 8, -2], [-49, 0, -2], [-59, 0, -2], [-59, 0, 3]] },
+  { name: 'Redstone supply', mixed: true, shop: 'redstone', wait: ['hub', 'shop'], path: [[-2, 1, 14], [-2, 1, 26], [-2, 3, 28], [-2, 3, 30]] },
+  { name: 'Redstone leftovers', mixed: true, shop: 'redstone', wait: ['hub', 'shop'], path: [[16, 8, 7], [1, 8, 7], [1, 8, 32], [1, 0, 40], [1, 0, 50], [3, 0, 50]] },
 ];
 /** Every cell of a lane, in order. */
 export function cellsOf(path) {
@@ -67,6 +74,12 @@ export const CLOCKS = [
   // One valve per Stonemason floor: each pulse lets about one block per crafter go on to storage, so the first recipe on
   // the line can't use up the stone for the rest.
   ...[0, 1, 2, 3].map(f => ({ name: `Stonemason, valve ${f + 1}`, part: 'stonemason', valve: true, at: [56, 6 * f, 14], k: 1, items: 77 })),
+  // The Hub's ends of the lanes that run past the Stonemason.
+  { name: 'Hub, southwest', part: 'hub', at: [-6, 7, 7], k: 1 },
+  { name: 'Hub, southeast', part: 'hub', at: [8, 7, 13], k: 3 },
+  { name: 'Hub, ground floor west', part: 'hub', at: [-12, 0, 10], k: 1 },
+  { name: 'Hub, ground floor south', part: 'hub', at: [-10, 0, 13], k: 3 },
+  ...lineClocks(),
 ];
 function placeClocks(parts) {
   const rep = (f, delay = 1) => `repeater[delay=${delay},facing=${f},locked=false,powered=false]`;
@@ -98,10 +111,19 @@ function placeClocks(parts) {
   // The same pulse climbs beside the planks crafter to the end of the log lane.
   for (let i = 1; i <= 4; i++) { m(-6, i, -42 - i, SMOOTH); wire(-6, 1 + i, -42 - i); }
   for (const z of [-47, -48]) { m(-6, 4, z, SMOOTH); wire(-6, 5, z); } m(-5, 4, -48, SMOOTH); wire(-5, 5, -48); m(-4, 4, -48, SMOOTH); m(-4, 5, -48, rep('west'));
-  // Stonemason lanes. In the Hub: along the second floor to both stops.
-  wire(7, 8, -6); h(8, 8, -6, rep('west')); for (let x = 9; x <= 13; x++) wire(x, 8, -6);
-  for (const z of [-7, -8, -9]) wire(13, 8, z); wire(14, 8, -9); h(15, 8, -9, rep('west')); for (let z = -5; z <= 3; z++) wire(13, 8, z); h(14, 8, 3, rep('west'));
+  // The mixed lanes. Stone supply: along the second floor to its stop.
+  wire(7, 8, -6); h(8, 8, -6, rep('west')); for (let x = 9; x <= 13; x++) wire(x, 8, -6); wire(13, 8, -5); for (let x = 13; x <= 18; x++) wire(x, 8, -4);
+  // Southwest: to the stops of the Stonemason's and Compaction's leftovers.
+  for (let x = -12; x >= -21; x--) if (x === -16) h(x, 8, 9, rep('east')); else wire(x, 8, 9); for (const z of [8, 7, 6]) wire(-21, 8, z);
+  for (const z of [9, 10, 11, 12, 13]) wire(-11, 8, z); for (let x = -10; x <= -4; x++) if (x === -8) h(x, 8, 13, rep('west')); else wire(x, 8, 13);
+  for (let x = -4; x <= -1; x++) wire(x, 8, 12); h(-1, 8, 13, rep('north'));
+  // Southeast: to the end of the whole trip, over the golems' first chest.
+  for (const x of [14, 15, 16, 17]) wire(x, 8, 11); for (const z of [10, 9, 8]) wire(17, 8, z);
+  // Ground floor: the two loading stops.
+  for (let x = -18; x >= -20; x--) wire(x, 1, 12); for (let z = 11; z >= 2; z--) if (z === 7) h(-20, 1, z, rep('south')); else wire(-20, 1, z);
+  for (const x of [-4, -3, -2]) wire(x, 1, 11); wire(-2, 1, 12);
   stoneWires(parts.stonemason, wire, rep);
+  for (const shop of Object.keys(LINE_SHOPS)) lineWires(shop, parts[shop], wire, CRAFTERS);
   // Dust joins whatever dust or repeater lies next to it.
   const axis = (x, y, z) => { const f = parts.get(x, y, z).match(/^minecraft:(?:repeater|observer)\[.*facing=(\w+)/)?.[1]; return f && (f === 'east' || f === 'west' ? 'x' : 'z'); };
   for (const w of wires) {
@@ -110,19 +132,31 @@ function placeClocks(parts) {
     if (on.length === 1) on.push({ east: 'west', west: 'east', north: 'south', south: 'north' }[on[0].replace('^', '')]);
     parts[partOf(x, z)](x, y, z, dust(...on));
   }
+  // Power at rest. A paste keeps the states as drawn, so valves drawn dead would let everything through until the first pulse.
+  const level = new Map(), todo = [], at = (x, y, z) => parts.get(x, y, z).replace('minecraft:', ''), lit = (x, y, z) => /^redstone_(wall_)?torch\[.*lit=true/.test(at(x, y, z));
+  const feed = (x, y, z, p) => { const k = key(x, y, z); if (p > 0 && wires.has(k) && !(level.get(k) >= p)) { level.set(k, p); todo.push([x, y, z]); } };
+  for (const w of wires) { const [x, y, z] = w.split(',').map(Number); if (DIRS.some(([, dx, dz]) => lit(x + dx, y, z + dz) || (at(x + dx, y, z + dz) === DEEP && lit(x + dx, y - 1, z + dz))) || lit(x, y + 1, z)) feed(x, y, z, 15); }
+  while (todo.length) { const [x, y, z] = todo.pop(), p = level.get(key(x, y, z)), s = at(x, y, z);
+    for (const [d, dx, dz] of DIRS) { const a = s.match(new RegExp(`${d}=(\\w+)`))[1]; if (a === 'none') continue; const X = x + dx, Z = z + dz; feed(X, y, Z, p - 1); if (a === 'up') feed(X, y + 1, Z, p - 1); feed(X, y - 1, Z, p - 1);
+      const r = at(X, y, Z); if (r.startsWith('repeater') && r.includes(`facing=${{ east: 'west', west: 'east', north: 'south', south: 'north' }[d]}`)) { parts[partOf(X, Z)](X, y, Z, r.replace('powered=false', 'powered=true')); feed(X + dx, y, Z + dz, 15); } } }
+  for (const [k, p] of level) { const [x, y, z] = k.split(',').map(Number); parts[partOf(x, z)](x, y, z, at(x, y, z).replace('power=0', `power=${p}`)); }
 }
 
-const partOf = (x, z) => x > 23 ? 'stonemason' : z <= -17 ? 'sawmill' : 'hub';
+const partOf = (x, z) => x > 23 ? 'stonemason' : x < -24 ? 'compaction' : z <= -17 ? 'sawmill' : z >= 16 ? 'redstone' : 'hub';
 export function placeRails({ set, get, tag }) {
   cells = new Map();
   const put = (part) => (x, y, z, b) => { tag(`rails:${part}`); set(x, y, z, b); if (/^air/.test(b)) cells.delete(key(x, y, z)); else cells.set(key(x, y, z), part); };
-  const hub = put('hub'), saw = put('sawmill'), stone = put('stonemason'), parts = { hub, sawmill: saw, stonemason: stone, get };
-  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub);
+  const hub = put('hub'), saw = put('sawmill'), stone = put('stonemason'), parts = { hub, sawmill: saw, stonemason: stone, compaction: put('compaction'), redstone: put('redstone'), get };
+  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub);
   const taken = new Set(LANES.flatMap(l => cellsOf(l.path).map(c => key(...c))));
   // The bridges' straight rails run a few blocks into the buildings. Clear the ones no lane uses.
   for (const x of [-4, -3, -2, -1, 0, 1, 2, 3]) for (const y of [1, 8]) for (let z = -37; z <= -34; z++) if (!taken.has(key(x, y, z)) && LANES.some(l => cellsOf(l.path).some(c => c[0] === x && c[1] === y && c[2] === -33))) saw(x, y, z, 'air');
-  for (let z = -4; z <= 3; z++) for (const [y0, y1] of [[1, 1], [8, 8]]) for (let y = y0; y <= y1; y++) for (let x = 41; x <= 44; x++) if (!taken.has(key(x, y, z))) { stone(x, y, z, 'air'); if (y === 8) stone(x, 7, z, 'air'); }
+  const clear = (x, y, z) => { if (!taken.has(key(x, y, z)) && /rail\[/.test(get(x, y, z))) { parts[partOf(x, z)](x, y, z, 'air'); if (y === 8 && (x > 23 || x < -40 || z > 32) && get(x, 7, z) !== 'minecraft:air' && !taken.has(key(x, 7, z))) parts[partOf(x, z)](x, 7, z, 'air'); else if (/redstone_block/.test(get(x, y - 1, z))) parts[partOf(x, z)](x, y - 1, z, DEEP); } };
+  for (const b of BRIDGES) if (b.key !== 'sawmill') { const [a0, b0] = busLanes(b); for (let k = a0; k <= b0; k++) for (const y of [1, 8]) for (let i = -23; i <= 63; i++) { const [x, z] = { stonemason: [i, k], compaction: [-i, k], redstone: [k, i] }[b.key], inHub = Math.abs(x) <= 23 && Math.abs(z) <= 15, inShop = { stonemason: x >= 41, compaction: x <= -42, redstone: z >= 33 }[b.key]; if ((inHub && i > 9) || inShop) clear(x, y, z); } }
+  for (const shop of Object.keys(LINE_SHOPS)) placeLine(shop, parts[shop], CRAFTERS);
   for (const lane of LANES) layLane(lane, { parts, get, taken });
+  // The track down into a line shop cuts one block of the floor above it, more than a cart needs.
+  parts.compaction(-42, 9, -2, DEEP); parts.redstone(1, 9, 33, 'deepslate_tiles');
   placeClocks(parts);
 }
 
@@ -133,12 +167,11 @@ function hubLine(set) {
   // Leftovers: around the end of the line and back east.
   set(west, y, z, hop('north')); set(west, y, z - 1, hop('north')); set(west, y, z - 2, hop('down'));
   for (let x = west; x < 16; x++) set(x, y - 1, z - 2, hop('east'));
-  // From there down to the golems' first copper chest, joining the Stonemason's cart at the last hopper.
-  set(16, y - 1, z - 2, hop('south')); set(16, y - 1, z - 1, hop('south')); set(16, y - 1, z, hop('east'));
-  for (let q = y - 1; q > 2; q--) set(17, q, z, hop('down')); set(17, 2, z, hop('west'));
-  // The stone line has its own start: a barrel for stone, deepslate and quartz, by hand until the farms are hooked up.
-  for (let q = z + 4; q < 3; q++) set(16, y - 1, q, hop('south')); for (let q = y - 1; q >= 9; q--) set(16, q, 3, hop('down'));
-  set(16, y, z + 4, 'barrel[facing=up,open=false]');
+  // From there south, high over the tracks, and down to the golems' first copper chest.
+  set(16, y - 1, z - 2, hop('east')); for (let q = z - 2; q < 6; q++) set(17, y - 1, q, hop('south'));
+  for (let q = y - 1; q > 2; q--) set(17, q, 6, hop('down')); set(17, 2, 6, hop('west')); set(16, 2, 6, hop('down'));
+  // The mix starts at a barrel over the stone lane, by hand until the farms are hooked up.
+  for (let q = y - 1; q >= 9; q--) set(20, q, -4, hop('down')); set(20, y, -4, 'barrel[facing=up,open=false]');
   for (const f of FILTERS) {
     const x = f.x;
     // Filter hopper, the hopper it empties through, and the lock that holds the last 41 items back.
@@ -185,6 +218,7 @@ function shopHoppers(set) {
 // ---------- Stonemason ----------
 // The mixed line starts at the top and winds down past all 35 crafters: north and back on the third floor, north and
 // back on the second, north on the first. Each floor's line hangs 5 above that floor.
+const STONE = CRAFTERS.filter(c => c.shop === 'stonemason');
 export const STONE_LINE = [[50, 23, 17], [50, 23, -18], [57, 23, -18], [57, 23, 15], [57, 17, 15], [57, 17, -18], [50, 17, -18], [50, 17, 18], [58, 17, 18], [58, 11, 18], [57, 11, 18], [57, 11, -18], [50, 11, -18], [50, 11, 18], [50, 5, 18], [50, 5, -18], [50, 1, -18]];
 function stoneLine(set) {
   const cs = [STONE_LINE[0]];
@@ -193,9 +227,9 @@ function stoneLine(set) {
   // Each crafter's output: out from under its barrel and down into the line on the floor below. The first hopper waits
   // for the shop's stock (stockGate), the third one for the floor's valve. On the ground floor they join a line in the
   // floor, into the side of the cart.
-  for (const c of CRAFTERS.filter(c => c.filtered)) { const [x, y, z] = c.origin, s = c.k === 0 ? 1 : -1, f = s < 0 ? 'west' : 'east';
+  for (const c of STONE.filter(c => c.filtered)) { const [x, y, z] = c.origin, s = c.k === 0 ? 1 : -1, f = s < 0 ? 'west' : 'east';
     set(x, y, z, `hopper[enabled=false,facing=${f}]`); set(x + s, y, z, hop(f)); set(x + 2 * s, y, z, `hopper[enabled=false,facing=${f}]`); set(x + 3 * s, y, z, `hopper[enabled=false,facing=${y ? 'down' : 'east'}]`); }
-  for (let z = Math.max(...CRAFTERS.filter(c => c.filtered && !c.floor).map(c => c.origin[2])); z >= -17; z--) set(51, 0, z, hop(z > -17 ? 'north' : 'west')); set(50, 0, -17, hop('north'));
+  for (let z = Math.max(...STONE.filter(c => c.filtered && !c.floor).map(c => c.origin[2])); z >= -17; z--) set(51, 0, z, hop(z > -17 ? 'north' : 'west')); set(50, 0, -17, hop('north'));
 }
 function stoneWires(set, wire, rep) {
   // Top: the clock sits on the ceiling between the two rows. Dust over a hopper line would lock it through the block.
@@ -205,7 +239,7 @@ function stoneWires(set, wire, rep) {
   // Valves: a torch keeps the output hoppers locked through dust that runs right over them, and the clock blinks
   // it off. The floor under the dust is glass, or the line below would lock too. The lever holds the valve open.
   for (let f = 0; f < 4; f++) {
-    const y = 6 * f, rows = CRAFTERS.filter(c => c.filtered && c.floor === f), run = (x, k) => { const zs = rows.filter(c => c.k === k).map(c => c.origin[2]); if (!zs.length) return;
+    const y = 6 * f, rows = STONE.filter(c => c.filtered && c.floor === f), run = (x, k) => { const zs = rows.filter(c => c.k === k).map(c => c.origin[2]); if (!zs.length) return;
       for (let z = x === 50 ? 14 : 10; z >= Math.min(...zs); z--) { if (z === 10 || z === -1) set(x, y + 1, z, rep('south')); else wire(x, y + 1, z); if (!zs.includes(z)) set(x, y, z, GLASS); else wire(x + (k ? 1 : -1), y + 1, z); } }; // one block toward the crafter too: the line pulls from a hopper right over it, locked or not
     set(50, y + 1, 16, DEEP); set(50, y + 2, 16, 'lever[face=floor,facing=north,powered=false]'); set(50, y + 1, 15, 'redstone_wall_torch[facing=north,lit=true]');
     run(50, 0); if (rows.some(c => c.k === 2)) { for (let x = 51; x <= 57; x++) { wire(x, y + 1, 11); set(x, y, 11, GLASS); } run(57, 2); }
@@ -213,13 +247,19 @@ function stoneWires(set, wire, rep) {
 }
 
 // ---------- golem rows ----------
-// The three sorter rows work as one: what a row doesn't know goes on to the next, and only the last ends in a Misc
-// barrel. A low hopper line runs back east along the walkway between them.
+// The three sorter rows work as one, from the south row to the north one: what a row doesn't know goes on to the next,
+// and only the last ends in a Misc barrel. A low hopper line runs back east along the walkway between them.
 function chainGolems(set) {
-  for (const z of [-8, -1]) {
-    set(-18, 1, z, hop('west')); for (let q = z; q < z + 4; q++) set(-19, 1, q, hop('south'));
-    for (let x = -19; x < 17; x++) set(x, 1, z + 4, hop('east')); for (let q = z + 4; q < z + 7; q++) set(17, 1, q, hop('south')); set(17, 1, z + 7, hop('west'));
+  for (const z of [6, -1]) {
+    set(-18, 1, z, hop('west')); for (let q = z; q > z - 3; q--) set(-19, 1, q, hop('north'));
+    for (let x = -19; x < 17; x++) set(x, 1, z - 3, hop('east')); for (let q = z - 3; q > z - 7; q--) set(17, 1, q, hop('north')); set(17, 1, z - 7, hop('west'));
   }
+}
+/** Where one shop's leftovers become the next one's supply: hoppers under the upper track, down to a cart on the ground. */
+function handOver(set) {
+  for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); set(-20, 6, 5, hop('west')); for (let z = 5; z > 1; z--) set(-21, 6, z, hop('north')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
+  for (let y = 7; y >= 2; y--) set(-2, y, 14, hop('down'));
+  for (let y = 7; y >= 2; y--) set(16, y, 7, hop('down')); // the end of the trip: the golems' first chest
 }
 
 // ---------- laying a lane ----------
@@ -265,7 +305,7 @@ function layLane(lane, { parts, get, taken }) {
 }
 
 /** Stored data for the Hub's filters: 41 of the item, and four named sticks so nothing else fits. */
-export const railExtras = (ox, oz) => [...CLOCKS.map(c => { let q; placed({ set: (x, y, z) => { q = [x, y, z]; } }, c.at, c.k).set(1, 1, 0, ''); return { x: q[0] + ox, y: q[1], z: q[2] + oz, block: 'hopper', items: [[0, 'cobblestone', 64], [1, 'cobblestone', (c.items || CLOCK_ITEMS) - 64]] }; }), ...FILTERS.flatMap(f => {
+export const railExtras = (ox, oz) => [...CLOCKS.map(c => { let q; placed({ set: (x, y, z) => { q = [x, y, z]; } }, c.at, c.k).set(1, 1, 0, ''); return { x: q[0] + ox, y: q[1], z: q[2] + oz, block: 'hopper', items: Array.from({ length: Math.ceil((c.items || CLOCK_ITEMS) / 64) }, (_, i) => [i, 'cobblestone', Math.min(64, (c.items || CLOCK_ITEMS) - 64 * i)]) }; }), ...FILTERS.flatMap(f => {
   const at = (y, z, block) => ({ x: f.x + ox, y, z: z + oz, block });
   return [{ ...at(LINE.y - 1, LINE.z, 'hopper'), items: filterItems(f.item) }, { ...at(LINE.y - 1, LINE.z + 1, 'comparator'), signal: 2 }];
 })];
