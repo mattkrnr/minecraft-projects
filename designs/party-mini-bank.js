@@ -3,23 +3,37 @@
 // Coins are gold nuggets in a closed loop, so they can't run below 0 or past the cap:
 //   bank (decorated pot) -> hopper under it -> dropper facing up -> reserve dropper -> bank
 // One pulse to the reserve = +1 coin. One pulse that unlocks the hopper = -1 coin.
-// A comparator on a pot holding 64-stack items reads 3 or more at exactly 10 coins, which is the star's price.
+//
+// Exact count: a comparator on a pot only changes every 4 or 5 coins. So there are five loops, fed the same pulses, whose
+// pots start 0, 1, 2, 3 and 4 nuggets ahead. Between them, one comparator changes at every single coin, which gives one lamp
+// per coin. Loop 0 is the real bank; losing is blocked while it's empty, or the others would fall out of step.
 //
 // Each amount has its own pulser: a latch opens a window, a comparator clock ticks every 12 game ticks while it's open,
 // and a repeater line closes it after 3 or 10 ticks. Slower than it could be on purpose: at 8 game ticks, torches burn out.
-export const BANK = [41, 4, 41];              // size
-const OX = 27, OZ = 1;
+export const BANK = [43, 5, 49];              // size
+const OX = 28, OZ = 9;
 const BASE = 'polished_andesite', dust = 'redstone_wire', LAMP = 'redstone_lamp[lit=false]';
 const OPP = { north: 'south', south: 'north', east: 'west', west: 'east' };
+const lit = (n) => `redstone_wire[power=${n}]`;
 const rep = (out, delay = 1, on = false) => `repeater[delay=${delay},facing=${OPP[out]},locked=false,powered=${on}]`;
 const cmp = (out, mode, on = false) => `comparator[facing=${OPP[out]},mode=${mode},powered=${on}]`;
 const wtorch = (f, lit) => `redstone_wall_torch[facing=${f},lit=${lit}]`;
 const BX = -12, BZ = 13;                       // the pot
 export const STAR_PRICE = 10, CAP = 50, START = 5;
 const at = (x, y, z) => [x + OX, y, z + OZ];
-export const POT = at(BX, 2, BZ), RESERVE = at(BX + 1, 2, BZ), LOSE = at(BX, 1, BZ), STARS = at(-3, 1, 37), STAR_BOX = at(-4, 1, 37);
+export const LOOPS = [0, 1, 2, 3, 4], loopZ = (k) => BZ - 4 * k;
+export const POTS = LOOPS.map(k => at(BX, 2, loopZ(k))), RESERVES = LOOPS.map(k => at(BX + 1, 2, loopZ(k))), LOSES = LOOPS.map(k => at(BX, 1, loopZ(k)));
+export const STARS = at(-3, 1, 37), STAR_BOX = at(-4, 1, 37);
+// Coins at which a pot's comparator reads 1, 2, 3...
+const STEP = Array.from({ length: 12 }, (_, i) => Math.max(1, Math.ceil(64 * i / 14)));
+/** Lamp for each exact coin count: loop k's lamp j turns on at STEP[j] - k coins. */
+export const COINS = Array.from({ length: CAP }, (_, i) => {
+  const n = i + 1; for (const k of LOOPS) { const j = STEP.indexOf(n + k); if (j >= 0) return at(BX - 3 - j, 1, loopZ(k)); } throw new Error(`No lamp for ${n}`);
+});
+// The step lamps read loop 4, so they turn on at these counts. 10 is one of them.
+export const STEPS = STEP.slice(1).map((s, i) => [s - 4, at(BX - 2 - i, 1, -7)]);
 export const BUTTONS = { plus3: at(-1, 2, 7), plus10: at(-1, 2, 15), minus3: at(-1, 2, 23), minus10: at(1, 2, 36), star: at(-9, 2, 36) };
-export const COIN_LAMPS = Array.from({ length: 11 }, (_, i) => at(BX - 3 - i, 1, BZ)), STAR_LAMPS = [3, 6, 9, 12].map(k => at(k - 2, 0, 37));
+export const STAR_LAMPS = [3, 6, 9, 12].map(k => at(k - 2, 0, 37));
 
 export function placeBank(put0) {
   const put = (x, y, z, b) => put0(x + OX, y, z + OZ, b);
@@ -39,19 +53,41 @@ export function placeBank(put0) {
   const three = [[4, 4, 4], [4, 1]], ten = [[4, 4, 4, 4, 4, 4, 4, 4], [4, 4, 4, 4, 4, 4, 3]];
   pulser(5, ...three); pulser(13, ...ten); pulser(21, ...three); pulser(29, ...ten);
   put(-1, 1, 6, dust); button(-1, 6, 'lime_concrete'); put(-1, 1, 14, dust); button(-1, 14, 'yellow_concrete'); put(-1, 1, 22, dust); button(-1, 22, 'red_concrete');
-  // The loop.
-  col(-8, 1, BZ); put(-9, 1, BZ, BASE); put(-9, 2, BZ, dust); put(-10, 1, BZ, BASE); put(-10, 2, BZ, rep('west'));
-  put(BX + 1, 2, BZ, 'dropper[facing=west,triggered=false]'); put(BX + 1, 1, BZ, 'dropper[facing=up,triggered=false]');
-  put(BX, 2, BZ, 'decorated_pot[cracked=false,facing=north,waterlogged=false]'); put(BX, 1, BZ, 'hopper[enabled=false,facing=east]');
-  // Losing coins: this line is normally on, which keeps the hopper locked. The torch fires the lower dropper; a
-  // repeater there would power the reserve dropper through it and hand the coin straight back.
-  col(-8, 17, 25); put(-9, 1, 17, dust); put(-10, 1, 17, BASE); put(-11, 1, 17, wtorch('west', true));
-  for (let z = 15; z <= 17; z++) put(BX, 1, z, `redstone_wire[power=${z - 2}]`); put(BX, 1, 14, rep('north', 1, true));
-  put(BX + 1, 1, 15, BASE); put(BX + 1, 2, 15, 'redstone_wire[power=12]'); put(BX + 1, 1, 14, wtorch('north', false));
-  // Coin lamps.
-  put(BX - 1, 1, BZ, BASE); put(BX - 1, 2, BZ, cmp('west', 'compare'));
-  // A lamp also lights from the block next to it, so the row starts with a plain block: lamp n needs strength n.
-  put(BX - 2, 1, BZ, BASE); for (let i = 0; i < 11; i++) { put(BX - 2 - i, 2, BZ, dust); put(BX - 3 - i, 1, BZ, LAMP); }
+  // The loops. All five gain from one line at the bottom and lose from one line overhead.
+  col(-8, -3, BZ);
+  for (const k of LOOPS) {
+    const z = loopZ(k), sig = STEP.filter(v => v <= START + k).length;
+    put(-9, 1, z, BASE); put(-9, 2, z, dust); put(-10, 1, z, BASE); put(-10, 2, z, rep('west'));
+    put(BX + 1, 2, z, 'dropper[facing=west,triggered=false]'); put(BX + 1, 1, z, 'dropper[facing=up,triggered=false]');
+    put(BX, 2, z, 'decorated_pot[cracked=false,facing=north,waterlogged=false]'); put(BX, 1, z, 'hopper[enabled=false,facing=east]');
+    // The lose line is normally on, which keeps the hopper locked. The torch fires the lower dropper; a repeater there
+    // would power the reserve dropper through it and hand the coin straight back.
+    const n = k === 0 ? 8 : k % 2 ? 13 : 9;
+    put(-10, 2, z + 2, BASE); put(-10, 3, z + 2, lit(n - 1)); put(BX + 1, 1, z + 2, BASE); put(BX + 1, 2, z + 2, lit(n - 2)); put(BX, 1, z + 2, lit(n - 3));
+    put(BX, 1, z + 1, rep('north', 1, true)); put(BX + 1, 1, z + 1, wtorch('north', false));
+    // Lamp row. A lamp also lights from the block next to it, so the row starts with a plain block.
+    put(BX - 1, 1, z, BASE); put(BX - 1, 2, z, cmp('west', 'compare', true)); put(BX - 2, 1, z, BASE);
+    for (let i = 0; i < 12; i++) { put(BX - 2 - i, 2, z, lit(Math.max(0, sig - i))); put(BX - 3 - i, 1, z, 'white_concrete'); }
+  }
+  COINS.forEach(([x, y, z], i) => {
+    put0(x, y, z, `redstone_lamp[lit=${i < START}]`); put0(x, y, z - 1, 'oak_wall_sign[facing=north,waterlogged=false]');
+  });
+  // Step lamps: the same signal carried on through a block, so it doesn't fade.
+  const sig = STEP.filter(v => v <= START + 4).length;
+  put(BX, 1, -4, BASE); put(BX, 2, -4, cmp('north', 'compare', true)); put(BX, 1, -5, BASE); put(BX, 2, -5, BASE); put(BX, 1, -6, BASE); put(BX, 2, -6, cmp('north', 'compare', true));
+  put(BX, 1, -7, BASE); put(BX - 1, 1, -7, BASE);
+  for (let i = 0; i < 12; i++) put(BX - i, 2, -7, lit(Math.max(0, sig - i)));
+  STEPS.forEach(([, [x, y, z]], i) => put0(x, y, z, `redstone_lamp[lit=${i + 2 <= sig}]`));
+  // Lose line: blocked at 0 coins, then flipped, then up and over.
+  col(-8, 17, 25); put(-8, 1, 19, dust); put(-9, 1, 19, dust); put(-10, 1, 19, cmp('west', 'subtract')); put(-11, 1, 19, BASE); put(-11, 1, 18, wtorch('north', true));
+  put(-11, 1, 17, lit(15)); put(-10, 1, 17, BASE); put(-10, 2, 17, lit(14)); put(-9, 2, 17, BASE); put(-9, 3, 17, lit(13));
+  for (let z = 16, n = 12; z >= -1; z--) {
+    put(-9, 3, z, BASE); if (z === 14 || z === 6) { put(-9, 4, z, rep('north', 1, true)); n = 15; } else put(-9, 4, z, lit(n--));
+  }
+  // Any coins at all?
+  put(-14, 1, 14, BASE); put(-14, 2, 14, rep('south', 1, true)); put(-14, 1, 15, BASE); put(-14, 2, 15, lit(15));
+  for (let z = 16; z <= 21; z++) put(-14, 1, z, lit(30 - z)); put(-14, 1, 22, BASE); put(-13, 1, 22, wtorch('east', false));
+  put(-12, 1, 22, dust); put(-11, 1, 22, dust); col(-10, 21, 22); put(-10, 1, 20, rep('north')); // full strength, or a pulse leaks past
   // Star: only gets through with 10 coins.
   put(-16, 1, 14, BASE); put(-16, 2, 14, rep('south')); put(-16, 1, 15, BASE); put(-16, 2, 15, dust);
   for (let z = 16; z <= 37; z++) put(-16, 1, z, z === 24 || z === 34 ? rep('south') : dust);
@@ -66,8 +102,13 @@ export function placeBank(put0) {
   for (const k of [3, 6, 9, 12]) put(k - 2, 0, 37, LAMP);
 }
 export const bankExtras = () => [
-  { at: POT, block: 'decorated_pot', item: ['gold_nugget', START] },
-  { at: RESERVE, block: 'dropper', items: [[0, 'gold_nugget', CAP - START]] },
-  { at: LOSE, block: 'hopper', items: [[0, 'gold_nugget', 1]] },
+  ...LOOPS.flatMap(k => [
+    { at: POTS[k], block: 'decorated_pot', items: [[0, 'gold_nugget', START + k]] },
+    { at: RESERVES[k], block: 'dropper', items: [[0, 'gold_nugget', CAP - START]] },
+    { at: LOSES[k], block: 'hopper', items: [[0, 'gold_nugget', 1]] },
+    { at: at(BX - 1, 2, loopZ(k)), block: 'comparator', signal: STEP.filter(v => v <= START + k).length },
+  ]),
+  ...[-4, -6].map(z => ({ at: at(BX, 2, z), block: 'comparator', signal: STEP.filter(v => v <= START + 4).length })),
+  ...COINS.map(([x, y, z], i) => ({ at: [x, y, z - 1], block: 'oak_wall_sign', sign: ['', String(i + 1), '', ''] })),
   { at: STAR_BOX, block: 'dropper', items: [0, 1, 2, 3].map(i => [i, 'wooden_sword', 1]) },
 ].map(({ at: [x, y, z], ...e }) => ({ x, y, z, ...e }));
