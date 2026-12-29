@@ -91,10 +91,10 @@ const shopPhases = SHOPS.flatMap((s) => [
 ]);
 
 export const guide = {
-  size: [158, 45, 158],
+  size: [158, 46, 158],
   offset: [-79, 0, -79],
   intro: 'A 158 × 158 site, about 78,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of phases. Start with the Sawmill: it’s the first one that runs by itself, from logs, bamboo and string to 15 finished items. The Stonemason is next: put stone in one barrel and it makes 35 items. Both keep stock in the shop first and send the rest to the Hub’s storage. The shops hold 91 autocrafters, one per recipe.',
-  site: 'Pick flat ground at least 158 blocks each way, with 45 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
+  site: 'Pick flat ground at least 158 blocks each way, with 46 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
   phases: [
     {
       key: 'hub-walls', group: 'Sorting Hub', name: 'Ground floor', access: 'The two doors are on the north wall. The four wide openings lead to the shops, so block them off at night until the bridges are built.',
