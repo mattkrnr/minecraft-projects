@@ -30,7 +30,7 @@ A project can also have a `design` name. Until its build is first saved, the bui
 
 XP Farms uses `designs/xp-farms.js`, copied slice by slice from the designer's world download. Check its files with `node scripts/check-xp-farms.mjs`. The kelp farm that feeds one slice is original, in `designs/kelp-farm.js`. The slices differ from the original in two spots, both found on a 26.4.1 server and explained at the top of the file.
 
-Minecraft Party Mini uses `designs/party-mini.js`: the four-lane board and shared roll machine (`designs/party-mini-track.js`) and a one-player coin bank test beside it (`designs/party-mini-bank.js`). The header of each explains its redstone. Both were run on a 26.4.1 server. Check it with `node scripts/check-party-mini.mjs`.
+Minecraft Party Mini uses `designs/party-mini.js`: the four-lane board and shared roll machine (`designs/party-mini-track.js`) and a one-player coin bank test beside it (`designs/party-mini-bank.js`). The header of each explains its redstone. Both were run on a 26.4.1 server. `designs/party-island.js` is the new look and track shape (a version of the same project), with rails but no redstone yet. Check the machine with `node scripts/check-party-mini.mjs`.
 
 A design can also export `extras()`: container contents, turned-off crafter slots and item frames. They aren't part of the block list, but every `.litematic` download includes them.
 
