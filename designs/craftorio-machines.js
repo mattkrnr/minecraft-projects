@@ -127,7 +127,8 @@ export function flushTower(t, { wall, accent, creepers, outward }) {
 // Hopper clock. Items pass back and forth between two hoppers; each time one runs dry, the pistons swing the
 // redstone block across and the other starts. Output: the block at (2, 1, 3).
 export function clock({ set }) {
-  set(1, 1, 0, hop('east')); set(2, 1, 0, hop('west'));
+  // The first hopper is drawn locked by the block beside it. Pasted open, the two would swap one item forever.
+  set(1, 1, 0, 'hopper[enabled=false,facing=east]'); set(2, 1, 0, hop('west'));
   set(0, 1, 0, 'comparator[facing=east,mode=compare,powered=false]'); set(3, 1, 0, 'comparator[facing=west,mode=compare,powered=false]');
   set(-1, 1, 0, DEEP); set(4, 1, 0, DEEP);
   set(-1, 1, 1, dust('east', 'north', 'south', 'west')); set(4, 1, 1, dust('east', 'north', 'south', 'west'));

@@ -14,6 +14,8 @@ import { railExtras } from './craftorio-rails.js';
 import { smelter } from './ruin.js';
 import { placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
+import { cobbleFarm, treeFarm, kelpFarm, drownedTower, witchFarm } from './craftorio-farmworks.js';
+
 const OX = 124, OZ = 124, SIZE = [248, 64, 306];
 const SITE = 79;             // buildCraftorio() trims to a box that starts at (-79, -79)
 export const AFK = [0, 49, 0];       // where your feet are
@@ -31,7 +33,7 @@ export const FARMS = [
     setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
   { key: 'mob', name: 'Spider / mob farm', item: 'String, plus bones, arrows, gunpowder and rotten flesh', zone: 'main', works: true, x: [-80, -59], z: [-79, -58], h: 47, spawn: [28, 44],
     setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
-  { key: 'drowned', name: 'Drowned farm', item: 'Copper ingots', zone: 'main', x: [-80, -59], z: [58, 79], h: 30, spawn: [12, 24], note: 'Zombies fall into a water tank and turn into drowned, so it works away from an ocean.' },
+  { key: 'drowned', name: 'Drowned farm', item: 'Copper ingots', zone: 'main', x: [-80, -59], z: [58, 79], h: 47, spawn: [28, 44], note: 'Zombies fall into a water tank and turn into drowned, so it works away from an ocean.' },
   { key: 'iron', name: 'Iron farm', item: 'Iron ingots, plus poppies', zone: 'main', works: true, x: [55, 79], z: [58, 79], h: 46, rate: 'Up to about 650 an hour from two cells',
     setup: ['Put 3 villagers in each glass pod and an adult zombie in the cell behind the shutter.', 'Name-tag both zombies so they don’t despawn.', 'Watch the first dusk: the shutters should close, all the villagers should lie down, then the shutters open again.', 'If players on the server skip the night right at dusk, villagers can miss their sleep and iron pauses until the next night.'] },
   { key: 'tree', name: 'Tree farm', item: 'Logs', zone: 'hands', x: [-43, -18], z: [-111, -86], h: 9 },
@@ -39,9 +41,9 @@ export const FARMS = [
     setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the west end.'] },
   { key: 'smelter', name: 'Super smelter', item: 'One storey each for stone, smooth stone, glass and smooth quartz', zone: 'main', works: true, x: [86, 97], z: [-42, -11], h: 32, rate: 'Up to 5,760 items an hour per storey, 23,040 in all',
     setup: ['Put a hopper minecart on each parking rail, two per storey: one for items, one for fuel.', 'Fill the item chest and the fuel chest, then press the start button once.', 'Keep one storey to one material.'] },
-  { key: 'kelp', name: 'Kelp farm', item: 'Kelp, for smelter fuel', zone: 'main', x: [86, 101], z: [6, 29], h: 13 },
+  { key: 'kelp', name: 'Kelp farm', item: 'Kelp, for smelter fuel', zone: 'main', x: [86, 101], z: [6, 28], h: 31 },
   { key: 'cobble', name: 'Cobblestone generator', item: 'Cobblestone', zone: 'hands', x: [86, 99], z: [36, 49], h: 7 },
-  { key: 'witch', name: 'Witch farm', item: 'Redstone dust', zone: 'main', x: [-28, -10], z: [86, 104], h: 18, spawn: [2, 8], witch: true, note: 'Has to sit exactly on a real swamp hut, so the hut decides where the whole site goes.' },
+  { key: 'witch', name: 'Witch farm', item: 'Redstone dust', zone: 'main', x: [-28, -10], z: [86, 104], h: 42, spawn: [2, 8], witch: true, note: 'Has to sit exactly on a real swamp hut, so the hut decides where the whole site goes.' },
   { key: 'portal', name: 'Nether portal', item: 'Gold, quartz and blaze rods arrive here', zone: 'link', x: [14, 24], z: [86, 94], h: 9 },
   { key: 'wheat', name: 'Villager wheat farm', item: 'Wheat, plus seeds', zone: 'main', works: true, x: [-110, -87], z: [-42, -19], h: 18, rate: 'Roughly 1,000 an hour from 12 fields',
     setup: ['Put one jobless villager in each of the 12 fields. Break two glass blocks to get him in, then seal it.', 'Before he takes the composter, throw him 8 stacks of wheat seeds so he can’t pick up wheat.', 'Put one hopper minecart on each of the 60 loops and give it a push.'] },
@@ -123,6 +125,13 @@ export function buildCraftorioFarms(M = Model) {
   return m;
 }
 
+/** One farm on its own, in world coords, for tests: calls set(x, y, z, block). */
+export function buildFarm(key, M = Model) {
+  const m = new M(...SIZE), f = FARMS.find(f => f.key === key);
+  BUILD[key]({ m, set: (x, y, z, b) => { if (m.inBounds(x + OX, y, z + OZ)) m.set(x + OX, y, z + OZ, b); }, get: (x, y, z) => m.get(x + OX, y, z + OZ), fill: (a, b, c, d, e, g, q) => m.fill(a + OX, b, c + OZ, d + OX, e, g + OZ, q) }, f);
+  const out = []; m.forEach((x, y, z, p) => out.push([x - OX, y, z - OZ, m.palette[p]])); return out;
+}
+
 // ---------- shared pieces ----------
 function frame({ fill }, [x0, x1], [z0, z1], y, b, inset = 0) {
   x0 += inset; x1 -= inset; z0 += inset; z1 -= inset;
@@ -162,38 +171,13 @@ const BUILD = {
     face(t, f, 'lime_concrete', 'black_concrete');
   },
   mob(t, f) { flushTower(placed(t, [f.x[0], 0, f.z[0]], 0), { wall: 'cobbled_deepslate', accent: 'white_concrete', outward: -1 }); },
-  drowned(t, f) {
-    tower(t, f, { wall: 'prismarine_bricks', accent: 'oxidized_cut_copper', floors: [15, 19, 23] });
-    // Conversion tank under the spawn floors.
-    const x = [f.x[0] + 4, f.x[1] - 4], z = [f.z[0] + 4, f.z[1] - 4];
-    t.fill(f.x[0] + 1, 5, f.z[0] + 1, f.x[1] - 1, 12, f.z[1] - 1, 'air');
-    t.fill(x[0], 5, z[0], x[1], 12, z[1], 'glass'); t.fill(x[0] + 1, 6, z[0] + 1, x[1] - 1, 12, z[1] - 1, WATER); t.fill(x[0], 5, z[0], x[1], 5, z[1], 'prismarine');
-    for (const [a, b] of corners(f, 1)) t.fill(a, 1, b, a, 13, b, DEEP);
-    t.fill(f.x[0] + 1, 13, f.z[0] + 1, f.x[1] - 1, 13, f.z[1] - 1, 'prismarine'); t.fill(x[0] + 5, 13, z[0] + 5, x[1] - 5, 13, z[1] - 5, WATER);
-  },
+  drowned(t, f) { drownedTower(placed(t, [f.x[0], 0, f.z[0]], 0), { wall: 'dark_prismarine', accent: 'oxidized_cut_copper', outward: 1 }); },
   iron(t, f) { ironFarm(placed(t, [f.x[0] + 3, 0, f.z[0]], 0)); },
-  tree(t, f) {
-    const { set, fill } = t;
-    pad(t, f, 'grass_block', 'oak_planks');
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) {
-      const x = f.x[0] + 4 + i * 6, z = f.z[0] + 4 + k * 6; set(x, 0, z, 'dirt');
-      if ((i + k) % 3 === 2) { set(x, 1, z, 'oak_sapling[stage=0]'); continue; }
-      for (let y = 1; y <= 5; y++) set(x, y, z, 'oak_log[axis=y]');
-      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let c = 4; c <= 7; c++) if (Math.abs(a) + Math.abs(b) <= (c < 6 ? 3 : 1) && (a || b || c > 5)) set(x + a, c, z + b, 'oak_leaves[distance=1,persistent=false,waterlogged=false]');
-    }
-    stand(t, mid(f.x), 0, mid(f.z)); fill(mid(f.x) + 1, 0, f.z[1] - 2, mid(f.x) + 1, 0, f.z[1], 'hopper[enabled=true,facing=south]');
-  },
+  tree(t, f) { treeFarm(placed(t, [f.x[1], 0, f.z[1]], 2)); },
   bamboo(t, f) { rowFarm(placed(t, [f.x[0], 0, f.z[0]], 0), { len: 30, crop: 'bamboo[age=0,leaves=none,stage=0]', accent: 'bamboo_planks', light: 'glowstone' }); },
   // Turned so it runs north-south; local z points west.
   cane(t, f) { rowFarm(placed(t, [f.x[1], 0, f.z[0]], 1), { len: 32, crop: 'sugar_cane[age=0]', wet: true, accent: 'lime_concrete' }); },
-  kelp(t, f) {
-    const { set, fill } = t, { x, z } = f;
-    pad(t, f, 'prismarine_bricks', 'dark_prismarine');
-    fill(x[0] + 1, 1, z[0] + 1, x[1] - 1, 10, z[1] - 1, 'glass'); fill(x[0] + 2, 1, z[0] + 2, x[1] - 2, 10, z[1] - 2, WATER);
-    for (let a = x[0] + 3; a < x[1] - 1; a += 2) for (let b = z[0] + 3; b < z[1] - 1; b += 2) for (let y = 1; y <= 6 + (a * 3 + b) % 3; y++) set(a, y, b, 'kelp_plant');
-    for (const [a, b] of corners(f, 1)) fill(a, 1, b, a, 11, b, 'dark_prismarine');
-    frame(t, x, z, 11, slab('dark_prismarine'), 1); fill(mid(x) - 1, 12, mid(z) - 1, mid(x) + 1, 13, mid(z) + 1, 'dried_kelp_block');
-  },
+  kelp(t, f) { kelpFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
   smelter(t, f) {
     // Four storeys of the Ruin's 16-furnace smelter, turned so the fronts face the Hub.
     const { set, fill } = t, { x, z } = f, [x0, x1] = x, [z0, z1] = z;
@@ -209,33 +193,8 @@ const BUILD = {
     fill(x0, 32, z0, x1, 32, z1, 'glass'); frame(t, x, z, 32, 'bricks'); for (let n = 1; n < 4; n++) set(x1 - 1, n * 8, z1 - 1, 'ladder[facing=west,waterlogged=false]');
     for (let n = 0; n < 4; n++) for (const k of [z0 + 2, z1 - 3]) set(x0 + 5, n * 8 + 7, k, 'lantern[hanging=true,waterlogged=false]');
   },
-  cobble(t, f) {
-    const { set, fill } = t, { x, z } = f, cx = mid(x), cz = mid(z);
-    pad(t, f, 'stone_bricks', 'cobblestone');
-    // Lava and water either side of a wall of cobblestone, pushed toward the player by pistons.
-    fill(x[0] + 2, 1, z[0] + 2, x[1] - 2, 1, z[0] + 6, 'stone_bricks');
-    fill(x[0] + 2, 2, z[0] + 2, x[1] - 2, 4, z[0] + 2, 'stone_bricks');
-    fill(x[0] + 3, 2, z[0] + 3, x[1] - 3, 2, z[0] + 3, 'lava[level=0]'); fill(x[0] + 3, 2, z[0] + 5, x[1] - 3, 2, z[0] + 5, WATER); fill(x[0] + 3, 2, z[0] + 4, x[1] - 3, 4, z[0] + 4, 'cobblestone');
-    for (const a of [x[0] + 2, x[1] - 2]) { fill(a, 1, z[0] + 2, a, 4, z[0] + 6, 'glass'); set(a, 5, z[0] + 4, 'piston[extended=false,facing=south]'); }
-    fill(x[0] + 3, 5, z[0] + 4, x[1] - 3, 5, z[0] + 4, 'piston[extended=false,facing=down]');
-    fill(x[0] + 3, 0, z[0] + 7, x[1] - 3, 0, z[0] + 7, 'hopper[enabled=true,facing=down]');
-    stand(t, cx, 0, cz + 3);
-    for (const [a, b] of corners(f)) fill(a, 1, b, a, 6, b, DEEP); frame(t, x, z, 7, slab('cobblestone'));
-  },
-  witch(t, f) {
-    const { set, fill } = t, cx = mid(f.x), cz = mid(f.z);
-    pad(t, f, 'mud', 'mangrove_planks');
-    // The hut's 7 × 9 spawn area holds the floors; mobs drop out into a water ring.
-    const x = [cx - 3, cx + 3], z = [cz - 4, cz + 4];
-    fill(x[0] - 3, 0, z[0] - 3, x[1] + 3, 0, z[1] + 3, WATER); fill(x[0], 0, z[0], x[1], 0, z[1], 'spruce_planks');
-    for (const y of [1, 4, 7]) fill(x[0], y, z[0], x[1], y, z[1], 'spruce_planks');
-    for (const [a, b] of corners({ x, z })) fill(a, 1, b, a, 10, b, 'oak_log[axis=y]');
-    for (let y = 1; y <= 10; y++) frame(t, [x[0] - 4, x[1] + 4], [z[0] - 4, z[1] + 4], y, y === 10 ? 'spruce_planks' : DARK);
-    fill(x[0] - 3, 10, z[0] - 3, x[1] + 3, 10, z[1] + 3, 'spruce_planks');
-    // Witch-hat roof.
-    for (let i = 0; i <= 6; i++) fill(cx - 6 + i, 11 + i, cz - 6 + i, cx + 6 - i, 11 + i, cz + 6 - i, 'purple_concrete');
-    fill(cx, 18, cz, cx, 18, cz, 'redstone_block');
-  },
+  cobble(t, f) { cobbleFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
+  witch(t, f) { witchFarm(placed(t, [f.x[0], 0, f.z[0]], 0)); },
   portal(t, f) {
     pad(t, f, 'polished_blackstone_bricks', 'gilded_blackstone');
     gate(t, mid(f.x), mid(f.z));
