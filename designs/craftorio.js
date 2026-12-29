@@ -24,7 +24,7 @@ const STYLES = {
 export const BUILDINGS = [
   { key: 'hub', name: 'Sorting Hub', x0: -24, z0: -16, w: 48, d: 32, floors: 2, fh: 7 },
   { key: 'sawmill', name: 'Sawmill', x0: -20, z0: -56, w: 40, d: 24, floors: 2, fh: 6, door: 'south' },
-  { key: 'stonemason', name: 'Stonemason', x0: 40, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'west' },
+  { key: 'stonemason', name: 'Stonemason', x0: 40, z0: -20, w: 24, d: 40, floors: 4, fh: 6, door: 'west' },
   { key: 'redstone', name: 'Redstone Works', x0: -20, z0: 32, w: 40, d: 24, floors: 3, fh: 6, door: 'north' },
   { key: 'compaction', name: 'Compaction & Utility', x0: -64, z0: -20, w: 24, d: 40, floors: 2, fh: 6, door: 'east' },
 ];

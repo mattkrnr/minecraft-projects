@@ -25,4 +25,8 @@ for (const b of BUILDINGS.slice(1)) {
   const m = new Model(site.sx, site.sy, site.sz); site.forEach((x, y, z, p) => { const X = x - S, Z = z - S; if (X >= -30 && X <= 29 && Z >= -60 && Z <= 19) m.set(x, y, z, site.palette[p]); });
   await save('Hub and Sawmill.litematic', m, 'Hub and Sawmill', stored);
 }
+{ // The same, with the Stonemason.
+  const m = new Model(site.sx, site.sy, site.sz); site.forEach((x, y, z, p) => { const X = x - S, Z = z - S; if (X >= -30 && X <= 69 && Z >= -60 && Z <= 24) m.set(x, y, z, site.palette[p]); });
+  await save('Hub, Sawmill and Stonemason.litematic', m, 'Hub, Sawmill and Stonemason', stored);
+}
 await save('Craftorio full site.litematic', site, 'Craftorio', stored);

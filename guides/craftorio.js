@@ -5,8 +5,9 @@ import { BUILDINGS, buildCraftorio } from '../designs/craftorio.js';
 import { BRIDGES, lanes } from '../designs/craftorio-bridges.js';
 import { ROWS, BAYS, PER_BAY } from '../designs/craftorio-hub.js';
 import { CRAFTERS, inCrafter } from '../designs/craftorio-crafters.js';
-import { LANES, CLOCK_ITEMS, inRails, railsKnown } from '../designs/craftorio-rails.js';
+import { LANES, CLOCKS, CLOCK_ITEMS, inRails, railsKnown } from '../designs/craftorio-rails.js';
 
+const clockItems = (name) => CLOCKS.find(c => c.name === name).items || CLOCK_ITEMS;
 const SHOPS = [
   { key: 'sawmill', name: 'Sawmill', side: 'north', roof: 'Build the timber gable from the long edges to the ridge. Put torches all over the attic floor before you close it. Then build the saw blade on top and the log hoist on the west side.', high: 'The blade stands well above the ridge. Scaffold up both sides of it.', gather: 'Stripped spruce logs are the timber frame. Use an axe on spruce logs after placing them, or strip them first.' },
   { key: 'stonemason', name: 'Stonemason', side: 'east', roof: 'Build the sloped edges. Put torches on the ceiling below before the flat deck covers it. Then build the three brick chimneys, then the quarry crane.', high: 'Build the crane legs and beams before hanging the quartz block from them.', gather: 'Smooth stone is stone smelted a second time, so start the furnaces early.' },
@@ -22,6 +23,7 @@ const shopPhases = SHOPS.flatMap((s) => [
       'Keep the 3-wide door on the far side clear, and the wide opening that faces the Hub.',
       'Layer 6: lay the second floor around the ladder hole in the corner. Place the ladder as you go up.',
       'Put torches on both floors, then raise the second story.',
+      ...(s.key === 'stonemason' ? ['Layers 12 and 18: lay the third and fourth floors the same way. Light each one before you go higher.'] : []),
       ...(s.key === 'redstone' ? ['Layer 12: lay the third floor the same way, light it, and raise the last story.'] : []),
     ],
     check: 'The opening facing the Hub should line up with the Hub’s own opening. Check this before you go on to the bridge.',
@@ -34,16 +36,18 @@ const shopPhases = SHOPS.flatMap((s) => [
       'Place each layer from the floor up. Put the sticky piston in before the observer it pushes, and the lectern’s book in while you can still reach it.',
       'Put a book and quill with 15 pages in each lectern and turn it to page 9.',
       'Lock the empty slots in each crafter, using the settings below.',
-      s.key === 'sawmill' ? 'Leave the inputs alone. The rails fill them.' : 'Fill the barrels. For a lane crafter, lane 1 is the one nearest the crafter.',
+      ...(s.key === 'sawmill' || s.key === 'stonemason' ? ['Each small crafter has a chiseled bookshelf beside it. Put one book in the bottom middle slot, and nothing else. It keeps about 600 items in the shop’s barrel before any go to storage.'] : []),
+      ...(s.key === 'stonemason' ? ['In each filter hopper, put 41 of the crafter’s ingredient in the first slot. Fill the other four slots with one renamed stick each, all with different names.'] : []),
+      s.key === 'sawmill' ? 'The rails fill the inputs. To get signs, fences, barrels and scaffolding going sooner, put a stack of each ingredient in their droppers yourself.' : s.key === 'stonemason' ? 'The line fills these by itself. Only the blast furnace crafter is filled by hand for now.' : 'Fill the barrels. For a lane crafter, lane 1 is the one nearest the crafter.',
       'Put one full recipe in each lane crafter by hand. It holds that until every lane has stock, then keeps itself going.',
       'Flip the lever last. A crafter that starts before its lectern shows page 9 crafts the wrong thing and jams.',
     ],
     check: 'Each one should craft, then stop by itself when its output barrel is about 80% full. If one jams, switch it off, empty the crafter, check the page and the locked slots, and start it again.',
-    gather: 'Each crafter also needs a 15-page book and quill, which isn’t in the list. ' + (s.key === 'sawmill' ? 'The lane crafters have hoppers on top instead of barrels, for the rails.' : 'Barrels are filled by hand for now. The rails from the bus come later.'),
+    gather: 'Each crafter also needs a 15-page book and quill, which isn’t in the list. ' + (s.key === 'sawmill' ? 'The lane crafters have hoppers on top instead of barrels, for the rails.' : s.key === 'stonemason' ? 'You need 35 books, 41 filter items for each of the 35 crafters, and 140 renamed sticks.' : 'Barrels are filled by hand for now. The rails from the bus come later.'),
   },
   {
     key: `${s.key}-roof`, group: s.name, name: 'Roof', access: s.high,
-    steps: [`Layer ${s.key === 'redstone' ? 18 : 12}: close the top of the building. Light the top floor first.`, s.roof, 'Take the scaffolding down from the top.'],
+    steps: [`Layer ${{ redstone: 18, stonemason: 24 }[s.key] || 12}: close the top of the building. Light the top floor first.`, s.roof, 'Take the scaffolding down from the top.'],
     check: 'Look at it from the Hub side and the far side. Stairs placed by Easy Place sometimes face the wrong way.',
     gather: 'Check the layer list below and carry one or two layers at a time.',
   },
@@ -62,8 +66,8 @@ const shopPhases = SHOPS.flatMap((s) => [
     key: 'sawmill-rails', group: s.name, name: 'Rails', access: 'Needs the Hub’s filter line and the bridge. The second-floor tracks run in the attic floor, so get up there through the roof space.',
     steps: [
       'Place the hoppers, track beds and the launch clock first. Every hopper has a direction, so sneak and check each one.',
-      `Lay one lane at a time, from the Hub to its far end, in this order: ${LANES.map(l => l.name.toLowerCase()).join(', ')}. Lanes next to each other tangle if you lay them side by side.`,
-      `Put ${CLOCK_ITEMS} of any item in one hopper of the clock.`,
+      `Lay one lane at a time, from the Hub to its far end, in this order: ${LANES.filter(l => l.shop === 'sawmill').map(l => l.name.toLowerCase()).join(', ')}. Lanes next to each other tangle if you lay them side by side.`,
+      `Put ${clockItems('Sawmill, planks express')} of any item in one hopper of the clock. It has to be a different number from the Hub’s clocks.`,
       'Put exactly one chest minecart on each lane. Two on a lane will jam.',
       'Fill the two planks barrels in the Hub once by hand, so nothing waits on the first planks.',
       'Keep the logs, bamboo and string barrels in the Hub stocked until the farms are hooked up.',
@@ -71,12 +75,25 @@ const shopPhases = SHOPS.flatMap((s) => [
     check: 'About every 40 seconds the carts at the Hub should leave together, and all of them should come back.',
     gather: '10 chest minecarts, which aren’t in the list. The powered rails take most of the gold.',
   }] : []),
+  ...(s.key === 'stonemason' ? [{
+    key: 'stonemason-rails', group: s.name, name: 'Stone line and rails', access: 'Needs the crafters and the bridge. Work from the top floor down, the way the items go.',
+    steps: [
+      'Run the hopper line from the top: along one wall and back along the other on each floor, then down to the next. Sneak and check every direction.',
+      'Add the four hoppers under each crafter. They drop what it makes into the line one floor down.',
+      'Under the dust that runs over those hoppers, the floor is glass. Keep it glass, or the line below locks up.',
+      `Fill the clocks: ${clockItems('Stonemason, top')} of any item in the one at the top, ${clockItems('Stonemason, ground floor')} in the one by the track on the ground floor, and ${clockItems('Stonemason, valve 1')} in the valve clock on each floor.`,
+      'Lay both lanes from the Hub to the shop, one at a time, and put one chest minecart on each.',
+      'Fill the barrel over the Hub’s second floor with stone, cobblestone, cobbled deepslate, quartz, smooth stone and smooth quartz.',
+    ],
+    check: 'Two things to look for: the carts wait at both ends until a clock sends them off, and each filter still has its 41 items after an hour.',
+    gather: '2 chest minecarts. Each floor has a lever by its valve clock. Leave it off for a slow, even trickle to storage, or switch it on to send everything above the shop’s stock at once.',
+  }] : []),
 ]);
 
 export const guide = {
   size: [158, 45, 158],
   offset: [-79, 0, -79],
-  intro: 'A 158 × 158 site, about 65,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of phases. Start with the Sawmill: it’s the first one that runs by itself, from logs, bamboo and string to 15 finished items. The shops hold 91 autocrafters, one per recipe.',
+  intro: 'A 158 × 158 site, about 78,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of phases. Start with the Sawmill: it’s the first one that runs by itself, from logs, bamboo and string to 15 finished items. The Stonemason is next: put stone in one barrel and it makes 35 items. Both keep stock in the shop first and send the rest to the Hub’s storage. The shops hold 91 autocrafters, one per recipe.',
   site: 'Pick flat ground at least 158 blocks each way, with 45 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
   phases: [
     {
@@ -168,7 +185,7 @@ export const guide = {
   ],
   phaseOf(x, y, z, state) {
     if (!railsKnown()) buildCraftorio();
-    const part = inRails(x, y, z); if (part) return part === 'hub' ? 'hub-line' : 'sawmill-rails';
+    const part = inRails(x, y, z); if (part) return part === 'hub' ? 'hub-line' : `${part}-rails`;
     if (inCrafter(x, y, z)) return `${BUILDINGS.slice(1).find(bd => x > bd.x0 && x < bd.x0 + bd.w && z > bd.z0 && z < bd.z0 + bd.d).key}-crafters`;
     const b = baseId(state), rail = /rail$/.test(b);
     const r = Math.hypot(x + .5, z + .5), at = (cx, cz) => Math.hypot(x - cx, z - cz) <= 14.5;
