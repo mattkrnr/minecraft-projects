@@ -104,7 +104,7 @@ export const pieces = () => [...shops(),
   { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
 
 export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ),
-  ...beltClockItems().map(({ at: [x, y, z], count }) => ({ x: x + OX, y, z: z + OZ, block: 'hopper', items: [[0, 'cobblestone', 64], [1, 'cobblestone', count - 64]] })), ...goldExtras()];
+  ...beltClockItems().map(({ at: [x, y, z], count }) => ({ x: x + OX, y, z: z + OZ, block: 'hopper', items: Array.from({ length: Math.ceil(count / 64) }, (_, i) => [i, 'cobblestone', Math.min(64, count - 64 * i)]) })), ...goldExtras()];
 /** The nugget crafter's filter, book and signals. */
 function goldExtras() {
   const f = FARMS.find(f => f.key === 'gold'), o = [f.x[0] + OX + GOLD.crafter[0], GOLD.crafter[1], f.z[0] + OZ + GOLD.crafter[2]];

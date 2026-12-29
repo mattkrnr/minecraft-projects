@@ -19,7 +19,7 @@ export const BELTS = [
   { name: 'Southwest belt', to: 'mix', path: [[W, RAIL, -2], [W, RAIL, SOUTH], [-29, RAIL, SOUTH], [-29, RAIL, 30], [-29, 13, 25], [-29, 13, 12]] },
   { name: 'Overflow to the annex', far: true, path: [[-84, 14, 90], [-84, 14, 84], [-34, 14, 84], [-34, 14, -10]] },
 ];
-export const BELT_CLOCK = 97;
+export const BELT_CLOCK = 230; // long enough to empty a cart that ten hoppers a farm have filled
 export function beltCells(path) {
   const out = [path[0]];
   for (const [X, Y, Z] of path.slice(1)) { let [x, y, z] = out[out.length - 1]; while (x !== X || z !== Z) { x += Math.sign(X - x); z += Math.sign(Z - z); y += Math.sign(Y - y); out.push([x, y, z]); } }
