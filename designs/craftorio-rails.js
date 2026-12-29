@@ -167,7 +167,9 @@ function hubLine(set) {
   // Leftovers: around the end of the line and back east.
   set(west, y, z, hop('north')); set(west, y, z - 1, hop('north')); set(west, y, z - 2, hop('down'));
   // They join the mix: later shops need sticks, chests, slabs and string too.
-  for (let x = west; x < 20; x++) set(x, y - 1, z - 2, hop('east')); for (let q = z - 2; q < -4; q++) set(20, y - 1, q, hop('south'));
+  for (let x = west; x < 20; x++) set(x, y - 1, z - 2, hop('east')); for (let q = z - 2; q < -5; q++) set(20, y - 1, q, hop('south'));
+  // Down beside the barrel's own column and into the side of the cart, so neither can hold up the other.
+  for (let q = y - 1; q > 8; q--) set(20, q, -5, hop('down')); set(20, 8, -5, hop('south'));
   // The mix starts at a barrel over the stone lane. The farm belts end there, and it's where you drop things off by hand.
   for (let q = y - 1; q >= 9; q--) set(20, q, -4, hop('down')); set(20, y, -4, 'barrel[facing=up,open=false]');
   for (const f of FILTERS) {
