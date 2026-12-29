@@ -1,21 +1,20 @@
-// Craftorio with Farms: the Craftorio site plus every farm that feeds it. Farms marked `works` are real
-// machines (craftorio-machines.js, and the Ruin's smelter); the rest are true-to-size shapes for now.
+// Craftorio with Farms: the Craftorio site plus every farm that feeds it. Every farm is a
+// real machine: craftorio-machines.js, craftorio-farmworks.js, and the Ruin's smelter. `tested` ones ran on a 26.4 server.
 //
 // Same world coords as craftorio.js: x east, z south, y up, Hub centered on (0, 0).
 //   corners   mob and golem towers, inside the square the belt makes around the round loop
 //   sides     crop farms, tree, cobblestone, smelter, witch hut
 //   far south a separate plot standing in for the Nether
-// Belts: four mixed lines at y=8, one per corner. Each collects its farms and runs into the Hub's upper
-// floor, since everything goes through the sorters anyway.
+// Belts (craftorio-belts.js): four mixed lines at y=8, one per corner. Each passes its farms and runs into the Hub.
 import { Model } from '../model.js';
 import { buildCraftorio, pieces as shops } from './craftorio.js';
-import { siteExtras } from './craftorio-crafters.js';
+import { siteExtras, crafterExtras, filteredCrafter } from './craftorio-crafters.js';
 import { railExtras } from './craftorio-rails.js';
 import { smelter } from './ruin.js';
 import { hop, placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
-import { cobbleFarm, treeFarm, kelpFarm, drownedTower, witchFarm, goldFarm, barterFarm, blazeFarm, portalCatch } from './craftorio-farmworks.js';
-import { belts } from './craftorio-belts.js';
+import { cobbleFarm, treeFarm, kelpFarm, drownedTower, witchFarm, goldFarm, barterFarm, blazeFarm, portalCatch, GOLD } from './craftorio-farmworks.js';
+import { belts, beltClockItems } from './craftorio-belts.js';
 
 const OX = 124, OZ = 124, SIZE = [248, 64, 306];
 const SITE = 79;             // buildCraftorio() trims to a box that starts at (-79, -79)
@@ -29,31 +28,40 @@ const WATER = 'water[level=0]';
 // Rectangles are inclusive. `spawn` is the box of floors where hostile mobs have to spawn.
 // zone: main = runs from the AFK spot, hands = you stand at it, nether = the other dimension.
 export const FARMS = [
-  { key: 'creeper', name: 'Creeper farm', item: 'Gunpowder, plus string from spiders', zone: 'main', works: true, x: [58, 79], z: [-79, -58], h: 47, spawn: [28, 44],
+  { key: 'creeper', name: 'Creeper farm', item: 'Gunpowder, plus string from spiders', zone: 'main', works: true, tested: true, x: [58, 79], z: [-79, -58], h: 47, spawn: [28, 44],
     setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
-  { key: 'mob', name: 'Spider / mob farm', item: 'String, plus bones, arrows, gunpowder and rotten flesh', zone: 'main', works: true, x: [-80, -59], z: [-79, -58], h: 47, spawn: [28, 44],
+  { key: 'mob', name: 'Spider / mob farm', item: 'String, plus bones, arrows, gunpowder and rotten flesh', zone: 'main', works: true, tested: true, x: [-80, -59], z: [-79, -58], h: 47, spawn: [28, 44],
     setup: ['Put a water bucket in all 60 dispensers.', 'Put 12 of any one item in one hopper of each ground clock. There are two clocks, one per side.', 'Water should come out on one pulse and go back in on the next.'] },
-  { key: 'drowned', name: 'Drowned farm', item: 'Copper ingots', zone: 'main', works: true, x: [-80, -59], z: [58, 79], h: 47, spawn: [28, 44], note: 'Zombies fall into a water tank and turn into drowned, so it works away from an ocean.' },
-  { key: 'iron', name: 'Iron farm', item: 'Iron ingots, plus poppies', zone: 'main', works: true, x: [55, 79], z: [58, 79], h: 46, rate: 'Up to about 650 an hour from two cells',
+  { key: 'drowned', name: 'Drowned farm', item: 'Copper ingots', zone: 'main', works: true, tested: true, x: [-80, -59], z: [58, 79], h: 47, spawn: [28, 44], rate: 'Slow: about 10 ingots an hour while you stand there',
+    setup: ['Put a water bucket in all 60 dispensers, and 12 of any item in each of the two clocks, in the hopper next to the redstone block.', 'Drink nothing, wear armor, and stand at the low gap on the west side.', 'Give the zombies a minute to turn into drowned before you swing, or they die as zombies.', 'Every so often climb the ladder on the east side and clear the spiders and witches from the high gap.'], note: 'Zombies fall into water and turn into drowned, so it works away from an ocean. Copper only drops when you do the killing.' },
+  { key: 'iron', name: 'Iron farm', item: 'Iron ingots, plus poppies', zone: 'main', works: true, tested: true, x: [55, 79], z: [58, 79], h: 46, rate: 'About 300 an hour from two cells',
     setup: ['Put 3 villagers in each glass pod and an adult zombie in the cell behind the shutter.', 'Name-tag both zombies so they don’t despawn.', 'Watch the first dusk: the shutters should close, all the villagers should lie down, then the shutters open again.', 'If players on the server skip the night right at dusk, villagers can miss their sleep and iron pauses until the next night.'] },
-  { key: 'tree', name: 'Tree farm', item: 'Logs', zone: 'hands', works: true, x: [-43, -18], z: [-111, -86], h: 9 },
-  { key: 'bamboo', name: 'Bamboo farm', item: 'Bamboo', zone: 'main', works: true, x: [8, 37], z: [-101, -86], h: 25, rate: 'About 11,800 an hour',
-    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the west end.'] },
-  { key: 'smelter', name: 'Super smelter', item: 'One storey each for stone, smooth stone, glass and smooth quartz', zone: 'main', works: true, x: [86, 97], z: [-42, -11], h: 32, rate: 'Up to 5,760 items an hour per storey, 23,040 in all',
+  { key: 'tree', name: 'Tree farm', item: 'Logs', zone: 'hands', works: true, tested: true, x: [-43, -18], z: [-111, -86], h: 9, rate: 'About 110 logs from one round of 16 trees',
+    setup: ['Lay one rail loop at a time and put a hopper minecart on each of the 12.', 'Plant the saplings and light the edges, then come back with an axe.', 'Chop from the ground up. Take saplings back from storage to replant.'] },
+  { key: 'bamboo', name: 'Bamboo farm', item: 'Bamboo', zone: 'main', works: true, tested: true, x: [8, 37], z: [-101, -86], h: 25, rate: 'About 11,800 an hour',
+    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads through one of three hoppers at the east end, onto the belt’s line.'] },
+  { key: 'smelter', name: 'Super smelter', item: 'One storey each for stone, smooth stone, glass and smooth quartz', zone: 'main', works: true, tested: true, x: [86, 97], z: [-42, -11], h: 32, rate: 'Up to 5,760 items an hour per storey; the pipe out carries about 9,000',
     setup: ['Put a hopper minecart on each parking rail, two per storey: one for items, one for fuel.', 'Fill the item chest and the fuel chest, then press the start button once.', 'Keep one storey to one material.'] },
-  { key: 'kelp', name: 'Kelp farm', item: 'Kelp, for smelter fuel', zone: 'main', works: true, x: [86, 101], z: [6, 28], h: 31 },
-  { key: 'cobble', name: 'Cobblestone generator', item: 'Cobblestone', zone: 'hands', works: true, x: [86, 99], z: [36, 49], h: 7 },
-  { key: 'witch', name: 'Witch farm', item: 'Redstone dust', zone: 'main', works: true, x: [-28, -10], z: [86, 104], h: 42, spawn: [2, 8], witch: true, note: 'Has to sit exactly on a real swamp hut, so the hut decides where the whole site goes.' },
-  { key: 'portal', name: 'Nether portal', item: 'Gold, quartz and blaze rods arrive here', zone: 'link', works: true, x: [14, 24], z: [86, 94], h: 9 },
-  { key: 'wheat', name: 'Villager wheat farm', item: 'Wheat, plus seeds', zone: 'main', works: true, x: [-110, -87], z: [-42, -19], h: 19, rate: 'Roughly 1,000 an hour from 12 fields',
+  { key: 'kelp', name: 'Kelp farm', item: 'Kelp, for smelter fuel', zone: 'main', works: true, tested: true, x: [86, 101], z: [6, 28], h: 31, rate: 'About 700 dried kelp an hour',
+    setup: ['Pour water on the top layer of both kelp rows on every floor, and at both ends of the channel between them.', 'Fill the two barrels beside the smokers with coal or dried kelp blocks.', 'The pistons harvest at sunrise and sunset.'] },
+  { key: 'cobble', name: 'Cobblestone generator', item: 'Cobblestone', zone: 'hands', works: true, tested: true, x: [86, 99], z: [36, 49], h: 7, rate: 'As fast as you can mine; each block is back in about two seconds',
+    setup: ['Pour the water first, then the lava.', 'Stand on the walkway and mine along the row. A few drops burn, about one in seven.'] },
+  { key: 'witch', name: 'Witch farm', item: 'Redstone dust', zone: 'main', works: true, tested: true, x: [-28, -10], z: [86, 104], h: 42, spawn: [2, 8], witch: true,
+    setup: ['Clear the hut, but don’t move the floors: witches only spawn inside its old box.', 'Put a water bucket in all 9 dispensers and 12 of any item in the clock.', 'Fill the bubble wall with water, then break and place the soul sand under it once so the bubbles start.', 'Light up everything else within 128 blocks, or other mobs use up the spawns.'], note: 'Has to sit exactly on a real swamp hut, so the hut decides where the whole site goes.' },
+  { key: 'portal', name: 'Nether portal', item: 'Gold, quartz and blaze rods arrive here', zone: 'link', works: true, tested: true, x: [14, 24], z: [86, 94], h: 9,
+    setup: ['Light both portals. Their positions have to match: divide the Overworld x and z by 8.', 'Put one hopper minecart on the loop under the floor.', 'Items only come through while you’re in the Nether, because that’s when the Nether farms run.'] },
+  { key: 'wheat', name: 'Villager wheat farm', item: 'Wheat, plus seeds', zone: 'main', works: true, tested: true, x: [-110, -87], z: [-42, -19], h: 19, rate: 'Roughly 1,000 an hour from 12 fields',
     setup: ['Put one jobless villager in each of the 12 fields. Break two glass blocks to get him in, then seal it.', 'Before he takes the composter, throw him 8 stacks of wheat seeds so he can’t pick up wheat.', 'Put one hopper minecart on each of the 60 loops and give it a push.'] },
   { key: 'annex', name: 'Sorting annex', item: 'Room for 216 more item types, on top of the Hub’s 120', zone: 'sort', works: true, x: [-112, -87], z: [86, 111], h: 18,
-    setup: ['Spawn golems in each bay, the same as in the Hub.', 'Put one of an item in a chest to claim that chest for it.', 'Anything no chest has claimed ends in the Misc barrel on the bottom floor.'], note: 'The lift from the Hub’s Misc barrels to the overhead belt comes with the belts phase.' },
-  { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', works: true, x: [-102, -87], z: [6, 37], h: 25, rate: 'About 1,800 an hour',
-    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads into one of the three barrels at the north end.'] },
-  { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', works: true, x: [-38, -8], z: [136, 165], h: 47 },
-  { key: 'barter', name: 'Bartering station', item: 'Nether quartz', zone: 'nether', works: true, x: [-3, 8], z: [144, 157], h: 8 },
-  { key: 'blaze', name: 'Blaze farm', item: 'Blaze rods', zone: 'nether', works: true, x: [16, 34], z: [141, 159], h: 14, note: 'Has to be built around a real fortress spawner, and you stand within 16 blocks of it.' },
+    setup: ['Spawn golems in each bay, the same as in the Hub.', 'Put one of an item in a chest to claim that chest for it.', 'Anything no chest has claimed ends in the Misc barrel on the bottom floor.'], note: 'A cart on the track above the west bridge brings over what the Hub has no chest for.' },
+  { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', works: true, tested: true, x: [-102, -87], z: [6, 37], h: 25, rate: 'About 1,800 an hour',
+    setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads through one of three hoppers at the north end, onto the belt’s line.'] },
+  { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', works: true, tested: true, x: [-38, -8], z: [136, 165], h: 47, rate: 'About 180 ingots an hour, half of them for the piglins',
+    setup: ['Build it on top of the Nether roof, in Nether wastes. Check the biome with F3 at the height of the magma floor.', 'Fill the filter hopper with 41 gold nuggets and 4 renamed sticks. Set the lectern to page 9 of a 15-page book, then flip the lever.', 'Put 50 of any item in the clock on the deck.', 'Wait on a pillar straight above, about 60 blocks over the magma. Any lower and the caves under the roof use up the spawns.'] },
+  { key: 'barter', name: 'Bartering station', item: 'Nether quartz', zone: 'nether', works: true, tested: true, x: [-3, 8], z: [144, 157], h: 8, rate: 'One trade per piglin every 8 seconds, as long as there’s gold',
+    setup: ['Lead one adult piglin into each of the four cells and name-tag it.', 'Put 10 of any item in the clock.', 'Junk comes too: potions, boots, obsidian and blackstone. Give those a chest in the annex.'] },
+  { key: 'blaze', name: 'Blaze farm', item: 'Blaze rods', zone: 'nether', works: true, tested: true, x: [16, 34], z: [141, 159], h: 14, rate: 'About 150 rods an hour with a good sword',
+    setup: ['Build it around a real fortress spawner, which has to end up in the middle of the room.', 'Lay one rail loop at a time and put a hopper minecart on each of the 3.', 'Drink Fire Resistance, step in through the door and fight from there. Rods only drop when you do the killing.'] },
 ];
 
 // Reserved plots, outlined in white. farm: inside the mob range, so any farm fits. shop: corners just past
@@ -76,14 +84,14 @@ export function reach(f) {
 /** What the 3D view lists under the model. Boxes are in model coords. */
 export const places = () => [
   { name: 'AFK spot', kind: 'afk', lo: [OX - 5, 46, OZ - 5], hi: [OX + 14, 54, OZ + 5], text: `Glass cabin above the Hub’s dome; you stand at y ${AFK[1]}. Every farm marked “from AFK spot” is in range. The dotted lime ring on the ground is the ${REACH}-block limit for hostile mobs.` },
-  { name: 'Craftorio', kind: 'site', lo: [OX - 79, 0, OZ - 79], hi: [OX + 78, 44, OZ + 78], text: 'The factory, unchanged. Four belts bring the farms into the Hub’s upper floor.' },
+  { name: 'Craftorio', kind: 'site', lo: [OX - 79, 0, OZ - 79], hi: [OX + 78, 44, OZ + 78], text: 'The factory, unchanged. Four belts bring what the farms make into the Hub, and one more takes what storage has no room for to the annex.' },
   ...FARMS.map(f => {
     const w = f.x[1] - f.x[0] + 1, d = f.z[1] - f.z[0] + 1, r = reach(f);
     const where = f.zone === 'main' ? `Runs from AFK spot: farthest corner is ${f.spawn ? `${r.blocks} of ${REACH}` : r.flat} blocks away, needs simulation distance ${r.chunks}+.`
       : f.zone === 'hands' ? 'Semi-manual: you stand at the yellow block to work it.'
       : f.zone === 'sort' ? 'Takes over whatever the Hub’s own sorters don’t recognize.'
       : f.zone === 'nether' ? 'In the Nether, so it doesn’t run while you’re at the main AFK spot.' : 'Belt link to the Nether plot.';
-    return { name: f.name, kind: f.zone, works: !!f.works, setup: f.setup, lo: [f.x[0] + OX, 0, f.z[0] + OZ], hi: [f.x[1] + OX, f.h, f.z[1] + OZ], text: `${f.item}. ${w} × ${d}, ${f.h} tall. ${f.works ? '' : 'Shape only so far. '}${f.rate ? f.rate + '. ' : ''}${where}${f.note ? ' ' + f.note : ''}` };
+    return { name: f.name, kind: f.zone, works: !!f.works, tested: !!f.tested, setup: f.setup, lo: [f.x[0] + OX, 0, f.z[0] + OZ], hi: [f.x[1] + OX, f.h, f.z[1] + OZ], text: `${f.item}. ${w} × ${d}, ${f.h} tall. ${f.rate ? f.rate + '. ' : ''}${where}${f.note ? ' ' + f.note : ''}` };
   }),
   ...ROOM.map(r => ({ name: r.name, kind: 'room', lo: [r.x[0] + OX, 0, r.z[0] + OZ], hi: [r.x[1] + OX, 12, r.z[1] + OZ],
     text: `Empty ${r.x[1] - r.x[0] + 1} × ${r.z[1] - r.z[0] + 1} plot next to a belt. ${r.kind === 'farm' ? 'Inside the mob range, so any overworld farm can go here.' : 'Outside the mob range but still loaded, so use it for a new shop or more sorters, not a mob farm.'}` })),
@@ -95,7 +103,13 @@ export const pieces = () => [...shops(),
     group: f.zone === 'nether' ? 'Nether farms' : ['smelter', 'annex', 'portal'].includes(f.key) ? 'Smelting, sorting and travel' : 'Overworld farms' })),
   { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
 
-export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ)];
+export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ),
+  ...beltClockItems().map(({ at: [x, y, z], count }) => ({ x: x + OX, y, z: z + OZ, block: 'hopper', items: [[0, 'cobblestone', 64], [1, 'cobblestone', count - 64]] })), ...goldExtras()];
+/** The nugget crafter's filter, book and signals. */
+function goldExtras() {
+  const f = FARMS.find(f => f.key === 'gold'), o = [f.x[0] + OX + GOLD.crafter[0], GOLD.crafter[1], f.z[0] + OZ + GOLD.crafter[2]];
+  return crafterExtras({ filtered: true, locked: [], origin: o, inputs: [{ item: 'Gold nugget', at: [o[0] + 3, o[1] + 4, o[2] + 1] }] }, (set) => filteredCrafter(placed({ set }, o, 0)));
+}
 
 export function buildCraftorioFarms(M = Model) {
   const m = new M(...SIZE);

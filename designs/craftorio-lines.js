@@ -50,7 +50,7 @@ export const LINE_LAYOUT = [
 const PARTS = ['Iron nugget', 'Torch', 'Redstone torch'];
 /** Clocks, in world coords. The valve clock is slow: one item per crafter every two minutes or so goes on to storage. */
 export const lineClocks = () => Object.entries(LINE_SHOPS).flatMap(([part, s]) => [
-  { name: `${part}, parts`, at: [-18, 0, 33], items: 20 }, { name: `${part}, ground row`, at: [-11, 0, 33], items: 289 }, { name: `${part}, cart`, at: [4, 0, 33], items: 77 }, { name: `${part}, valves`, at: [12, 0, 33], items: 300 },
+  { name: `${part}, parts`, at: [-18, 0, 33], items: 20 }, { name: `${part}, ground row`, at: [-11, 0, 33], items: 289 }, { name: `${part}, cart`, at: [4, 0, 33], items: 210 }, { name: `${part}, valves`, at: [12, 0, 33], items: 300 },
 ].map(c => ({ ...c, part, k: s.k, at: toWorld(part, c.at) })));
 
 /** Every hopper of the line, in shop coords. */

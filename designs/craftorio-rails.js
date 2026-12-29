@@ -61,16 +61,16 @@ export const FILTERS = [
 
 // ---------- launch clocks ----------
 // A hopper clock (craftorio-machines.js) whose observer sends one short pulse each time it swings, about every
-// 40 seconds with 100 items in it. The pulse powers the stop blocks behind waiting carts, which launches them.
-export const CLOCK_ITEMS = 100;
+// 90 seconds with 220 items in it. The longer a cart waits, the more it moves per trip. The pulse powers the stop blocks behind waiting carts, which launches them.
+export const CLOCK_ITEMS = 220;
 // A shop's clock holds fewer items than the Hub's. With equal ones a cart could reach the shop just before every pulse
 // and leave again with one item, trip after trip.
 export const CLOCKS = [
   { name: 'Hub, second floor', part: 'hub', at: [-5, 7, 2], k: 2 },
   { name: 'Hub, ground floor', part: 'hub', at: [-21, 0, -11], k: 3 },
-  { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 87 },
-  { name: 'Stonemason, top', part: 'stonemason', at: [56, 24, 7], k: 1, items: 83 },
-  { name: 'Stonemason, ground floor', part: 'stonemason', at: [57, 0, -18], k: 1, items: 71 },
+  { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 180 },
+  { name: 'Stonemason, top', part: 'stonemason', at: [56, 24, 7], k: 1, items: 205 },
+  { name: 'Stonemason, ground floor', part: 'stonemason', at: [57, 0, -18], k: 1, items: 190 },
   // One valve per Stonemason floor: each pulse lets about one block per crafter go on to storage, so the first recipe on
   // the line can't use up the stone for the rest.
   ...[0, 1, 2, 3].map(f => ({ name: `Stonemason, valve ${f + 1}`, part: 'stonemason', valve: true, at: [56, 6 * f, 14], k: 1, items: 77 })),
