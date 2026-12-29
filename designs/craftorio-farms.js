@@ -59,7 +59,7 @@ export const FARMS = [
 // Reserved plots, outlined in white. farm: inside the mob range, so any farm fits. shop: corners just past
 // the mob range but still loaded, for new shops or more sorting.
 export const ROOM = [
-  { name: 'Farm plot A', kind: 'farm', x: [46, 58], z: [-103, -88] }, { name: 'Farm plot B', kind: 'farm', x: [-61, -51], z: [-102, -88] },
+  { name: 'Farm plot A', kind: 'farm', x: [46, 58], z: [-103, -88] }, { name: 'Farm plot B', kind: 'farm', x: [-61, -52], z: [-101, -88] },
   { name: 'Farm plot C', kind: 'farm', x: [-53, -37], z: [88, 105] }, { name: 'Farm plot D', kind: 'farm', x: [30, 52], z: [88, 106] },
   { name: 'Farm plot E', kind: 'farm', x: [-104, -87], z: [41, 56] }, { name: 'Farm plot F', kind: 'farm', x: [-101, -88], z: [-61, -51] }, { name: 'Farm plot G', kind: 'farm', x: [86, 101], z: [-60, -45] },
   { name: 'Shop plot NE', kind: 'shop', x: [86, 111], z: [-112, -87] }, { name: 'Shop plot NW', kind: 'shop', x: [-112, -87], z: [-112, -87] },

@@ -1,15 +1,14 @@
 // The belts of Craftorio with Farms. World coords, like craftorio-farms.js.
 //
 // Four lanes, one per corner of the site, each with one chest minecart bouncing between a far end and the Hub. Farms hang
-// four hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip, none can
+// ten hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip, none can
 // flood the line, and a farm that's full just waits. At the Hub the cart stops over a hopper until a clock sends it off.
 // Lanes from the north carry wood and go to the start of the Hub's filter line; the south ones go straight to the mix.
 import { hop, clock, placed } from './craftorio-machines.js';
 import { gate } from './craftorio-farmworks.js';
 
-const DEEP = 'polished_deepslate', COPPER = 'waxed_cut_copper', SMOOTH = 'smooth_stone', GLASS = 'glass', S = 'side', RAIL = 8;
+const DEEP = 'polished_deepslate', COPPER = 'waxed_cut_copper', SMOOTH = 'smooth_stone', S = 'side', RAIL = 8;
 const N = -83, SOUTH = 82, E = 82, W = -83; // the belt square
-const water = (l) => `water[level=${l}]`;
 const DIRS = { '1,0': 'east', '-1,0': 'west', '0,1': 'south', '0,-1': 'north' };
 const way = (a, b) => DIRS[`${Math.sign(b[0] - a[0])},${Math.sign(b[2] - a[2])}`];
 
@@ -69,42 +68,48 @@ function pipe({ set }, pts, into) {
 
 // ---------- pump and lift ----------
 /** A dropper at (0, 1, 0) facing +z that fires at hopper speed while there is something in it. The wiring lies on the
- *  side `m` points to (+x or -x); items come in from the other side. */
-export function pump({ set }, m = 1) {
+ *  side `m` points to (+x or -x); items come in from the other side, or for a lift from the front. */
+export function pump({ set }, m = 1) { // the second repeater brings the side signal back to 15, or a full dropper would stop the clock
   const o = m > 0 ? 'east' : 'west', b = m > 0 ? 'west' : 'east', w = (q) => `redstone_wire[${['east', 'north', 'south', 'west'].map(d => `${d}=${q[d] || 'none'}`).join(',')},power=0]`;
   for (let i = 0; i <= 3; i++) for (const z of [-1, 0]) if (i || z) set(m * i, 0, z, SMOOTH);
   set(0, 1, 0, 'dropper[facing=south,triggered=false]'); set(m, 1, 0, `comparator[facing=${b},mode=subtract,powered=false]`); set(2 * m, 1, 0, `repeater[delay=1,facing=${b},locked=false,powered=false]`);
-  set(3 * m, 1, 0, w({ [b]: S, north: S })); set(3 * m, 1, -1, w({ south: S, [b]: S })); set(2 * m, 1, -1, w({ east: S, west: S })); set(m, 1, -1, w({ [o]: S, south: S, [b]: 'up' }));
+  set(3 * m, 1, 0, w({ [b]: S, north: S })); set(3 * m, 1, -1, w({ south: S, [b]: S })); set(2 * m, 1, -1, `repeater[delay=1,facing=${o},locked=false,powered=false]`); set(m, 1, -1, w({ [o]: S, south: S, [b]: 'up' }));
   set(0, 1, -1, SMOOTH); set(0, 2, -1, w({ east: S, west: S }));
 }
-/** Bubble lift: the pump feeds a column at z = 1, and at y = H the water washes everything into a hopper at (0, H - 1, 2). */
+/** Dropper tower: every dropper hands its item to the one above, and a torch tower along the back sets them all off. A hopper
+ *  at (0, H - 1, 0) takes over at the top. When that's full the items simply stay put. A bubble lift would keep going, and
+ *  what floats at the top is gone after five minutes. About one item a second. */
 export function lift(t, H, m = 1, exit = 'south') {
-  const { set } = t; pump(t, m);
-  for (let y = 1; y <= H + 1; y++) { for (const [x, z] of [[-1, 1], [1, 1], ...(y > 1 ? [[0, 0]] : []), [0, 2]]) set(x, y, z, GLASS); if (y <= H) set(0, y, 1, 'bubble_column[drag=false]'); }
-  set(0, 0, 1, 'soul_sand'); set(0, H + 1, 1, GLASS); for (const x of [-1, 1]) set(x, H, 2, GLASS); set(0, H, 3, GLASS); set(0, H + 1, 2, GLASS);
-  set(0, H, 2, water(1)); set(0, H - 1, 2, hop(exit));
+  const { set } = t, b = m > 0 ? 'west' : 'east', o = m > 0 ? 'east' : 'west'; pump(t, m);
+  set(2 * m, 1, 0, `repeater[delay=4,facing=${b},locked=false,powered=false]`); // slow enough for the torches
+  set(0, 2, -1, 'air'); set(0, 1, -1, `repeater[delay=1,facing=${o},locked=false,powered=false]`); set(-m, 0, -1, SMOOTH); set(-m, 0, 0, SMOOTH); set(-m, 1, -1, DEEP);
+  set(m, 1, -1, `redstone_wire[${['east', 'north', 'south', 'west'].map(d => `${d}=${d === 'north' ? 'none' : S}`).join(',')},power=0]`);
+  set(-m, 1, 0, 'redstone_wall_torch[facing=south,lit=true]');
+  for (let y = 1; y <= H - 2; y++) { set(0, y, 0, 'dropper[facing=up,triggered=false]'); if (y > 1) set(-m, y, 0, y % 2 ? `redstone_torch[lit=${y % 4 === 1}]` : DEEP); }
+  set(0, H - 1, 0, hop(exit));
 }
-/** Lift plus four hoppers over the rail at z = 3, running the way `s` points. */
+/** Lift plus ten hoppers over the rail at z = 3, running the way `s` points. */
+export const LOAD = 10;
 function loader(t, m, s) {
-  lift(t, RAIL + 3, m);
-  for (let i = 0; i < 4; i++) { t.set(s * i, RAIL + 2, 3, i === 3 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
+  lift(t, RAIL + 3, m); for (const z of [1, 2]) t.set(0, RAIL + 2, z, hop('south'));
+  for (let i = 0; i < LOAD; i++) { t.set(s * i, RAIL + 2, 3, i === LOAD - 1 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
 }
 
 // Where each farm's lift stands, and the hoppers that bring its items there. side: the edge of the belt square it's outside of.
 export const LOADERS = [
-  { farm: 'smelter', side: 'E', at: -8, m: 1, pipe: [[94, 1, -15], [85, 1, -15], [85, 1, -9]] },
-  { farm: 'kelp', side: 'E', at: 31, m: 1, pipe: [[85, 1, 18], [85, 1, 30]] },
-  { farm: 'cobble', side: 'E', at: 52, m: 1, pipe: [[85, 1, 41], [85, 1, 51]] },
-  { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -86], [69, 1, -86]] },
-  { farm: 'bamboo', side: 'N', at: 39, m: 1, pipe: [[38, 1, -98], [38, 1, -86]] },
-  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, pipe: [[-43, 1, -85], [-45, 1, -85], [-45, 1, -86]] },
-  { farm: 'mob', side: 'N', at: -66, m: 1, pipe: [[-70, 1, -80], [-70, 1, -86], [-67, 1, -86]] },
-  { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-86, 1, -45]] },
-  { farm: 'cane', side: 'W', at: 3, m: 1, pipe: [[-99, 1, 5], [-86, 1, 5], [-86, 1, 4]] },
-  { farm: 'drowned', side: 'S', at: -71, m: 1, pipe: [[-70, 1, 80], [-70, 1, 85]] },
-  { farm: 'witch', side: 'S', at: -31, m: 1, pipe: [[-29, 1, 95], [-29, 1, 85], [-30, 1, 85]] },
-  { farm: 'portal', side: 'S', at: 30, m: -1, s: -1, pipe: [[15, 1, 85], [29, 1, 85]] },
-  { farm: 'iron', side: 'S', at: 58, m: 1, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 85]] },
+  { farm: 'smelter', side: 'E', at: -8, m: 1, pipe: [[94, 1, -15], [84, 1, -15], [84, 1, -8]] },
+  { farm: 'kelp', side: 'E', at: 31, m: 1, s: -1, pipe: [[85, 1, 18], [84, 1, 18], [84, 1, 31]] },
+  { farm: 'cobble', side: 'E', at: 52, m: 1, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
+  { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
+  { farm: 'bamboo', side: 'N', at: 40, m: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
+  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, pipe: [[-43, 1, -85], [-46, 1, -85]] },
+  { farm: 'mob', side: 'N', at: -66, m: 1, pipe: [[-70, 1, -80], [-70, 1, -85], [-66, 1, -85]] },
+  { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
+  { farm: 'cane', side: 'W', at: 3, m: 1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
+  { farm: 'drowned', side: 'S', at: -71, m: 1, pipe: [[-70, 1, 80], [-70, 1, 84], [-71, 1, 84]] },
+  { farm: 'witch', side: 'S', at: -31, m: 1, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
+  { farm: 'portal', side: 'S', at: 30, m: -1, s: -1, pipe: [[15, 1, 85], [15, 1, 84], [30, 1, 84]] },
+  { farm: 'iron', side: 'S', at: 58, m: 1, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
 ];
 const PLACE = { N: (a) => [[a, 0, N - 3], 0], E: (a) => [[E + 3, 0, a], 1], S: (a) => [[a, 0, SOUTH + 3], 2], W: (a) => [[W - 3, 0, a], 3] };
 
@@ -117,14 +122,15 @@ export function belts(t) {
     const [at, k] = PLACE[l.side](l.at); t.m.tag = 'belts';
     loader(placed(t, at, k), l.m, l.s ?? l.m); pipe(t, l.pipe, [at[0], 1, at[2]]);
   }
+  pipe(t, [[-86, 1, -42]], [-85, 1, -42]); // the wheat farm's other half
   // Into the Hub, high along its walls.
   pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -9]], [9, 12, -9]);
   pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
   pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [19, 12, 12]], [20, 12, 12]);
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
-  pipe(t, [[-18, 1, -8], [-25, 1, -8]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
-  pipe(t, [[-26, 15, -10], [-34, 15, -10]], [-34, 14, -10]);
+  pipe(t, [[-18, 1, -8], [-24, 1, -8], [-24, 1, -9], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
+  pipe(t, [[-26, 15, -8], [-34, 15, -8], [-34, 15, -10]], [-34, 14, -10]);
   pipe(t, [[-84, 13, 90], [-90, 13, 90], [-90, 13, 91]], [-90, 12, 91]); set(-90, 12, 91, hop('down')); // onto the annex's first copper chest
   // ---------- Nether ----------
   t.m.tag = 'belts';
