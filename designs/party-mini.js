@@ -1,5 +1,5 @@
 // Minecraft Party Mini: a small board game that runs itself.
-// Phase 1 is one lane: press Roll, and the cart moves 1 to 4 spaces and stops.
+// Phase 1 is one lane: press Roll, and the cart moves 1 to 4 spaces and stops. Phase 2 is the coin bank, party-mini-bank.js.
 //
 // How it works:
 // - Every space has a "stop" rail: a powered rail on a slope. Off, it holds the cart. A short pulse to every stop at
@@ -9,6 +9,7 @@
 // - A coin flip is a dropper holding one stackable and one unstackable item. The hopper reads 1 or 3 depending on which.
 // - A latch blocks the button until the roll is over.
 import { Model } from '../model.js';
+import { placeBank, bankExtras, BANK } from './party-mini-bank.js';
 
 export const RING = 10, SPACES = 8;
 const LX = 12, LZ = 20;                       // lane corner in the build
@@ -116,22 +117,56 @@ function roller(put0) {
   put(-6, 2, 5, 'white_concrete'); put(-7, 2, 5, 'stone_button[face=wall,facing=west,powered=false]');
 }
 
+// Everything that isn't redstone: a lawn over the wiring, a striped tent over the roller, and a star in the middle.
+// It only fills empty cells, so it can't break the machine.
+function dress(m) {
+  const deco = (x, y, z, b) => { if (!m.get(x, y, z)) m.set(x, y, z, b); };
+  const X1 = 1, X2 = 27, Z1 = 18, Z2 = 35;
+  // Space pads, then the lawn around them.
+  for (let n = 0; n < SPACES; n++) for (let a = -1; a <= 1; a++) for (const d of [-2, -3]) { const [x, z] = at(n >> 1, (n % 2 ? 7 : 2) + a, d); deco(x, 2, z, COLORS[n]); }
+  for (let x = X1; x <= X2; x++) for (let z = Z1; z <= Z2; z++) {
+    const edge = x === X1 || x === X2 || z === Z2;
+    // The Roll buttons sit in pockets at this height; they're already placed, so they stay open.
+    deco(x, 2, z, edge ? 'spruce_planks' : 'grass_block[snowy=false]'); if (edge) deco(x, 1, z, 'spruce_planks');
+  }
+  for (const [x, z] of [[X1, Z2], [X2, Z2], [X2, Z1], [X1, Z1]]) { deco(x, 3, z, 'spruce_fence'); deco(x, 4, z, 'lantern[hanging=false,waterlogged=false]'); }
+  // The star, where the winner's 10 coins go.
+  const cx = LX + 5, cz = LZ + 5, G = 'gold_block';
+  for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) deco(cx + x, 3, cz + z, x || z ? 'smooth_quartz_slab[type=bottom,waterlogged=false]' : 'smooth_quartz');
+  for (const [dx, y] of [[-1, 4], [1, 4], [0, 5], [-1, 5], [1, 5], [-2, 6], [-1, 6], [1, 6], [2, 6], [0, 7], [0, 8]]) deco(cx + dx, y, cz, G);
+  deco(cx, 4, cz, 'smooth_quartz'); deco(cx, 6, cz, 'glowstone');
+  // Tent.
+  const stripe = (x) => (x % 4 < 2 ? 'red_wool' : 'white_wool');
+  for (let x = 2; x <= 28; x++) {
+    for (let y = 1; y <= 3; y++) { deco(x, y, 0, stripe(x)); if (y > 1 || x !== LX + 5) deco(x, y, 17, stripe(x)); }
+    for (let z = 0; z <= 17; z++) { const h = Math.min(z, 17 - z, 6); if (z % 17 === 0 || h >= 0) deco(x, 4 + (h >> 1), z, stripe(x)); if (h && !(h & 1)) deco(x, 3 + (h >> 1), z, stripe(x)); }
+  }
+  for (let z = 0; z <= 17; z++) {
+    deco(1, 1, z, 'spruce_planks'); for (let y = 1; y <= 3; y++) deco(28, y, z, 'red_wool');
+    for (let y = 2; y <= 3 + (Math.min(z, 17 - z, 6) >> 1); y++) { deco(2, y, z, 'red_wool'); if (y > 3) deco(28, y, z, 'red_wool'); }
+  }
+}
+
+const BANK_X = 32; // the coin bank stands beside the lane
 export function buildPartyMini(M = Model) {
-  const m = new M(29, 4, 34), put = (x, y, z, b) => m.set(x, y, z, b);
-  m.fill(0, 0, 0, 28, 0, 33, FLOOR);
-  lane(put); roller(put);
+  const m = new M(BANK_X + BANK[0], 9, BANK[2]), put = (x, y, z, b) => m.set(x, y, z, b);
+  m.fill(0, 0, 0, 28, 0, 36, FLOOR); m.fill(BANK_X, 0, 0, BANK_X + BANK[0] - 1, 0, BANK[2] - 1, FLOOR);
+  lane(put); roller(put); dress(m);
+  placeBank((x, y, z, b) => put(x + BANK_X, y, z, b));
   return m;
 }
 export const DROPPERS = [3, 11].map(g => [g - 6 + LX - 4, 1, 4 + LZ - 13]);
 export const CONSOLE = [-7 + LX - 4, 2, 5 + LZ - 13];
 /** What's in the droppers: one stackable and one unstackable item each. */
-export const extras = () => DROPPERS.map(([x, y, z]) => ({ x, y, z, block: 'dropper', items: [[0, 'cobblestone', 1], [1, 'wooden_sword', 1]] }));
+export const extras = () => DROPPERS.map(([x, y, z]) => ({ x, y, z, block: 'dropper', items: [[0, 'cobblestone', 1], [1, 'wooden_sword', 1]] })).concat(bankExtras().map(e => ({ ...e, x: e.x + BANK_X })));
 
 const CART = 'Put a minecart on any sloped rail with a tripwire over it. Its lamp turns on.';
 const FILL = 'Built by hand: put 1 cobblestone and 1 wooden sword in each of the 2 droppers. Pasted in creative, they’re already there.';
 export const places = () => [
-  { name: 'One-lane test', works: true, tested: true, lo: [0, 0, 0], hi: [28, 3, 33], text: 'One lane with 8 spaces. Press any Roll button and the cart moves 1 to 4 spaces by itself, about 6 seconds a roll. Extra presses do nothing until the roll is over.',
+  { name: 'One-lane test', works: true, tested: true, lo: [0, 0, 0], hi: [28, 8, 36], text: 'One lane with 8 spaces. Press any Roll button and the cart moves 1 to 4 spaces by itself, about 6 seconds a roll. Extra presses do nothing until the roll is over.',
     setup: [CART, FILL, 'Riding version: sit in the cart and press the button next to your space.', 'Console version: leave the cart empty and press the button on the white block.'] },
+  { name: 'Coin bank test', works: true, tested: true, lo: [BANK_X, 0, 0], hi: [BANK_X + BANK[0] - 1, 3, BANK[2] - 1], text: 'One player’s coins and stars, with test buttons: green +3, yellow +10, red −3, purple −10, white buys a star for 10. It isn’t connected to the board yet.',
+    setup: ['Pasted in creative: check that the decorated pot has 5 gold nuggets, the dropper facing it has 45, and the hopper under it has 1.', 'Built by hand: put those in yourself, plus 4 wooden swords in the dropper by the white button. Those are the stars.', 'Press one button at a time and let it finish: about 2 seconds for 3 coins, 6 for 10.', 'Coin lamps turn on at 1, 5, 10, 14, 19, 23, 28, 32, 37, 42 and 46 coins. Three lamps means you can buy a star. Star lamps are in the floor.'] },
   { name: 'Board', kind: 'spot', lo: [LX - 2, 0, LZ - 2], hi: [LX + 12, 3, LZ + 12], text: 'Each colored block is a space, with a lamp and a Roll button beside it. The colors are placeholders; spaces don’t pay out yet.' },
   { name: 'Console button', kind: 'spot', lo: [CONSOLE[0], 0, CONSOLE[2] - 1], hi: [CONSOLE[0] + 2, 3, CONSOLE[2] + 1], text: 'The Roll button for playing from outside the board.' },
   { name: 'Coin flips', kind: 'spot', lo: [DROPPERS[0][0] - 1, 0, DROPPERS[0][2] - 2], hi: [DROPPERS[1][0] + 7, 3, DROPPERS[1][2] + 2], text: 'Two droppers decide the roll. The left one is worth 0 or 1 extra spaces, the right one 0 or 2, so 1 to 4 are equally likely.' },

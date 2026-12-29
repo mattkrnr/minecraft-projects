@@ -8,7 +8,7 @@ for (const e of ex) check(id(e.x, e.y, e.z) === e.block, `extra at ${e.x},${e.y}
 for (let n = 0; n < SPACES; n++) { const [x, y, z] = stopAt(n); check(id(x, y, z) === 'powered_rail' && id(x, y + 1, z) === 'tripwire', `space ${n}`); }
 for (const p of places()) check(p.hi.every((v, i) => v < [m.sx, m.sy, m.sz][i]) && p.lo.every(v => v >= 0), `place ${p.name}`);
 m.forEach((x, y, z, p) => { if (/redstone_wire|repeater|comparator|rail/.test(m.palette[p])) check(m.get(x, y - 1, z), `nothing under ${m.palette[p]} at ${x},${y},${z}`); });
-const file = await writeLitematic(m, 'Minecraft Party Mini one-lane test', 'Matt', { extras: ex }), back = (await readLitematic(file.buffer)).model;
+const file = await writeLitematic(m, 'Minecraft Party Mini', 'Matt', { extras: ex }), back = (await readLitematic(file.buffer)).model;
 check(m.sx === back.sx && m.sy === back.sy && m.sz === back.sz && m.cells.every((c, i) => m.palette[c] === back.palette[back.cells[i]]), 'doesn’t survive the file format');
 if (process.argv[2]) writeFileSync(process.argv[2], file);
 console.log([m.sx, m.sy, m.sz].join(' × '), m.materials().map(x => `${x.count} ${x.id}`).join(', '));

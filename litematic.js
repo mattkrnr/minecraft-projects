@@ -153,6 +153,7 @@ function extraTags(m, extras, [ox, oy, oz]) {
       tag.Book = T.comp({ id: T.str('minecraft:writable_book'), count: T.int(1), components: T.comp({ 'minecraft:writable_book_content': T.comp({ pages: T.list(10, Array.from({ length: 15 }, () => T.comp({ raw: T.str('') }))) }) }) });
     }
     if (e.lastSlot !== undefined) tag.last_interacted_slot = T.int(e.lastSlot);
+    if (e.item) tag.item = T.comp({ id: T.str('minecraft:' + e.item[0]), count: T.int(e.item[1]) }); // decorated pot
     if (e.off) tag.disabled_slots = T.ints(e.off);
     tiles.push(T.comp(tag));
   }
