@@ -147,7 +147,7 @@ export function placeRails({ set, get, tag }) {
   cells = new Map();
   const put = (part) => (x, y, z, b) => { tag(`rails:${part}`); set(x, y, z, b); if (/^air/.test(b)) cells.delete(key(x, y, z)); else cells.set(key(x, y, z), part); };
   const hub = put('hub'), saw = put('sawmill'), stone = put('stonemason'), parts = { hub, sawmill: saw, stonemason: stone, compaction: put('compaction'), redstone: put('redstone'), get };
-  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub);
+  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub); alarm(hub);
   const taken = new Set(LANES.flatMap(l => cellsOf(l.path).map(c => key(...c))));
   // The bridges' straight rails run a few blocks into the buildings. Clear the ones no lane uses.
   for (const x of [-4, -3, -2, -1, 0, 1, 2, 3]) for (const y of [1, 8]) for (let z = -37; z <= -34; z++) if (!taken.has(key(x, y, z)) && LANES.some(l => cellsOf(l.path).some(c => c[0] === x && c[1] === y && c[2] === -33))) saw(x, y, z, 'air');
@@ -166,11 +166,9 @@ function hubLine(set) {
   for (let x = 4; x <= east; x++) set(x, y, z - 1, hop('south')); // second unloading strip, beside the first
   // Leftovers: around the end of the line and back east.
   set(west, y, z, hop('north')); set(west, y, z - 1, hop('north')); set(west, y, z - 2, hop('down'));
-  for (let x = west; x < 16; x++) set(x, y - 1, z - 2, hop('east'));
-  // From there south, high over the tracks, and down to the golems' first copper chest.
-  set(16, y - 1, z - 2, hop('east')); for (let q = z - 2; q < 6; q++) set(17, y - 1, q, hop('south'));
-  for (let q = y - 1; q > 2; q--) set(17, q, 6, hop('down')); set(17, 2, 6, hop('west')); set(16, 2, 6, hop('down'));
-  // The mix starts at a barrel over the stone lane, by hand until the farms are hooked up.
+  // They join the mix: later shops need sticks, chests, slabs and string too.
+  for (let x = west; x < 20; x++) set(x, y - 1, z - 2, hop('east')); for (let q = z - 2; q < -4; q++) set(20, y - 1, q, hop('south'));
+  // The mix starts at a barrel over the stone lane. The farm belts end there, and it's where you drop things off by hand.
   for (let q = y - 1; q >= 9; q--) set(20, q, -4, hop('down')); set(20, y, -4, 'barrel[facing=up,open=false]');
   for (const f of FILTERS) {
     const x = f.x;
@@ -260,6 +258,15 @@ function handOver(set) {
   for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); set(-20, 6, 5, hop('west')); for (let z = 5; z > 1; z--) set(-21, 6, z, hop('north')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
   for (let y = 7; y >= 2; y--) set(-2, y, 14, hop('down'));
   for (let y = 7; y >= 2; y--) set(16, y, 7, hop('down')); // the end of the trip: the golems' first chest
+}
+
+// ---------- storage alarm ----------
+// Nothing here ever destroys an item, so a full store backs everything up. A comparator on the very last Misc barrel
+// lights two lamps by the Hub's west wall and rings a bell once it's about a third full.
+function alarm(set) {
+  set(-18, 1, -7, 'comparator[facing=north,mode=compare,powered=false]');
+  for (let x = -18; x > -21; x--) set(x, 1, -5, x === -18 ? dust('north', 'west') : dust('east', 'west')); set(-21, 1, -5, 'repeater[delay=1,facing=east,locked=false,powered=false]');
+  for (const y of [1, 2]) set(-22, y, -5, 'redstone_lamp[lit=false]'); set(-22, 1, -6, 'bell[attachment=single_wall,facing=west,powered=false]');
 }
 
 // ---------- laying a lane ----------

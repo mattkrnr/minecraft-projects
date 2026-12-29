@@ -64,11 +64,10 @@ export function rowFarm(t, { len, crop, wet, accent, light }) {
     }
     for (const [a] of ROW.crops) {
       for (let x = 1; x <= 5; x++) set(x, y, a, hop('west'));
-      if (n) set(0, y, a, hop('down'));
+      set(0, y, a, hop(n ? 'down' : 'west')); // the ground floor's pushes out of the farm
       for (let q = y + 1; q <= y + 5; q++) if (n < ROW.tiers - 1) set(0, q, a, hop('down'));
     }
   }
-  for (const [a] of ROW.crops) set(0, 0, a, BARREL);
   const top = ROW.tiers * ROW.tier; fill(0, top, 0, end, top, 15, 'smooth_stone_slab[type=bottom,waterlogged=false]');
 }
 
@@ -114,7 +113,7 @@ export function flushTower(t, { wall, accent, creepers, outward }) {
   fill(2, top, 2, 19, top, 19, wall); fill(1, top + 1, 1, 20, top + 1, 20, 'deepslate_tile_slab[type=bottom,waterlogged=false]');
   // Kill floor and collection, out to barrels on the belt side.
   const dir = outward < 0 ? 'north' : 'south', out = outward < 0 ? 0 : 21, edge = outward < 0 ? 1 : 20;
-  fill(10, 1, 2, 11, 1, 19, hop(dir)); fill(10, 1, edge, 11, 1, edge, hop(dir)); fill(10, 1, out, 11, 1, out, BARREL);
+  fill(10, 1, 2, 11, 1, 19, hop(dir)); fill(10, 1, edge, 11, 1, edge, hop(dir)); set(10, 1, out, hop(dir)); set(11, 1, out, hop('west'));
   fill(10, 2, 2, 11, 2, 19, 'soul_campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]');
   // One clock and torch tower per side. The torches flip the signal every two blocks, so every fourth block
   // matches the clock, which is the spacing of the floors.
@@ -166,7 +165,7 @@ export function ironFarm(t) {
       set(x, h, z, hop(z > 9 ? 'north' : 'west'));
       set(x, h + 2, z, 'crimson_fence_gate[facing=north,in_wall=false,open=true,powered=false]'); set(x, h + 3, z, `lava[level=${edge * 2}]`);
     }
-    set(8, h, 9, hop('west')); if (h === 1) { fill(7, h, 9, 1, h, 9, hop('west')); set(0, h, 9, BARREL); }
+    set(8, h, 9, hop('west')); if (h === 1) { fill(7, h, 9, 1, h, 9, hop('west')); set(0, h, 9, hop('south')); }
     // Pod: beds along the north, floor of glass, window with a shutter, zombie behind it.
     fill(8, V - 1, 8, 12, V + 3, 14, 'glass'); fill(9, V, 9, 11, V + 2, 11, 'air');
     for (const x of [9, 10, 11]) { set(x, V, 9, 'white_bed[facing=north,occupied=false,part=head]'); set(x, V, 10, 'white_bed[facing=north,occupied=false,part=foot]'); set(x, V + 1, 12, 'air'); set(x, V + 2, 12, 'smooth_stone'); set(x, V + 3, 12, 'sticky_piston[extended=false,facing=down]'); set(x, V + 4, 12, 'glass'); }
@@ -215,9 +214,8 @@ export function wheatFarm(t, accent = 'hay_block') {
         set(x, y + 1, Z + i, boost ? 'powered_rail[powered=true,shape=north_south,waterlogged=false]' : rail(s));
       }
     }
-    for (const z of [0, 12]) { fill(1, y, z, 22, y, z, hop('east')); if (n) set(23, y, z, hop('down')); if (n < WHEAT.tiers - 1) for (let q = y + 1; q <= y + 5; q++) set(23, q, z, hop('down')); }
+    for (const z of [0, 12]) { fill(1, y, z, 22, y, z, hop('east')); set(23, y, z, hop(n ? 'down' : 'east')); if (n < WHEAT.tiers - 1) for (let q = y + 1; q <= y + 5; q++) set(23, q, z, hop('down')); }
   }
-  for (const z of [0, 12]) set(23, 0, z, BARREL);
   const top = WHEAT.tiers * WHEAT.tier; fill(0, top, 0, 23, top, 23, 'smooth_stone_slab[type=bottom,waterlogged=false]');
 }
 

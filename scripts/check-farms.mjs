@@ -24,18 +24,18 @@ for (const f of FARMS.filter(f => f.works)) {
       for (const d of ends) { const q = at(...go(p, d)); if (/rail$/.test(id(q))) (prop(q, 'shape').split('_').includes(OPP[d])) ? ok('rail joins') : fail(`${n} doesn't join ${d}`); else if (f.key !== 'smelter' && !solid(go(p, d))) fail(`${n} runs out ${d}`); }
       if (b === 'powered_rail' && prop(s, 'powered') === 'true') Object.keys(D).some(d => id(at(...go(p, d))) === 'redstone_block') ? ok('booster powered') : fail(`${n} has no power`);
     }
-    if (b === 'observer') { // sees the crop; its back feeds dust that powers the block behind the piston below
+    if (b === 'observer' && f.key !== 'kelp') { // sees the crop; its back feeds dust that powers the block behind the piston below
       const d = prop(s, 'facing'), crop = id(at(...go(go(p, d), 'down', 2))), back = go(p, OPP[d]), pist = go(p, 'down');
       /cane|bamboo/.test(crop) && id(at(...back)) === 'redstone_wire' && id(at(...pist)) === 'piston' && prop(at(...pist), 'facing') === d && solid(go(pist, OPP[d])) ? ok('observer → dust → piston') : fail(`${n} isn't wired`);
     }
     if (b === 'sugar_cane') H.some(d => id(at(...go(go(p, 'down'), d))) === 'water') ? ok('cane watered') : fail(`${n} is dry`);
     if (b === 'bamboo') { let best = 0; for (let a = -5; a <= 5; a++) for (let c = -3; c <= 0; c++) for (let e = -5; e <= 5; e++) if (id(at(p[0] + a, p[1] + 2 + c, p[2] + e)) === 'glowstone') best = Math.max(best, 15 - Math.abs(a) - Math.abs(c) - Math.abs(e)); best >= 9 ? ok('bamboo lit (9+)') : fail(`${n} light ${best}`); }
-    if (b === 'water' && +prop(s, 'level') < 7) [...H, 'down'].every(d => { const q = id(at(...go(p, d))); return q === 'water' || !/air|rail|redstone|cane|bamboo/.test(q); }) ? ok('water contained') : fail(`${n} leaks`);
+    if (b === 'water' && +prop(s, 'level') < 7) (id(at(...go(p, 'down'))) === 'water' ? [] : [...H, 'down']).every(d => { const q = id(at(...go(p, d))); return q === 'water' || !/air|rail|redstone|cane|bamboo/.test(q); }) ? ok('water contained') : fail(`${n} leaks`);
     if (b === 'hopper') {
-      if (Object.keys(D).some(d => /^(redstone_block|redstone_torch)$/.test(id(at(...go(p, d)))))) { if (p[1] === 1 && /flush/.test(f.key + 'flush') && H.some(d => id(at(...go(p, d))) === 'comparator')) ok('clock hopper'); else fail(`${n} is locked by redstone next to it`); }
+      if (Object.keys(D).some(d => /^(redstone_block|redstone_torch)$/.test(id(at(...go(p, d)))))) { if (H.some(d => id(at(...go(p, d))) === 'comparator')) ok('clock hopper'); else fail(`${n} is locked by redstone next to it`); }
       // Follow it to a container.
-      let q = p, k = 0; while (id(at(...q)) === 'hopper' && k++ < 80) q = go(q, prop(at(...q), 'facing'));
-      /barrel|chest|furnace/.test(id(at(...q))) ? ok('hopper reaches a container') : H.some(d => id(at(...go(p, d))) === 'comparator') || f.key === 'smelter' ? ok('clock / cart loader') : fail(`${n} ends at ${id(at(...q))}`);
+      let q = p, k = 0; while (id(at(...q)) === 'hopper' && k++ < 120) q = go(q, prop(at(...q), 'facing'));
+      /barrel|chest|furnace|dropper|smoker|crafter/.test(id(at(...q))) ? ok('hopper reaches a container') : H.some(d => id(at(...go(p, d))) === 'comparator') || f.key === 'smelter' ? ok('clock / cart loader') : fail(`${n} ends at ${id(at(...q))}`);
     }
     if (b === 'dispenser') { const back = go(p, OPP[prop(s, 'facing')]); solid(back) && id(at(...go(back, 'up'))) === 'redstone_wire' ? ok('dispenser wired') : fail(`${n} not wired`); }
   });

@@ -1,0 +1,135 @@
+// The belts of Craftorio with Farms. World coords, like craftorio-farms.js.
+//
+// Four lanes, one per corner of the site, each with one chest minecart bouncing between a far end and the Hub. Farms hang
+// four hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip, none can
+// flood the line, and a farm that's full just waits. At the Hub the cart stops over a hopper until a clock sends it off.
+// Lanes from the north carry wood and go to the start of the Hub's filter line; the south ones go straight to the mix.
+import { hop, clock, placed } from './craftorio-machines.js';
+import { gate } from './craftorio-farmworks.js';
+
+const DEEP = 'polished_deepslate', COPPER = 'waxed_cut_copper', SMOOTH = 'smooth_stone', GLASS = 'glass', S = 'side', RAIL = 8;
+const N = -83, SOUTH = 82, E = 82, W = -83; // the belt square
+const water = (l) => `water[level=${l}]`;
+const DIRS = { '1,0': 'east', '-1,0': 'west', '0,1': 'south', '0,-1': 'north' };
+const way = (a, b) => DIRS[`${Math.sign(b[0] - a[0])},${Math.sign(b[2] - a[2])}`];
+
+export const BELTS = [
+  { name: 'Northeast belt', to: 'filter line', path: [[E, RAIL, 35], [E, RAIL, N], [27, RAIL, N], [27, RAIL, -30], [27, 13, -25], [27, 13, -13]] },
+  { name: 'Northwest belt', to: 'filter line', path: [[-18, RAIL, N], [W, RAIL, N], [W, RAIL, -26], [-29, RAIL, -26], [-29, RAIL, -23], [-29, 13, -18], [-29, 13, -13]] },
+  { name: 'Southeast belt', to: 'mix', path: [[E, RAIL, 38], [E, RAIL, SOUTH], [28, RAIL, SOUTH], [28, RAIL, 30], [28, 13, 25], [28, 13, 12]] },
+  { name: 'Southwest belt', to: 'mix', path: [[W, RAIL, -2], [W, RAIL, SOUTH], [-29, RAIL, SOUTH], [-29, RAIL, 30], [-29, 13, 25], [-29, 13, 12]] },
+  { name: 'Overflow to the annex', far: true, path: [[-84, 14, 90], [-84, 14, 84], [-34, 14, 84], [-34, 14, -10]] },
+];
+export const BELT_CLOCK = 97;
+export function beltCells(path) {
+  const out = [path[0]];
+  for (const [X, Y, Z] of path.slice(1)) { let [x, y, z] = out[out.length - 1]; while (x !== X || z !== Z) { x += Math.sign(X - x); z += Math.sign(Z - z); y += Math.sign(Y - y); out.push([x, y, z]); } }
+  return out;
+}
+/** Where a waiting end keeps its clock: local (2, 1, 6) is the block behind the rail, with the track on its +z side. */
+function station([x, y, z], prev) {
+  const dx = Math.sign(x - prev[0]), dz = Math.sign(z - prev[2]), k = { '0,1': 2, '0,-1': 0, '1,0': 1, '-1,0': 3 }[`${dx},${dz}`];
+  let a = 2, b = 6; for (let i = 0; i < k; i++) [a, b] = [-b, a];
+  return { stop: [x + dx, y, z + dz], at: [x + dx - a, y - 1, z + dz - b], k };
+}
+export const beltStations = () => BELTS.flatMap(b => { const c = beltCells(b.path), n = c.length; return [station(c[n - 1], c[n - 2]), ...(b.far ? [station(c[0], c[1])] : [])].map(s => ({ ...s, belt: b.name })); });
+/** Items the clocks need, for the loaded copies: [x, y, z] of the hopper beside the redstone block. */
+export const beltClockItems = () => beltStations().map(({ at, k }) => { let q; placed({ set: (x, y, z) => { q = [x, y, z]; } }, at, k).set(1, 1, 0, ''); return { at: q, count: BELT_CLOCK }; });
+
+function track({ set, get, fill }, belt, taken) {
+  const cells = beltCells(belt.path), last = cells.length - 1; let since = 5;
+  for (const [x, y, z] of cells) for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) if (!taken.has(`${x + i},${y},${z + k}`)) { fill(x + i, y, z + k, x + i, y + 2, z + k, 'air'); if (!taken.has(`${x + i},${y - 1},${z + k}`)) set(x + i, y - 1, z + k, i || k ? COPPER : DEEP); }
+  cells.forEach(([x, y, z], i) => {
+    const a = cells[i - 1], b = cells[i + 1], up = [a, b].find(n => n && n[1] > y), sides = [a, b].filter(Boolean).map(n => way([x, y, z], n));
+    const shape = up ? `ascending_${way([x, y, z], up)}` : sides.every(s => /east|west/.test(s)) ? 'east_west' : sides.every(s => /north|south/.test(s)) ? 'north_south' : `${sides.find(s => /north|south/.test(s))}_${sides.find(s => /east|west/.test(s))}`;
+    const waits = i === last || (i === 0 && belt.far), end = i === 0 && !belt.far, straight = !/^(north|south)_(east|west)$/.test(shape), slope = up || (a && a[1] !== y) || (b && b[1] !== y), nearStop = i > last - 4 || (belt.far && i < 4);
+    const on = straight && !waits && !nearStop && (end || slope || since >= 6); since = on ? 0 : since + 1;
+    set(x, y - 1, z, on ? 'redstone_block' : DEEP);
+    set(x, y, z, on || waits ? `powered_rail[powered=${!!on},shape=${shape},waterlogged=false]` : `rail[shape=${shape},waterlogged=false]`); taken.add(`${x},${y},${z}`); taken.add(`${x},${y - 1},${z}`);
+    if (i % 8 === 0) { let free = true; for (let q = 1; q < y - 1; q++) if (get(x, q, z)) free = false; if (free) fill(x, get(x, 0, z) ? 1 : 0, z, x, y - 2, z, DEEP); }
+  });
+  if (!belt.far) { const [e, n] = cells; set(2 * e[0] - n[0], e[1], 2 * e[2] - n[2], DEEP); }
+}
+function stations(t) {
+  for (const { stop, at, k } of beltStations()) {
+    const c = placed(t, at, k), dust = 'redstone_wire[east=none,north=side,power=0,south=side,west=none]';
+    c.fill(-1, 0, 0, 4, 0, 5, SMOOTH); c.fill(-1, 1, 0, 4, 2, 5, 'air'); clock(c);
+    c.set(2, 1, 3, 'observer[facing=north,powered=false]'); c.set(2, 1, 4, 'repeater[delay=4,facing=north,locked=false,powered=false]'); c.set(2, 1, 5, dust);
+    t.set(...stop, DEEP);
+    const y = at[1] - 1; for (const [x, z] of [[-1, 0], [4, 0], [-1, 5], [4, 5]]) { let q; placed({ set: (...p) => { q = p; } }, at, k).set(x, 0, z, ''); let yy = y; while (yy > 0 && !t.get(q[0], yy, q[2])) t.set(q[0], yy--, q[2], DEEP); }
+  }
+}
+
+/** Hoppers from corner to corner, each pushing into the next one, the last toward `into`. */
+function pipe({ set }, pts, into) {
+  const cs = [pts[0]];
+  for (const [X, Y, Z] of pts.slice(1)) { let [x, y, z] = cs[cs.length - 1]; while (x !== X || y !== Y || z !== Z) { if (y !== Y) y += Math.sign(Y - y); else if (x !== X) x += Math.sign(X - x); else z += Math.sign(Z - z); cs.push([x, y, z]); } }
+  cs.push(into); for (let i = 0; i < cs.length - 1; i++) set(...cs[i], hop(cs[i + 1][1] < cs[i][1] ? 'down' : way(cs[i], cs[i + 1])));
+}
+
+// ---------- pump and lift ----------
+/** A dropper at (0, 1, 0) facing +z that fires at hopper speed while there is something in it. The wiring lies on the
+ *  side `m` points to (+x or -x); items come in from the other side. */
+export function pump({ set }, m = 1) {
+  const o = m > 0 ? 'east' : 'west', b = m > 0 ? 'west' : 'east', w = (q) => `redstone_wire[${['east', 'north', 'south', 'west'].map(d => `${d}=${q[d] || 'none'}`).join(',')},power=0]`;
+  for (let i = 0; i <= 3; i++) for (const z of [-1, 0]) if (i || z) set(m * i, 0, z, SMOOTH);
+  set(0, 1, 0, 'dropper[facing=south,triggered=false]'); set(m, 1, 0, `comparator[facing=${b},mode=subtract,powered=false]`); set(2 * m, 1, 0, `repeater[delay=1,facing=${b},locked=false,powered=false]`);
+  set(3 * m, 1, 0, w({ [b]: S, north: S })); set(3 * m, 1, -1, w({ south: S, [b]: S })); set(2 * m, 1, -1, w({ east: S, west: S })); set(m, 1, -1, w({ [o]: S, south: S, [b]: 'up' }));
+  set(0, 1, -1, SMOOTH); set(0, 2, -1, w({ east: S, west: S }));
+}
+/** Bubble lift: the pump feeds a column at z = 1, and at y = H the water washes everything into a hopper at (0, H - 1, 2). */
+export function lift(t, H, m = 1, exit = 'south') {
+  const { set } = t; pump(t, m);
+  for (let y = 1; y <= H + 1; y++) { for (const [x, z] of [[-1, 1], [1, 1], ...(y > 1 ? [[0, 0]] : []), [0, 2]]) set(x, y, z, GLASS); if (y <= H) set(0, y, 1, 'bubble_column[drag=false]'); }
+  set(0, 0, 1, 'soul_sand'); set(0, H + 1, 1, GLASS); for (const x of [-1, 1]) set(x, H, 2, GLASS); set(0, H, 3, GLASS); set(0, H + 1, 2, GLASS);
+  set(0, H, 2, water(1)); set(0, H - 1, 2, hop(exit));
+}
+/** Lift plus four hoppers over the rail at z = 3, running the way `s` points. */
+function loader(t, m, s) {
+  lift(t, RAIL + 3, m);
+  for (let i = 0; i < 4; i++) { t.set(s * i, RAIL + 2, 3, i === 3 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
+}
+
+// Where each farm's lift stands, and the hoppers that bring its items there. side: the edge of the belt square it's outside of.
+export const LOADERS = [
+  { farm: 'smelter', side: 'E', at: -8, m: 1, pipe: [[94, 1, -15], [85, 1, -15], [85, 1, -9]] },
+  { farm: 'kelp', side: 'E', at: 31, m: 1, pipe: [[85, 1, 18], [85, 1, 30]] },
+  { farm: 'cobble', side: 'E', at: 52, m: 1, pipe: [[85, 1, 41], [85, 1, 51]] },
+  { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -86], [69, 1, -86]] },
+  { farm: 'bamboo', side: 'N', at: 39, m: 1, pipe: [[38, 1, -98], [38, 1, -86]] },
+  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, pipe: [[-43, 1, -85], [-45, 1, -85], [-45, 1, -86]] },
+  { farm: 'mob', side: 'N', at: -66, m: 1, pipe: [[-70, 1, -80], [-70, 1, -86], [-67, 1, -86]] },
+  { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-86, 1, -45]] },
+  { farm: 'cane', side: 'W', at: 3, m: 1, pipe: [[-99, 1, 5], [-86, 1, 5], [-86, 1, 4]] },
+  { farm: 'drowned', side: 'S', at: -71, m: 1, pipe: [[-70, 1, 80], [-70, 1, 85]] },
+  { farm: 'witch', side: 'S', at: -31, m: 1, pipe: [[-29, 1, 95], [-29, 1, 85], [-30, 1, 85]] },
+  { farm: 'portal', side: 'S', at: 30, m: -1, s: -1, pipe: [[15, 1, 85], [29, 1, 85]] },
+  { farm: 'iron', side: 'S', at: 58, m: 1, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 85]] },
+];
+const PLACE = { N: (a) => [[a, 0, N - 3], 0], E: (a) => [[E + 3, 0, a], 1], S: (a) => [[a, 0, SOUTH + 3], 2], W: (a) => [[W - 3, 0, a], 3] };
+
+export function belts(t) {
+  const taken = new Set(), { set, fill } = t;
+  t.m.tag = 'belts';
+  for (const b of BELTS) { t.m.tag = b.far ? 'annex' : 'belts'; track(t, b, taken); }
+  t.m.tag = 'belts'; stations(t);
+  for (const l of LOADERS) {
+    const [at, k] = PLACE[l.side](l.at); t.m.tag = 'belts';
+    loader(placed(t, at, k), l.m, l.s ?? l.m); pipe(t, l.pipe, [at[0], 1, at[2]]);
+  }
+  // Into the Hub, high along its walls.
+  pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -9]], [9, 12, -9]);
+  pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
+  pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [19, 12, 12]], [20, 12, 12]);
+  // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
+  t.m.tag = 'annex';
+  pipe(t, [[-18, 1, -8], [-25, 1, -8]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
+  pipe(t, [[-26, 15, -10], [-34, 15, -10]], [-34, 14, -10]);
+  pipe(t, [[-84, 13, 90], [-90, 13, 90], [-90, 13, 91]], [-90, 12, 91]); set(-90, 12, 91, hop('down')); // onto the annex's first copper chest
+  // ---------- Nether ----------
+  t.m.tag = 'belts';
+  pipe(t, [[-11, 7, 145], [-4, 7, 145], [-4, 7, 149]], [-3, 7, 149]); // gold for the piglins
+  pipe(t, [[-13, 1, 135], [-13, 1, 134], [10, 1, 134], [10, 1, 132]], [11, 1, 132]); pipe(t, [[7, 1, 143], [7, 1, 135]], [7, 1, 134]);
+  pipe(t, [[28, 1, 140], [28, 1, 134], [11, 1, 134]], [10, 1, 134]);
+  pump(placed(t, [11, 0, 132], 2), -1); gate(t, 8, 0, 131);
+}
