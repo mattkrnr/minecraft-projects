@@ -71,9 +71,9 @@ export const CLOCKS = [
   { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 180 },
   { name: 'Stonemason, top', part: 'stonemason', at: [56, 24, 7], k: 1, items: 205 },
   { name: 'Stonemason, ground floor', part: 'stonemason', at: [57, 0, -18], k: 1, items: 190 },
-  // One valve per Stonemason floor: each pulse lets about one block per crafter go on to storage, so the first recipe on
+  // One valve per Stonemason floor: each pulse, every four minutes, lets about one block per crafter go on to storage, so the first recipe on
   // the line can't use up the stone for the rest.
-  ...[0, 1, 2, 3].map(f => ({ name: `Stonemason, valve ${f + 1}`, part: 'stonemason', valve: true, at: [56, 6 * f, 14], k: 1, items: 77 })),
+  ...[0, 1, 2, 3].map(f => ({ name: `Stonemason, valve ${f + 1}`, part: 'stonemason', valve: true, at: [56, 6 * f, 14], k: 1, items: 310 })),
   // The Hub's ends of the lanes that run past the Stonemason.
   { name: 'Hub, southwest', part: 'hub', at: [-6, 7, 7], k: 1 },
   { name: 'Hub, southeast', part: 'hub', at: [8, 7, 13], k: 3 },
@@ -164,12 +164,11 @@ function hubLine(set) {
   const { y, z, east, west } = LINE;
   for (let x = west; x <= east; x++) set(x, y, z, hop('west'));
   for (let x = 4; x <= east; x++) set(x, y, z - 1, hop('south')); // second unloading strip, beside the first
-  // Leftovers: around the end of the line and back east.
+  // Leftovers skip the Stonemason, which needs nothing made of wood: around the end of the line, west and south high over
+  // the tracks, and down into the side of the cart to Compaction. Later shops need the sticks, chests, slabs and string.
   set(west, y, z, hop('north')); set(west, y, z - 1, hop('north')); set(west, y, z - 2, hop('down'));
-  // They join the mix: later shops need sticks, chests, slabs and string too.
-  for (let x = west; x < 20; x++) set(x, y - 1, z - 2, hop('east')); for (let q = z - 2; q < -5; q++) set(20, y - 1, q, hop('south'));
-  // Down beside the barrel's own column and into the side of the cart, so neither can hold up the other.
-  for (let q = y - 1; q > 8; q--) set(20, q, -5, hop('down')); set(20, 8, -5, hop('south'));
+  for (let x = west; x > -21; x--) set(x, y - 1, z - 2, hop('west')); for (let q = z - 2; q < 0; q++) set(-21, y - 1, q, hop('south'));
+  for (let q = y - 1; q > 1; q--) set(-21, q, 0, hop('down')); set(-21, 1, 0, hop('south'));
   // The mix starts at a barrel over the stone lane. The farm belts end there, and it's where you drop things off by hand.
   for (let q = y - 1; q >= 9; q--) set(20, q, -4, hop('down')); set(20, y, -4, 'barrel[facing=up,open=false]');
   for (const f of FILTERS) {
@@ -257,7 +256,7 @@ function chainGolems(set) {
 }
 /** Where one shop's leftovers become the next one's supply: hoppers under the upper track, down to a cart on the ground. */
 function handOver(set) {
-  for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); set(-20, 6, 5, hop('west')); for (let z = 5; z > 1; z--) set(-21, 6, z, hop('north')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
+  for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); for (let z = 5; z > 1; z--) set(-20, 6, z, hop('north')); set(-20, 6, 1, hop('west')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
   for (let y = 7; y >= 2; y--) set(-2, y, 14, hop('down'));
   for (let y = 7; y >= 2; y--) set(16, y, 7, hop('down')); // the end of the trip: the golems' first chest
 }

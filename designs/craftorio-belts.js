@@ -3,7 +3,8 @@
 // Four lanes, one per corner of the site, each with one chest minecart bouncing between a far end and the Hub. Farms hang
 // ten hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip (the trees more, since the whole Sawmill lives on logs), none can
 // flood the line, and a farm that's full just waits. At the Hub the cart stops over a hopper until a clock sends it off.
-// Lanes from the north carry wood and go to the start of the Hub's filter line; the south ones go straight to the mix.
+// The two northern belts carry what the Sawmill needs, so they go to the Hub's filter line. The southeast one carries stone
+// and goes to the mix for the Stonemason. The southwest one has nothing the Stonemason uses and goes straight to Compaction.
 import { hop, clock, placed } from './craftorio-machines.js';
 import { gate } from './craftorio-farmworks.js';
 
@@ -13,10 +14,10 @@ const DIRS = { '1,0': 'east', '-1,0': 'west', '0,1': 'south', '0,-1': 'north' };
 const way = (a, b) => DIRS[`${Math.sign(b[0] - a[0])},${Math.sign(b[2] - a[2])}`];
 
 export const BELTS = [
-  { name: 'Northeast belt', to: 'filter line', path: [[E, RAIL, 35], [E, RAIL, N], [27, RAIL, N], [27, RAIL, -30], [27, 13, -25], [27, 13, -13]] },
+  { name: 'Northeast belt', to: 'filter line', path: [[E, RAIL, -14], [E, RAIL, N], [27, RAIL, N], [27, RAIL, -30], [27, 13, -25], [27, 13, -13]] },
   { name: 'Northwest belt', to: 'filter line', path: [[-18, RAIL, N], [W, RAIL, N], [W, RAIL, -26], [-29, RAIL, -26], [-29, RAIL, -23], [-29, 13, -18], [-29, 13, -13]] },
-  { name: 'Southeast belt', to: 'mix', path: [[E, RAIL, 38], [E, RAIL, SOUTH], [28, RAIL, SOUTH], [28, RAIL, 30], [28, 13, 25], [28, 13, 12]] },
-  { name: 'Southwest belt', to: 'mix', path: [[W, RAIL, -2], [W, RAIL, SOUTH], [-29, RAIL, SOUTH], [-29, RAIL, 30], [-29, 13, 25], [-29, 13, 12]] },
+  { name: 'Southeast belt', to: 'mix', path: [[E, RAIL, -11], [E, RAIL, SOUTH], [28, RAIL, SOUTH], [28, RAIL, 30], [28, 13, 25], [28, 13, 12]] },
+  { name: 'Southwest belt', to: 'Compaction', path: [[W, RAIL, -2], [W, RAIL, SOUTH], [-29, RAIL, SOUTH], [-29, RAIL, 30], [-29, 13, 25], [-29, 13, 12]] },
   { name: 'Overflow to the annex', far: true, path: [[-84, 14, 90], [-84, 14, 84], [-34, 14, 84], [-34, 14, -10]] },
 ];
 export const BELT_CLOCK = 230; // long enough to empty a cart that ten hoppers a farm have filled
@@ -126,7 +127,7 @@ export function belts(t) {
   // Into the Hub, high along its walls.
   pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -9]], [9, 12, -9]);
   pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
-  pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [19, 12, 12]], [20, 12, 12]);
+  pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [-21, 12, 12], [-21, 12, 2], [-21, 1, 2]], [-21, 1, 1]);
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
   pipe(t, [[-18, 1, -8], [-24, 1, -8], [-24, 1, -9], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
