@@ -22,5 +22,9 @@ for (const s of beltStations()) { const [x, y, z] = s.stop; if (at(x, y, z) !== 
 // Unloading: under the last rail, through to the Hub.
 for (const b of BELTS) { const [x, y, z] = b.path[b.path.length - 1]; if (!b.far) { const [end, q] = follow([x, y - 1, z]); if (!/barrel|copper_chest|powered_rail/.test(end)) fail(`${b.name} unloads into ${end} ${q}`); else console.log(`  ${b.name} → ${end} at ${q}`); } }
 console.log('  Hub overflow →', ...follow([-18, 1, -8]), ' annex intake →', ...follow([-84, 13, 90]), ' gold →', ...follow([-13, 1, 135]), ' blaze →', ...follow([28, 1, 140]), ' barter →', ...follow([7, 1, 143]), ' ingots →', ...follow([-11, 7, 145]));
+// The lifts rest with a lit torch, and a lit torch locks every hopper next to it. A farm's hoppers must stay clear of it, and so must the rest.
+for (const p of [...LOADERS.map(l => l.pipe[0]), [-18, 1, -8], [-84, 13, 90], [-13, 1, 135], [28, 1, 140], [7, 1, 143], [-11, 7, 145], [22, 11, 12], [-23, 11, 12], [9, 11, -9], ...BELTS.map(b => { const [x, y, z] = b.path[b.path.length - 1]; return [x, y - 1, z]; })]) {
+  for (let q = p, k = 0; id(at(...q)) === 'hopper' && k < 200; k++) { const d = D[at(...q).match(/facing=(\w+)/)[1]]; for (const v of Object.values(D)) { const t = q.map((n, i) => n + v[i]); if (/^redstone_(wall_)?torch\[.*lit=true/.test(at(...t))) fail(`hopper at ${q} is locked by the torch at ${t}`); } q = q.map((n, i) => n + d[i]); }
+}
 for (const f of FARMS) if (!f.works && f.zone !== 'link') fail(`${f.name} isn't a real machine`);
 console.log(bad ? `${bad} problems` : 'All checks passed'); process.exit(bad ? 1 : 0);

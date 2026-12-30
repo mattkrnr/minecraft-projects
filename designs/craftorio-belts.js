@@ -20,7 +20,7 @@ export const BELTS = [
   { name: 'Southwest belt', to: 'Compaction', path: [[W, RAIL, -2], [W, RAIL, SOUTH], [-29, RAIL, SOUTH], [-29, RAIL, 30], [-29, 13, 25], [-29, 13, 12]] },
   { name: 'Overflow to the annex', far: true, path: [[-84, 14, 90], [-84, 14, 84], [-34, 14, 84], [-34, 14, -10]] },
 ];
-export const BELT_CLOCK = 230; // long enough to empty a cart that ten hoppers a farm have filled
+export const BELT_CLOCK = 310; // long enough to empty a cart that the farms' hoppers have filled. 320 is all a clock hopper holds
 export function beltCells(path) {
   const out = [path[0]];
   for (const [X, Y, Z] of path.slice(1)) { let [x, y, z] = out[out.length - 1]; while (x !== X || z !== Z) { x += Math.sign(X - x); z += Math.sign(Z - z); y += Math.sign(Y - y); out.push([x, y, z]); } }
@@ -96,21 +96,22 @@ function loader(t, m, s, n = LOAD) {
   for (let i = 0; i < n; i++) { t.set(s * i, RAIL + 2, 3, i === n - 1 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
 }
 
-// Where each farm's lift stands, and the hoppers that bring its items there. side: the edge of the belt square it's outside of.
+// Where each farm's lift stands, and the hoppers that bring its items there. They must not come in past the lift's torch (the side
+// opposite `m`): it's lit whenever the lift rests, so it would lock them and the lift would never start again. side: the edge of the belt square it's outside of.
 export const LOADERS = [
-  { farm: 'smelter', side: 'E', at: -8, m: 1, n: 20, pipe: [[94, 1, -15], [84, 1, -15], [84, 1, -8]] },
-  { farm: 'kelp', side: 'E', at: 31, m: 1, s: -1, pipe: [[85, 1, 18], [84, 1, 18], [84, 1, 31]] },
-  { farm: 'cobble', side: 'E', at: 52, m: 1, n: 20, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
-  { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
-  { farm: 'bamboo', side: 'N', at: 40, m: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
-  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, n: 27, pipe: [[-43, 1, -85], [-46, 1, -85]] },
-  { farm: 'mob', side: 'N', at: -66, m: 1, pipe: [[-70, 1, -80], [-70, 1, -85], [-66, 1, -85]] },
-  { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
-  { farm: 'cane', side: 'W', at: 3, m: 1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
-  { farm: 'drowned', side: 'S', at: -71, m: 1, pipe: [[-70, 1, 80], [-70, 1, 84], [-71, 1, 84]] },
-  { farm: 'witch', side: 'S', at: -31, m: 1, n: 20, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
-  { farm: 'portal', side: 'S', at: 30, m: -1, s: -1, pipe: [[15, 1, 85], [15, 1, 84], [30, 1, 84]] },
-  { farm: 'iron', side: 'S', at: 58, m: 1, n: 18, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
+  { farm: 'smelter', side: 'E', at: -8, m: -1, s: 1, n: 20, pipe: [[94, 1, -15], [84, 1, -15], [84, 1, -8]] },
+  { farm: 'kelp', side: 'E', at: 31, m: -1, s: -1, pipe: [[85, 1, 18], [84, 1, 18], [84, 1, 31]] },
+  { farm: 'cobble', side: 'E', at: 52, m: -1, s: 1, n: 20, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
+  { farm: 'creeper', side: 'N', at: 70, m: -1, s: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
+  { farm: 'bamboo', side: 'N', at: 40, m: -1, s: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
+  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, n: 27, pipe: [[-43, 1, -85], [-43, 1, -84], [-48, 1, -84], [-48, 1, -85], [-46, 1, -85]] },
+  { farm: 'mob', side: 'N', at: -66, m: -1, s: 1, pipe: [[-70, 1, -80], [-70, 1, -85], [-66, 1, -85]] },
+  { farm: 'wheat', side: 'W', at: -46, m: -1, s: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
+  { farm: 'cane', side: 'W', at: 3, m: -1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
+  { farm: 'drowned', side: 'S', at: -71, m: -1, s: 1, pipe: [[-70, 1, 80], [-70, 1, 84], [-71, 1, 84]] },
+  { farm: 'witch', side: 'S', at: -31, m: -1, s: 1, n: 20, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
+  { farm: 'portal', side: 'S', at: 30, m: 1, s: -1, pipe: [[15, 1, 85], [15, 1, 84], [30, 1, 84]] },
+  { farm: 'iron', side: 'S', at: 58, m: -1, s: 1, n: 18, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
 ];
 const PLACE = { N: (a) => [[a, 0, N - 3], 0], E: (a) => [[E + 3, 0, a], 1], S: (a) => [[a, 0, SOUTH + 3], 2], W: (a) => [[W - 3, 0, a], 3] };
 
@@ -146,7 +147,7 @@ export function belts(t) {
   pipe(t, [[-23, 10, 12], [-1, 10, 12]], [0, 10, 12]); // both join the Sawmill's share
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
-  pipe(t, [[-18, 1, -8], [-24, 1, -8], [-24, 1, -9], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
+  pipe(t, [[-18, 1, -8], [-23, 1, -8], [-23, 1, -10], [-26, 1, -10], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
   pipe(t, [[-26, 15, -8], [-34, 15, -8], [-34, 15, -10]], [-34, 14, -10]);
   pipe(t, [[-84, 13, 90], [-90, 13, 90], [-90, 13, 91]], [-90, 12, 91]); set(-90, 12, 91, hop('down')); // onto the annex's first copper chest
   // ---------- Nether ----------
