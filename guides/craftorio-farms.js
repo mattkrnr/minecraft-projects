@@ -26,7 +26,7 @@ export const guide = {
       `Fill each belt’s clock with ${BELT_CLOCK} of any item, in the hopper next to the redstone block.`,
       'Put exactly one chest minecart on each belt.',
       'Drop a few stacks into a farm’s last hopper and follow them all the way in.',
-    ], check: 'The cart waits at the Hub until its clock sends it off, then comes back from the far end by itself. Each pass takes one item per hopper, so a farm sends more once its ten hoppers have filled up.', gather: '4 chest minecarts. The ten hoppers at each farm hold up to 3,200 items before they’re full, so the first hours look slow.' },
+    ], check: 'The cart waits at the Hub until its clock sends it off, then comes back from the far end by itself. Each pass takes one item per hopper, so a farm sends more once its ten hoppers have filled up.', gather: '4 chest minecarts. The ten hoppers at each farm hold up to 3,200 items before they’re full, and each small crafter takes in about 1,600 before it’s full, so the first day looks slow. To speed it up, put logs in the Hub’s logs barrel and iron, stone and redstone in the mix barrel yourself.' },
     { key: 'overflow', group: 'Belts', name: 'Overflow line to the annex', access: 'Runs 14 blocks up, over the west bridge.', steps: [
       'Swap the Hub’s last Misc barrel for a hopper that points west, and run the hoppers out through the wall.', 'Build the dropper tower, then the track to the annex.', `Fill both clocks with ${BELT_CLOCK} of any item and put one chest minecart on the track.`,
     ], check: 'Put an item no chest knows in the Hub’s first copper chest. It should end up in the annex.', gather: '1 chest minecart.' },

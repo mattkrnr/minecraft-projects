@@ -1,7 +1,7 @@
 // The belts of Craftorio with Farms. World coords, like craftorio-farms.js.
 //
 // Four lanes, one per corner of the site, each with one chest minecart bouncing between a far end and the Hub. Farms hang
-// ten hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip, none can
+// ten hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip (the trees more, since the whole Sawmill lives on logs), none can
 // flood the line, and a farm that's full just waits. At the Hub the cart stops over a hopper until a clock sends it off.
 // Lanes from the north carry wood and go to the start of the Hub's filter line; the south ones go straight to the mix.
 import { hop, clock, placed } from './craftorio-machines.js';
@@ -90,9 +90,9 @@ export function lift(t, H, m = 1, exit = 'south') {
 }
 /** Lift plus ten hoppers over the rail at z = 3, running the way `s` points. */
 export const LOAD = 10;
-function loader(t, m, s) {
+function loader(t, m, s, n = LOAD) {
   lift(t, RAIL + 3, m); for (const z of [1, 2]) t.set(0, RAIL + 2, z, hop('south'));
-  for (let i = 0; i < LOAD; i++) { t.set(s * i, RAIL + 2, 3, i === LOAD - 1 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
+  for (let i = 0; i < n; i++) { t.set(s * i, RAIL + 2, 3, i === n - 1 ? hop('down') : hop(s > 0 ? 'east' : 'west')); t.set(s * i, RAIL + 1, 3, hop('down')); }
 }
 
 // Where each farm's lift stands, and the hoppers that bring its items there. side: the edge of the belt square it's outside of.
@@ -102,7 +102,7 @@ export const LOADERS = [
   { farm: 'cobble', side: 'E', at: 52, m: 1, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
   { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
   { farm: 'bamboo', side: 'N', at: 40, m: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
-  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, pipe: [[-43, 1, -85], [-46, 1, -85]] },
+  { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, n: 27, pipe: [[-43, 1, -85], [-46, 1, -85]] },
   { farm: 'mob', side: 'N', at: -66, m: 1, pipe: [[-70, 1, -80], [-70, 1, -85], [-66, 1, -85]] },
   { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
   { farm: 'cane', side: 'W', at: 3, m: 1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
@@ -120,7 +120,7 @@ export function belts(t) {
   t.m.tag = 'belts'; stations(t);
   for (const l of LOADERS) {
     const [at, k] = PLACE[l.side](l.at); t.m.tag = 'belts';
-    loader(placed(t, at, k), l.m, l.s ?? l.m); pipe(t, l.pipe, [at[0], 1, at[2]]);
+    loader(placed(t, at, k), l.m, l.s ?? l.m, l.n); pipe(t, l.pipe, [at[0], 1, at[2]]);
   }
   pipe(t, [[-86, 1, -42]], [-85, 1, -42]); // the wheat farm's other half
   // Into the Hub, high along its walls.
