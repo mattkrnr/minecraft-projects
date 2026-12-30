@@ -67,7 +67,7 @@ export const CLOCK_ITEMS = 220;
 // and leave again with one item, trip after trip.
 export const CLOCKS = [
   { name: 'Hub, second floor', part: 'hub', at: [-5, 7, 2], k: 2 },
-  { name: 'Hub, ground floor', part: 'hub', at: [-21, 0, -11], k: 3 },
+  { name: 'Hub, ground floor', part: 'hub', at: [-21, 0, -11], k: 3, items: 110 },
   { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 180 },
   { name: 'Stonemason, top', part: 'stonemason', at: [56, 24, 7], k: 1, items: 205 },
   { name: 'Stonemason, ground floor', part: 'stonemason', at: [57, 0, -18], k: 1, items: 190 },
@@ -208,6 +208,8 @@ function shopHoppers(set) {
       for (let i = 2; i <= (c.name === 'Scaffolding' ? 7 : 6); i++) q(2, i);
     }
   }
+  // A passing cart drops one plank per hopper. Sticks, chests and slabs are needed all over the site, so they get three or four.
+  for (const [x, f] of [[15, 'west'], [16, 'west'], [9, 'east'], [8, 'east'], [7, 'east'], [1, 'west'], [0, 'west'], [-1, 'west']]) set(x, 4, -53, hop(f));
   // Small crafters: out from under the barrel to the nearest output track.
   for (const c of CRAFTERS.filter(c => c.shop === 'sawmill' && c.small)) {
     const [x, y, z] = c.origin;
@@ -215,6 +217,8 @@ function shopHoppers(set) {
     else if (c.name === 'Ladder') for (let q = z; q <= -49; q++) set(x, y, q, hop('south'));
     else for (let q = z; q <= -51; q++) set(x, y, q, hop('south'));
   }
+  // The first five share one line in the floor to where the cart waits, or each would only get an item or two onto it per trip.
+  for (let x = -1; x < 15; x++) set(x, 0, -51, hop('east'));
 }
 
 // ---------- Stonemason ----------

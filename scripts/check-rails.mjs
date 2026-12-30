@@ -40,7 +40,7 @@ for (const c of CRAFTERS.filter(c => c.shop === 'sawmill')) {
   for (const i of c.inputs) {
     const [x, y, z] = i.at, target = c.small ? `crafter:${c.at}` : null, hits = [];
     for (const l of LANES.filter(l => l.item)) for (const [a, b, d] of cellsOf(l.path)) if (id(a, b - 1, d) === 'hopper') { const e = follow(a, b - 1, d); if (c.small ? e === target : e === `dropper:${x},${y - 2},${z}`) hits.push(l.item); }
-    check(hits.length === 1 && hits[0] === i.item, `${c.name}: ${i.item} at ${i.at} is fed by ${hits.join(' + ') || 'nothing'}`);
+    check(new Set(hits).size === 1 && hits[0] === i.item, `${c.name}: ${i.item} at ${i.at} is fed by ${hits.join(' + ') || 'nothing'}`);
   }
 }
 for (const f of FILTERS) { const e = follow(f.x, 9, -9); check(e === `lane:${f.lane}`, `${f.item} filter feeds ${e}, not ${f.lane}`); }
