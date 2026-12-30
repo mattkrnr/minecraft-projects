@@ -1,7 +1,7 @@
 // The belts of Craftorio with Farms. World coords, like craftorio-farms.js.
 //
 // Four lanes, one per corner of the site, each with one chest minecart bouncing between a far end and the Hub. Farms hang
-// ten hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip (the trees more, since the whole Sawmill lives on logs), none can
+// ten or more hoppers over the rail, and a passing cart takes one item from each. So every farm gives a little per trip (18 to 27 for the logs, stone, iron and redstone that most recipes need), none can
 // flood the line, and a farm that's full just waits. At the Hub the cart stops over a hopper until a clock sends it off.
 // The two northern belts carry what the Sawmill needs, so they go to the Hub's filter line. The southeast one carries stone
 // and goes to the mix for the Stonemason. The southwest one has nothing the Stonemason uses and goes straight to Compaction.
@@ -98,9 +98,9 @@ function loader(t, m, s, n = LOAD) {
 
 // Where each farm's lift stands, and the hoppers that bring its items there. side: the edge of the belt square it's outside of.
 export const LOADERS = [
-  { farm: 'smelter', side: 'E', at: -8, m: 1, pipe: [[94, 1, -15], [84, 1, -15], [84, 1, -8]] },
+  { farm: 'smelter', side: 'E', at: -8, m: 1, n: 20, pipe: [[94, 1, -15], [84, 1, -15], [84, 1, -8]] },
   { farm: 'kelp', side: 'E', at: 31, m: 1, s: -1, pipe: [[85, 1, 18], [84, 1, 18], [84, 1, 31]] },
-  { farm: 'cobble', side: 'E', at: 52, m: 1, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
+  { farm: 'cobble', side: 'E', at: 52, m: 1, n: 20, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
   { farm: 'creeper', side: 'N', at: 70, m: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
   { farm: 'bamboo', side: 'N', at: 40, m: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
   { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, n: 27, pipe: [[-43, 1, -85], [-46, 1, -85]] },
@@ -108,9 +108,9 @@ export const LOADERS = [
   { farm: 'wheat', side: 'W', at: -46, m: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
   { farm: 'cane', side: 'W', at: 3, m: 1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
   { farm: 'drowned', side: 'S', at: -71, m: 1, pipe: [[-70, 1, 80], [-70, 1, 84], [-71, 1, 84]] },
-  { farm: 'witch', side: 'S', at: -31, m: 1, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
+  { farm: 'witch', side: 'S', at: -31, m: 1, n: 20, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
   { farm: 'portal', side: 'S', at: 30, m: -1, s: -1, pipe: [[15, 1, 85], [15, 1, 84], [30, 1, 84]] },
-  { farm: 'iron', side: 'S', at: 58, m: 1, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
+  { farm: 'iron', side: 'S', at: 58, m: 1, n: 18, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
 ];
 const PLACE = { N: (a) => [[a, 0, N - 3], 0], E: (a) => [[E + 3, 0, a], 1], S: (a) => [[a, 0, SOUTH + 3], 2], W: (a) => [[W - 3, 0, a], 3] };
 
