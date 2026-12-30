@@ -99,6 +99,9 @@ function placeClocks(parts) {
   // Carts bump if two neighbors take a corner together, so String, Sticks and every other pair of lanes that turn side
   // by side leave 14 ticks apart (`late`).
   for (const [x, stop, late] of [[0, -10], [-1, -11, 1], [-2, -12], [-3, -13, 1], [-4, -14]]) { for (let z = -9; z > stop + 1 + (late ? 1 : 0); z--) wire(x, 8, z); h(x, 8, stop + 1, rep('south', late ? 4 : 1)); if (late) h(x, 8, stop + 2, rep('south', 4)); }
+  // A plank or two per beat also leave the ground floor's chain for the later shops (note blocks, pistons, tripwire hooks). The
+  // Sawmill alone could use them all.
+  h(-7, 8, -9, DEEP); wire(-7, 9, -9); h(-7, 8, -10, 'redstone_wall_torch[facing=north,lit=true]');
   h(1, 8, -8, rep('west')); for (let x = 2; x <= 7; x++) wire(x, 8, -8); wire(7, 8, -7);
   for (let i = 1; i <= 5; i++) { h(7 - i, 7 + i, -7, DEEP); wire(7 - i, 8 + i, -7); }
   // Three steps up to the block under the side exit.
@@ -178,6 +181,8 @@ function hubLine(set) {
   set(west, y, z, hop('north')); set(west, y, z - 1, hop('north')); set(west, y, z - 2, hop('down'));
   for (let x = west; x > -21; x--) set(x, y - 1, z - 2, hop('west')); for (let q = z - 2; q < 0; q++) set(-21, y - 1, q, hop('south'));
   for (let q = y - 1; q > 1; q--) set(-21, q, 0, hop('down')); set(-21, 1, 0, hop('south'));
+  // Planks from their own valve (placeClocks) join them, in the floor: a hopper right under the other chains would empty them.
+  set(-8, y - 4, z - 2, 'hopper[enabled=false,facing=down]'); for (let x = -8; x > -21; x--) set(x, y - 5, z - 2, hop('west')); for (let q = z - 2; q < 0; q++) set(-21, y - 5, q, hop('south'));
   // The mix starts at a barrel over the stone lane. The farm belts end there, and it's where you drop things off by hand.
   for (let q = y - 1; q >= 9; q--) set(20, q, -4, hop('down')); set(20, y, -4, 'barrel[facing=up,open=false]');
   for (const f of FILTERS) {
