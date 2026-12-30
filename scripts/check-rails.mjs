@@ -76,7 +76,7 @@ for (const [shop, sh] of Object.entries(LINE_SHOPS)) {
 m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'hopper' && !THIN.test(id(X, y + 1, Z)) && !/^(barrel|chest|dropper|crafter|composter|piston)/.test(id(X, y + 1, Z)) && /^(redstone_wire|lever|redstone_block)$/.test(id(X, y + 2, Z)) && !(X < 23 && Z < -30)) check(false, `hopper at ${X},${y},${Z} is locked by ${id(X, y + 2, Z)} above`); });
 const swing = new Set(CLOCKS.map(c => { let o; placed({ set: (x, y, z) => { o = [x, y, z]; } }, c.at, c.k).set(1, 1, 1, ''); return String(o); })); // the clocks' own blocks move
 // Nothing outside a clock may touch its dust, or it never swings again.
-for (const c of CLOCKS) { const own = new Set(), dusts = []; const t = placed({ set: (x, y, z, b) => { own.add(`${x},${y},${z}`); if (/redstone_wire/.test(b)) dusts.push([x, y, z]); } }, c.at, c.k); clock(t); t.set(1, 1, 2, ''); t.set(2, 1, 3, ''); t.set(1, 1, 1, '');
+for (const c of CLOCKS.filter(c => !c.share)) { const own = new Set(), dusts = []; const t = placed({ set: (x, y, z, b) => { own.add(`${x},${y},${z}`); if (/redstone_wire/.test(b)) dusts.push([x, y, z]); } }, c.at, c.k); clock(t); t.set(1, 1, 2, ''); t.set(2, 1, 3, ''); t.set(1, 1, 1, '');
   for (const [x, y, z] of dusts) for (const [dx, dz] of Object.values(D)) for (const dy of [0, 1, -1]) { const q = [x + dx, y + dy, z + dz]; check(own.has(String(q)) || !/^(redstone_wire|repeater|comparator|redstone_block|redstone_torch|lever)$/.test(id(...q)) || (id(...q) === 'repeater' && !dy), `${c.name}: ${id(...q)} at ${q} touches its dust`); } }
 // Dust beside a redstone block is always on, so nothing it leads to ever switches.
 m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'redstone_wire') for (const [a, b, c] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) check(id(X + a, y + b, Z + c) !== 'redstone_block' || swing.has(`${X + a},${y + b},${Z + c}`), `dust at ${X},${y},${Z} is always on, from the redstone block at ${X + a},${y + b},${Z + c}`); });
@@ -84,7 +84,7 @@ m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'redsto
 {
   const lit = new Set(), q = [];
   const go = (x, y, z, p) => { const k = `${x},${y},${z}`; if (p > 0 && id(x, y, z) === 'redstone_wire' && !(lit[k] >= p)) { lit[k] = p; q.push([x, y, z]); } };
-  for (const c of CLOCKS) { let o; placed({ set: (x, y, z) => { o = [x, y, z]; } }, c.at, c.k).set(2, 1, 5, ''); go(...o, 15); }
+  for (const c of CLOCKS.filter(c => !c.share)) { let o; placed({ set: (x, y, z) => { o = [x, y, z]; } }, c.at, c.k).set(2, 1, 5, ''); go(...o, 15); }
   const hit = new Set();
   while (q.length) { const [x, y, z] = q.pop(), p = lit[`${x},${y},${z}`], s = full(x, y, z); hit.add(`${x},${y - 1},${z}`);
     for (const [d, [dx, dz]] of Object.entries(D)) { const a = s.match(new RegExp(`${d}=(\\w+)`))[1]; if (a === 'none') continue; const X = x + dx, Z = z + dz; hit.add(`${X},${y},${Z}`);

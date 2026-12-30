@@ -79,12 +79,14 @@ export const CLOCKS = [
   { name: 'Hub, southeast', part: 'hub', at: [8, 7, 13], k: 3 },
   { name: 'Hub, ground floor west', part: 'hub', at: [-12, 0, 10], k: 1 },
   { name: 'Hub, ground floor south', part: 'hub', at: [-10, 0, 13], k: 3 },
+  // This one launches nothing: it opens the side exit under the Sawmill's output half of the time (shareLine).
+  { name: 'Hub, share', part: 'hub', at: [12, 7, -13], k: 0, items: 100, share: true },
   ...lineClocks(),
 ];
 function placeClocks(parts) {
   const rep = (f, delay = 1) => `repeater[delay=${delay},facing=${f},locked=false,powered=false]`;
   for (const c of CLOCKS) {
-    const t = placed({ set: parts[c.part] }, c.at, c.k); clock(t);
+    const t = placed({ set: parts[c.part] }, c.at, c.k); clock(t); if (c.share) continue;
     t.set(2, 1, 3, 'observer[facing=north,powered=false]'); t.set(2, 1, 4, rep('north', 4)); t.set(2, 1, 5, dust('north', 'south'));
     if (c.valve && c.at[1]) for (const [x, z] of [[-1, 1], [4, 1], [2, 2], [2, 5]]) t.set(x, 0, z, GLASS); // a line may run under it
   }
@@ -98,6 +100,8 @@ function placeClocks(parts) {
   for (const [x, stop, late] of [[0, -10], [-1, -11, 1], [-2, -12], [-3, -13, 1], [-4, -14]]) { for (let z = -9; z > stop + 1 + (late ? 1 : 0); z--) wire(x, 8, z); h(x, 8, stop + 1, rep('south', late ? 4 : 1)); if (late) h(x, 8, stop + 2, rep('south', 4)); }
   h(1, 8, -8, rep('west')); for (let x = 2; x <= 7; x++) wire(x, 8, -8); wire(7, 8, -7);
   for (let i = 1; i <= 5; i++) { h(7 - i, 7 + i, -7, DEEP); wire(7 - i, 8 + i, -7); }
+  // Three steps up to the block under the side exit.
+  h(10, 8, -12, rep('east')); wire(9, 8, -12); h(9, 8, -11, DEEP); wire(9, 9, -11); h(9, 9, -10, DEEP); wire(9, 10, -10); h(9, 10, -9, DEEP);
   // A second stair to the two output lanes.
   for (let i = 1; i <= 5; i++) { h(7 + i, 7 + i, -7, DEEP); wire(7 + i, 8 + i, -7); }
   for (const z of [-7, -8, -9]) { h(13, 12, z, DEEP); wire(13, 13, z); }
@@ -150,7 +154,7 @@ export function placeRails({ set, get, tag }) {
   cells = new Map();
   const put = (part) => (x, y, z, b) => { tag(`rails:${part}`); set(x, y, z, b); if (/^air/.test(b)) cells.delete(key(x, y, z)); else cells.set(key(x, y, z), part); };
   const hub = put('hub'), saw = put('sawmill'), stone = put('stonemason'), parts = { hub, sawmill: saw, stonemason: stone, compaction: put('compaction'), redstone: put('redstone'), get };
-  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub); alarm(hub);
+  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub); shareLine(hub); alarm(hub);
   const taken = new Set(LANES.flatMap(l => cellsOf(l.path).map(c => key(...c))));
   // The bridges' straight rails run a few blocks into the buildings. Clear the ones no lane uses.
   for (const x of [-4, -3, -2, -1, 0, 1, 2, 3]) for (const y of [1, 8]) for (let z = -37; z <= -34; z++) if (!taken.has(key(x, y, z)) && LANES.some(l => cellsOf(l.path).some(c => c[0] === x && c[1] === y && c[2] === -33))) saw(x, y, z, 'air');
@@ -262,6 +266,14 @@ function chainGolems(set) {
   }
 }
 /** Where one shop's leftovers become the next one's supply: hoppers under the upper track, down to a cart on the ground. */
+// Half of the Sawmill's ground floor goods (sticks, chests, slabs and more) go straight into the Redstone Works' cart. By the
+// long way they would first have to fill the sign and fence crafters and everything in Compaction, which takes days.
+// With the farms, half of what the southern belts bring joins in (craftorio-belts.js).
+function shareLine(set) {
+  set(9, 11, -9, 'hopper[enabled=false,facing=east]'); set(10, 11, -9, hop('down')); for (let x = 10; x < 14; x++) set(x, 10, -9, hop('east'));
+  for (let z = -9; z < 12; z++) set(14, 10, z, hop('south')); for (let x = 14; x > 0; x--) set(x, 10, 12, hop('west'));
+  for (let y = 10; y > 1; y--) set(0, y, 12, hop('down')); set(0, 1, 12, hop('south')); set(0, 1, 13, hop('south')); set(0, 1, 14, hop('west')); set(-1, 1, 14, hop('west'));
+}
 function handOver(set) {
   for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); for (let z = 5; z > 1; z--) set(-20, 6, z, hop('north')); set(-20, 6, 1, hop('west')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
   for (let y = 7; y >= 2; y--) set(-2, y, 14, hop('down'));
@@ -303,7 +315,7 @@ function layLane(lane, { parts, get, taken }) {
       else spot = DIRS.map(([, dx, dz]) => [x + dx, 0, z + dz]).find(q => !taken.has(key(...q)) && !stops.includes(key(...q)) && !/hopper|air$/.test(get(...q)) && !near(...q)) || null;
     }
     // A powered rail passes its power on to the next one, so the one before a waiting end stays plain, or no cart would ever wait there.
-    const beside = (i === 1 && lane.wait.includes('hub')) || (i === last - 1 && lane.wait.includes('shop')), want = !waits && !beside && (end || since >= (slope ? (lane.mixed ? 0 : 1) : 6));
+    const beside = (i === 1 && lane.wait.includes('hub')) || (i === last - 1 && lane.wait.includes('shop')), want = !waits && !beside && (end || since >= (slope ? (lane.mixed ? 0 : 1) : lane.item === 'Stick' ? 3 : 6));
     if (end && !spot && !waits) throw new Error(`${lane.name}: can't power the end at ${c}`);
     const on = want && spot; since = on ? 0 : since + 1; if (on) powered.push(i);
     if (y > 0 && !hopperUnder) set(x, y - 1, z, on ? BLOCK : /redstone_wire/.test(get(x, y - 2, z)) ? GLASS : /air$|rail\[/.test(get(x, y - 1, z)) || get(x, y - 1, z).includes(BLOCK) ? SMOOTH : get(x, y - 1, z));

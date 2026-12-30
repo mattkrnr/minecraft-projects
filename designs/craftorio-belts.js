@@ -125,7 +125,7 @@ export function belts(t) {
   }
   pipe(t, [[-86, 1, -42]], [-85, 1, -42]); // the wheat farm's other half
   // Into the Hub, high along its walls.
-  pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -9]], [9, 12, -9]);
+  pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -8]], [9, 12, -8]); // past the hopper with the side exit
   pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
   pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [-21, 12, 12], [-21, 12, 2], [-21, 1, 2]], [-21, 1, 1]);
   // Half of what the southern belts bring goes straight to the Redstone Works. Otherwise the Stonemason and Compaction would
@@ -139,10 +139,10 @@ export function belts(t) {
     lock(X, 13, 6, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=14,south=side,west=${s > 0 ? 'none' : S}]`);
     for (let z = 7; z <= 9; z++) lock(X, 13, z, `redstone_wire[east=none,north=side,power=${20 - z},south=side,west=none]`);
     lock(X, 12, 10, 'redstone_wire[east=none,north=up,power=10,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=9,south=side,west=none]');
-    if (s > 0) pipe(t, [[X, 11, 12], [0, 11, 12]], [0, 10, 12]);
+    if (s > 0) pipe(t, [[X, 11, 12], [14, 11, 12]], [14, 10, 12]);
     set(X, 11, 12, `hopper[enabled=false,facing=${s > 0 ? 'west' : 'down'}]`);
   }
-  pipe(t, [[-23, 10, 12], [-1, 10, 12]], [0, 10, 12]); pipe(t, [[0, 10, 12], [0, 1, 12], [0, 1, 14], [-1, 1, 14]], [-2, 1, 14]);
+  pipe(t, [[-23, 10, 12], [-1, 10, 12]], [0, 10, 12]); // both join the Sawmill's share
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
   pipe(t, [[-18, 1, -8], [-24, 1, -8], [-24, 1, -9], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
