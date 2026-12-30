@@ -21,7 +21,7 @@ const key = (x, y, z) => `${x},${y},${z}`;
 // them, and this way every new lane runs along finished track.
 // `wait`: ends where the cart stops under (or over) a hopper until the clock launches it.
 export const LANES = [
-  { name: 'Output, ground floor', shop: 'sawmill', wait: ['hub'], path: [[9, 13, -9], [3, 13, -9], [3, 13, -10], [3, 8, -15], [3, 8, -36], [3, 0, -44], [3, 0, -49], [-19, 0, -49], [-19, 0, -50], [18, 0, -50]] },
+  { name: 'Output, ground floor', shop: 'sawmill', wait: ['hub', 'shop'], path: [[9, 13, -9], [3, 13, -9], [3, 13, -10], [3, 8, -15], [3, 8, -36], [3, 0, -44], [3, 0, -49], [-19, 0, -49], [-19, 0, -50], [15, 0, -50]] },
   { name: 'Output, second floor', shop: 'sawmill', wait: ['hub'], path: [[9, 13, -8], [2, 13, -8], [2, 13, -10], [2, 8, -15], [2, 8, -36], [2, 7, -37], [2, 7, -47], [-19, 7, -47], [-19, 7, -48], [18, 7, -48]] },
   { name: 'Planks express', shop: 'sawmill', wait: ['hub', 'shop'], path: [[1, 13, -8], [1, 13, -10], [1, 8, -15], [1, 8, -36], [1, 0, -44], [1, 0, -46]] },
   { name: 'Bamboo', item: 'Bamboo', shop: 'sawmill', wait: ['hub'], path: [[0, 8, -11], [0, 8, -34], [0, 12, -38], [0, 12, -43], [18, 12, -43]] },
@@ -108,6 +108,9 @@ function placeClocks(parts) {
   h(-14, 1, -13, rep('west')); h(-13, 1, -11, rep('west', 4)); h(-12, 1, -11, rep('west', 4));
   // Sawmill: around the planks crafter and onto the express's stop block.
   const m = parts.sawmill; for (let x = -6; x <= -4; x++) wire(x, 1, -42); m(-3, 1, -42, rep('west')); for (let x = -2; x <= 0; x++) wire(x, 1, -42); for (let z = -43; z >= -47; z--) wire(0, 1, z); wire(1, 1, -47);
+  // And along the aisle to the ground floor's output cart, which waits at the sticks: every later shop needs plenty of them.
+  for (let x = 2; x <= 4; x++) { m(x, 1, -47, SMOOTH); wire(x, 2, -47); } wire(5, 1, -47); m(6, 1, -47, rep('west')); for (let x = 7; x <= 14; x++) wire(x, 1, -47); // over the track that crosses here
+  m(15, 1, -47, rep('west')); wire(16, 1, -47); wire(16, 1, -48); wire(16, 1, -49); wire(16, 1, -50);
   // The same pulse climbs beside the planks crafter to the end of the log lane.
   for (let i = 1; i <= 4; i++) { m(-6, i, -42 - i, SMOOTH); wire(-6, 1 + i, -42 - i); }
   for (const z of [-47, -48]) { m(-6, 4, z, SMOOTH); wire(-6, 5, z); } m(-5, 4, -48, SMOOTH); wire(-5, 5, -48); m(-4, 4, -48, SMOOTH); m(-4, 5, -48, rep('west'));
@@ -192,7 +195,7 @@ function hubLine(set) {
 function shopHoppers(set) {
   for (const c of CRAFTERS.filter(c => c.shop === 'sawmill')) {
     const [ox, oy, oz] = c.origin;
-    if (c.small) set(c.inputs[0].at[0], c.inputs[0].at[1] + 1, c.inputs[0].at[2], hop('down'));
+    if (c.small) for (const y of [0, 1]) set(c.inputs[0].at[0], c.inputs[0].at[1] + y, c.inputs[0].at[2], hop('down')); // a hopper for the barrel: thirteen of those would hold 22,000 planks back
     else {
       // Main track right over the droppers, second track two blocks toward the aisle, so carts never corner side by side. The barrels give way to hoppers.
       const main = { 'Wood sign': 'Wood planks', Barrel: 'Wood planks', Scaffolding: 'Bamboo', 'Wood fence': 'Wood planks' }[c.name], s = c.k === 0 ? 1 : -1;

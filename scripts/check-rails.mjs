@@ -38,7 +38,7 @@ for (const c of CRAFTERS.filter(c => c.shop === 'sawmill')) {
   const out = follow(c.out[0], c.out[1] - 1, c.out[2]); check(/^lane:(Output|Planks express)/.test(out), `${c.name}: output goes to ${out}`);
   // Its inputs: walk back from every pickup under a lane.
   for (const i of c.inputs) {
-    const [x, y, z] = i.at, target = c.small ? `barrel:${x},${y},${z}` : null, hits = [];
+    const [x, y, z] = i.at, target = c.small ? `crafter:${c.at}` : null, hits = [];
     for (const l of LANES.filter(l => l.item)) for (const [a, b, d] of cellsOf(l.path)) if (id(a, b - 1, d) === 'hopper') { const e = follow(a, b - 1, d); if (c.small ? e === target : e === `dropper:${x},${y - 2},${z}`) hits.push(l.item); }
     check(hits.length === 1 && hits[0] === i.item, `${c.name}: ${i.item} at ${i.at} is fed by ${hits.join(' + ') || 'nothing'}`);
   }
@@ -92,5 +92,7 @@ m.forEach((x, y, z) => { const X = x - S, Z = z - S; if (id(X, y, Z) === 'redsto
       let r = [X, y, Z]; for (let n = 0; n < 5 && id(...r) === 'repeater'; n++) { const f = full(...r).match(/facing=(\w+)/)[1], [ex, ez] = D[f]; if (ex !== -dx || ez !== -dz) break; r = [r[0] + dx, y, r[2] + dz]; hit.add(String(r)); go(...r, 15); } } }
   for (const l of LANES) { const cs = cellsOf(l.path); for (const [w, a, b] of [['hub', cs[0], cs[1]], ['shop', cs.at(-1), cs.at(-2)]]) if (l.wait.includes(w)) check(hit.has(`${2 * a[0] - b[0]},${a[1]},${2 * a[2] - b[2]}`) || hit.has(String(a)), `${l.name}: no pulse reaches the ${w} end`); }
 }
+// Dust, repeaters and comparators pop off anything that isn't a solid top, a rail for one.
+for (let y = 1; y < 45; y++) for (let x = -S; x <= S; x++) for (let z = -S; z <= S; z++) if (/^(redstone_wire|repeater|comparator)$/.test(id(x, y, z))) check(!/^(air|.*rail|redstone_wire|comparator|repeater|.*torch|lever|ladder|chest|.*chest)$/.test(id(x, y - 1, z)), `${id(x, y, z)} at ${x},${y},${z} has nothing to stand on (${id(x, y - 1, z)})`);
 console.log(`${LANES.length} lanes, ${mine.size} rails, ${FILTERS.length} filters`); for (const l of LANES) { const c = cellsOf(l.path); for (const [e, n] of [['hub', c[1]], ['shop', c[c.length - 2]]]) if (l.wait.includes(e)) check(id(...n) !== 'powered_rail', `${l.name}: a powered rail beside the ${e} end keeps it switched on`); }
 console.log(bad ? `${bad} problems` : 'All checks passed'); process.exit(bad ? 1 : 0);

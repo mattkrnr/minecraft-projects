@@ -128,6 +128,21 @@ export function belts(t) {
   pipe(t, [[27, 12, -13], [10, 12, -13], [10, 12, -9]], [9, 12, -9]);
   pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
   pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [-21, 12, 12], [-21, 12, 2], [-21, 1, 2]], [-21, 1, 1]);
+  // Half of what the southern belts bring goes straight to the Redstone Works. Otherwise the Stonemason and Compaction would
+  // fill up on it first, and the last shop would stand empty for days. The station's own clock does the sharing: one of its
+  // hoppers has items half of the time, and that locks the side exit.
+  for (const s of [1, -1]) {
+    const X = s > 0 ? 22 : -23, a = s > 0 ? 24 : -26, n = s > 0 ? 1 : 2; // toward the middle from the clock's dust
+    const lock = (x, y, z, b = 'redstone_wire[east=side,north=side,power=0,south=side,west=side]') => { set(x, y - 1, z, SMOOTH); set(x, y, z, b); };
+    lock(a, 13, 6, `repeater[delay=1,facing=${s > 0 ? 'east' : 'west'},locked=false,powered=true]`);
+    for (let i = 1; i <= n; i++) lock(a - s * i, 13, 6, `redstone_wire[east=side,north=none,power=15,south=none,west=side]`);
+    lock(X, 13, 6, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=14,south=side,west=${s > 0 ? 'none' : S}]`);
+    for (let z = 7; z <= 9; z++) lock(X, 13, z, `redstone_wire[east=none,north=side,power=${20 - z},south=side,west=none]`);
+    lock(X, 12, 10, 'redstone_wire[east=none,north=up,power=10,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=9,south=side,west=none]');
+    if (s > 0) pipe(t, [[X, 11, 12], [0, 11, 12]], [0, 10, 12]);
+    set(X, 11, 12, `hopper[enabled=false,facing=${s > 0 ? 'west' : 'down'}]`);
+  }
+  pipe(t, [[-23, 10, 12], [-1, 10, 12]], [0, 10, 12]); pipe(t, [[0, 10, 12], [0, 1, 12], [0, 1, 14], [-1, 1, 14]], [-2, 1, 14]);
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
   pipe(t, [[-18, 1, -8], [-24, 1, -8], [-24, 1, -9], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
