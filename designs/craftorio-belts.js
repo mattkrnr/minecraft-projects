@@ -103,18 +103,20 @@ export const LOADERS = [
   { farm: 'kelp', side: 'E', at: 31, m: -1, s: -1, pipe: [[85, 1, 18], [84, 1, 18], [84, 1, 31]] },
   { farm: 'cobble', side: 'E', at: 52, m: -1, s: 1, n: 20, pipe: [[85, 1, 41], [84, 1, 41], [84, 1, 52]] },
   { farm: 'creeper', side: 'N', at: 70, m: -1, s: 1, pipe: [[68, 1, -80], [68, 1, -85], [70, 1, -85]] },
-  { farm: 'bamboo', side: 'N', at: 40, m: -1, s: 1, pipe: [[38, 1, -98], [38, 1, -85], [40, 1, -85]] },
+  { farm: 'bamboo', side: 'N', at: 43, m: -1, s: 1, pipe: [[38, 1, -98], [38, 1, -85], [43, 1, -85]] },
   { farm: 'tree', side: 'N', at: -46, m: -1, s: 1, n: 27, pipe: [[-43, 1, -85], [-43, 1, -84], [-48, 1, -84], [-48, 1, -85], [-46, 1, -85]] },
   { farm: 'mob', side: 'N', at: -66, m: -1, s: 1, pipe: [[-70, 1, -80], [-70, 1, -85], [-66, 1, -85]] },
   { farm: 'wheat', side: 'W', at: -46, m: -1, s: 1, pipe: [[-86, 1, -30], [-85, 1, -30], [-85, 1, -46]] },
-  { farm: 'cane', side: 'W', at: 3, m: -1, s: -1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 3]] },
+  { farm: 'cane', side: 'W', at: 10, m: 1, s: 1, pipe: [[-99, 1, 5], [-85, 1, 5], [-85, 1, 10]] },
   { farm: 'drowned', side: 'S', at: -71, m: -1, s: 1, pipe: [[-70, 1, 80], [-70, 1, 84], [-71, 1, 84]] },
-  { farm: 'witch', side: 'S', at: -31, m: -1, s: 1, n: 20, pipe: [[-29, 1, 95], [-29, 1, 84], [-31, 1, 84]] },
+  { farm: 'witch', side: 'S', at: -34, m: -1, s: 1, n: 20, pipe: [[-29, 1, 95], [-29, 1, 84], [-34, 1, 84]] },
   { farm: 'portal', side: 'S', at: 30, m: 1, s: -1, pipe: [[15, 1, 85], [15, 1, 84], [30, 1, 84]] },
   { farm: 'iron', side: 'S', at: 58, m: -1, s: 1, n: 18, pipe: [[58, 1, 67], [58, 1, 78], [59, 1, 78], [59, 1, 84], [58, 1, 84]] },
 ];
 const PLACE = { N: (a) => [[a, 0, N - 3], 0], E: (a) => [[E + 3, 0, a], 1], S: (a) => [[a, 0, SOUTH + 3], 2], W: (a) => [[W - 3, 0, a], 3] };
 
+/** One loader's own blocks, to check that nothing else took their place. */
+export function loaderBlocks(l) { const out = [], [at, k] = PLACE[l.side](l.at), t = { set: (x, y, z, b) => out.push([x, y, z, b]) }; loader(placed(t, at, k), l.m, l.s ?? l.m, l.n); return out; }
 export function belts(t) {
   const taken = new Set(), { set, fill } = t;
   t.m.tag = 'belts';
