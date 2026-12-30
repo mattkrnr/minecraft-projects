@@ -279,8 +279,8 @@ function chainGolems(set) {
 // With the farms, half of what the southern belts bring joins in (craftorio-belts.js).
 function shareLine(set) {
   set(9, 11, -9, 'hopper[enabled=false,facing=east]'); set(10, 11, -9, hop('down')); for (let x = 10; x < 14; x++) set(x, 10, -9, hop('east'));
-  for (let z = -9; z < 12; z++) set(14, 10, z, hop('south')); for (let x = 14; x > 0; x--) set(x, 10, 12, hop('west'));
-  for (let y = 10; y > 1; y--) set(0, y, 12, hop('down')); set(0, 1, 12, hop('south')); set(0, 1, 13, hop('south')); set(0, 1, 14, hop('west')); set(-1, 1, 14, hop('west'));
+  for (let z = -9; z < 12; z++) set(14, 10, z, hop('south')); set(14, 10, 12, hop('down')); for (let x = 14; x > 0; x--) set(x, 9, 12, hop('west')); // from above, so the belts' share can't crowd it out
+  for (let y = 9; y > 1; y--) set(0, y, 12, hop('down')); set(0, 1, 12, hop('south')); set(0, 1, 13, hop('south')); set(0, 1, 14, hop('west')); set(-1, 1, 14, hop('west'));
 }
 function handOver(set) {
   for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); for (let z = 5; z > 1; z--) set(-20, 6, z, hop('north')); set(-20, 6, 1, hop('west')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
