@@ -97,6 +97,10 @@
   .phases button { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; cursor: pointer; }
   .phases button.on { border-color: var(--accent); background: var(--panel2); }
   .phases .num { color: var(--accent); font-weight: 700; }
+  .papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 12px 0; }
+  .paper { background: #f3e9d2; color: #2b2318; border-radius: 8px; padding: 14px; font-size: 14px; line-height: 1.4; }
+  .paper.page { display: flex; flex-direction: column; gap: 12px; } .paper.page > div { white-space: pre-wrap; flex: 1; } .paper.page button { align-self: flex-start; background: #2b2318; color: #fff; border: 0; }
+  .paper.sign { background: #b08d57; padding: 8px; } .paper.sign button { display: block; width: 100%; background: none; border: 0; color: #1d1509; font: inherit; text-align: center; padding: 7px 4px; border-radius: 5px; cursor: pointer; } .paper.sign button:hover { background: rgba(255, 255, 255, .28); }
   .steps { margin: 10px 0 0; padding-left: 22px; } .steps li { margin: 7px 0; }
   .checks { display: grid; gap: 10px; margin: 12px 0; } .checks label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
   .checks input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; } .checks input:checked + span { color: var(--muted); }
