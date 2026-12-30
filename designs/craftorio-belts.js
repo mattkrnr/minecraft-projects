@@ -136,6 +136,7 @@ export function belts(t) {
     const lock = (x, y, z, b) => { set(x, y - 1, z, SMOOTH); set(x, y, z, b); }, away = s > 0 ? 'west' : 'east';
     set(torch, 12, 7, `redstone_wall_torch[facing=${away},lit=true]`);
     for (let x = torch - s, p = 15; x !== X; x -= s) lock(x, 12, 7, `redstone_wire[east=side,north=none,power=${p--},south=none,west=side]`);
+    set(s > 0 ? 25 : -27, 13, 7, SMOOTH); // or the dust would climb into the clock's own
     lock(X, 12, 7, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=11,south=side,west=${s > 0 ? 'none' : S}]`);
     for (let z = 8; z <= 9; z++) lock(X, 12, z, `redstone_wire[east=none,north=side,power=${18 - z},south=side,west=none]`);
     lock(X, 12, 10, 'redstone_wire[east=none,north=side,power=8,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=7,south=side,west=none]');
