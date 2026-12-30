@@ -23,6 +23,7 @@ export const guide = {
     { key: 'belts', group: 'Belts', name: 'The four belts', access: 'Decks run 8 blocks up. Build the posts, then the deck, then the rails.', steps: [
       'Build one belt at a time, from the Hub outward: the hoppers through the Hub’s wall first, then the track.',
       'At each farm, build the dropper tower and the ten hoppers over the rail. Don’t put solid blocks above those hoppers.',
+      'The two southern belts have a side exit just inside the Hub. A line of dust from the belt’s clock locks it half of the time. What goes through joins the pipe to the Redstone Works.',
       `Fill each belt’s clock with ${BELT_CLOCK} of any item, in the hopper next to the redstone block.`,
       'Put exactly one chest minecart on each belt.',
       'Drop a few stacks into a farm’s last hopper and follow them all the way in.',

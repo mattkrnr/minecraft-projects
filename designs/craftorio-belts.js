@@ -129,16 +129,16 @@ export function belts(t) {
   pipe(t, [[-29, 12, -13], [-29, 12, -14], [10, 12, -14]], [10, 12, -13]);
   pipe(t, [[28, 12, 12], [20, 12, 12], [20, 12, -3]], [20, 12, -4]); pipe(t, [[-29, 12, 12], [-21, 12, 12], [-21, 12, 2], [-21, 1, 2]], [-21, 1, 1]);
   // Half of what the southern belts bring goes straight to the Redstone Works. Otherwise the Stonemason and Compaction would
-  // fill up on it first, and the last shop would stand empty for days. The station's own clock does the sharing: one of its
-  // hoppers has items half of the time, and that locks the side exit.
+  // fill up on it first, and the last shop would stand empty for days. The station's own clock does the sharing: the dust
+  // beside its moving block is on half of the time, and a torch on the block under that dust passes it on to the side exit's lock.
   for (const s of [1, -1]) {
-    const X = s > 0 ? 22 : -23, a = s > 0 ? 24 : -26, n = s > 0 ? 1 : 2; // toward the middle from the clock's dust
-    const lock = (x, y, z, b = 'redstone_wire[east=side,north=side,power=0,south=side,west=side]') => { set(x, y - 1, z, SMOOTH); set(x, y, z, b); };
-    lock(a, 13, 6, `repeater[delay=1,facing=${s > 0 ? 'east' : 'west'},locked=false,powered=true]`);
-    for (let i = 1; i <= n; i++) lock(a - s * i, 13, 6, `redstone_wire[east=side,north=none,power=15,south=none,west=side]`);
-    lock(X, 13, 6, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=14,south=side,west=${s > 0 ? 'none' : S}]`);
-    for (let z = 7; z <= 9; z++) lock(X, 13, z, `redstone_wire[east=none,north=side,power=${20 - z},south=side,west=none]`);
-    lock(X, 12, 10, 'redstone_wire[east=none,north=up,power=10,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=9,south=side,west=none]');
+    const X = s > 0 ? 22 : -23, torch = s > 0 ? 27 : -28; // the block under the dust is one further out
+    const lock = (x, y, z, b) => { set(x, y - 1, z, SMOOTH); set(x, y, z, b); }, away = s > 0 ? 'west' : 'east';
+    set(torch, 12, 7, `redstone_wall_torch[facing=${away},lit=true]`);
+    for (let x = torch - s, p = 15; x !== X; x -= s) lock(x, 12, 7, `redstone_wire[east=side,north=none,power=${p--},south=none,west=side]`);
+    lock(X, 12, 7, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=11,south=side,west=${s > 0 ? 'none' : S}]`);
+    for (let z = 8; z <= 9; z++) lock(X, 12, z, `redstone_wire[east=none,north=side,power=${18 - z},south=side,west=none]`);
+    lock(X, 12, 10, 'redstone_wire[east=none,north=side,power=8,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=7,south=side,west=none]');
     if (s > 0) pipe(t, [[X, 11, 12], [14, 11, 12]], [14, 10, 12]);
     set(X, 11, 12, `hopper[enabled=false,facing=${s > 0 ? 'west' : 'down'}]`);
   }

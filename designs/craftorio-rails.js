@@ -29,7 +29,7 @@ export const LANES = [
   { name: 'Slabs', item: 'Wood slab', shop: 'sawmill', wait: ['hub'], path: [[-2, 8, -13], [-2, 8, -34], [-2, 12, -38], [-2, 12, -50], [18, 12, -50]] },
   { name: 'Sticks', item: 'Stick', shop: 'sawmill', wait: ['hub'], path: [[-3, 8, -14], [-3, 8, -34], [-3, 12, -38], [-3, 12, -45], [-17, 12, -45], [-17, 12, -50], [-4, 12, -50]] },
   { name: 'Planks, second floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-4, 8, -15], [-4, 8, -34], [-4, 12, -38], [-4, 12, -43], [-19, 12, -43], [-19, 12, -52], [18, 12, -52]] },
-  { name: 'Planks, ground floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-10, 1, -11], [-2, 1, -11], [-2, 1, -34], [-2, 5, -38], [-2, 5, -51], [-19, 5, -51], [-19, 5, -53], [18, 5, -53]] },
+  { name: 'Planks, ground floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-8, 1, -11], [-2, 1, -11], [-2, 1, -34], [-2, 5, -38], [-2, 5, -51], [-19, 5, -51], [-19, 5, -53], [18, 5, -53]] },
   { name: 'Logs', item: 'Wood log', shop: 'sawmill', wait: ['hub', 'shop'], path: [[-12, 1, -13], [-3, 1, -13], [-3, 1, -34], [-3, 5, -38], [-3, 5, -47]] },
   // Everything else travels as one mix, through the shops one after the other: Hub, Stonemason, Compaction, Redstone
   // Works, golem sorters. Each shop takes what it needs and adds what it made beyond its own stock, so whatever comes
@@ -55,8 +55,9 @@ const LINE = { y: 12, z: -8, east: 9, west: -13 };
 export const FILTERS = [
   { item: 'Bamboo', lane: 'Bamboo', x: 0, to: [0, 9, -11] }, { item: 'String', lane: 'String', x: -2, to: [-1, 9, -12] },
   { item: 'Wood slab', lane: 'Slabs', x: -4, to: [-2, 9, -13] }, { item: 'Stick', lane: 'Sticks', x: -6, to: [-3, 9, -14] },
-  { item: 'Wood planks', lane: 'Planks, second floor', x: -8, to: [-4, 9, -15] },
-  { item: 'Wood planks', lane: 'Planks, ground floor', x: -10, to: [-10, 2, -11] }, { item: 'Wood log', lane: 'Logs', x: -12, to: [-12, 2, -13] },
+  // The ground floor's planks come first: that row makes what every later shop waits for.
+  { item: 'Wood planks', lane: 'Planks, ground floor', x: -8, to: [-8, 2, -11] },
+  { item: 'Wood planks', lane: 'Planks, second floor', x: -10, to: [-4, 9, -15] }, { item: 'Wood log', lane: 'Logs', x: -12, to: [-12, 2, -13] },
 ];
 
 // ---------- launch clocks ----------
@@ -67,8 +68,8 @@ export const CLOCK_ITEMS = 220;
 // and leave again with one item, trip after trip.
 export const CLOCKS = [
   { name: 'Hub, second floor', part: 'hub', at: [-5, 7, 2], k: 2 },
-  { name: 'Hub, ground floor', part: 'hub', at: [-21, 0, -11], k: 3, items: 110 },
-  { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 180 },
+  { name: 'Hub, ground floor', part: 'hub', at: [-21, 0, -11], k: 3 },
+  { name: 'Sawmill, planks express', part: 'sawmill', at: [-12, 0, -40], k: 3, items: 260 },
   { name: 'Stonemason, top', part: 'stonemason', at: [56, 24, 7], k: 1, items: 205 },
   { name: 'Stonemason, ground floor', part: 'stonemason', at: [57, 0, -18], k: 1, items: 190 },
   // One valve per Stonemason floor: each pulse, every four minutes, lets about one block per crafter go on to storage, so the first recipe on
@@ -101,7 +102,8 @@ function placeClocks(parts) {
   h(1, 8, -8, rep('west')); for (let x = 2; x <= 7; x++) wire(x, 8, -8); wire(7, 8, -7);
   for (let i = 1; i <= 5; i++) { h(7 - i, 7 + i, -7, DEEP); wire(7 - i, 8 + i, -7); }
   // Three steps up to the block under the side exit.
-  h(10, 8, -12, rep('east')); wire(9, 8, -12); h(9, 8, -11, DEEP); wire(9, 9, -11); h(9, 9, -10, DEEP); wire(9, 10, -10); h(9, 10, -9, DEEP);
+  // The dust next to the clock's moving block is on half of the time. Its comparators would not do: they are only off for a moment.
+  wire(14, 8, -11); for (let x = 14; x >= 10; x--) wire(x, 8, -10); wire(10, 8, -11); h(9, 8, -11, DEEP); wire(9, 9, -11); h(9, 9, -10, DEEP); wire(9, 10, -10); h(9, 10, -9, DEEP);
   // A second stair to the two output lanes.
   for (let i = 1; i <= 5; i++) { h(7 + i, 7 + i, -7, DEEP); wire(7 + i, 8 + i, -7); }
   for (const z of [-7, -8, -9]) { h(13, 12, z, DEEP); wire(13, 13, z); }
@@ -109,7 +111,7 @@ function placeClocks(parts) {
   h(12, 13, -8, rep('east', 4)); h(11, 13, -8, rep('east', 4)); h(12, 13, -9, rep('east')); wire(11, 13, -9);
   // Ground floor of the Hub.
   for (const q of [[-15, -13], [-15, -12], [-15, -11], [-14, -11]]) wire(q[0], 1, q[1]);
-  h(-14, 1, -13, rep('west')); h(-13, 1, -11, rep('west', 4)); h(-12, 1, -11, rep('west', 4));
+  h(-14, 1, -13, rep('west')); h(-13, 1, -11, rep('west', 4)); h(-12, 1, -11, rep('west', 4)); wire(-11, 1, -11); wire(-10, 1, -11);
   // Sawmill: around the planks crafter and onto the express's stop block.
   const m = parts.sawmill; for (let x = -6; x <= -4; x++) wire(x, 1, -42); m(-3, 1, -42, rep('west')); for (let x = -2; x <= 0; x++) wire(x, 1, -42); for (let z = -43; z >= -47; z--) wire(0, 1, z); wire(1, 1, -47);
   // And along the aisle to the ground floor's output cart, which waits at the sticks: every later shop needs plenty of them.
@@ -223,6 +225,7 @@ function shopHoppers(set) {
   }
   // The first five share one line in the floor to where the cart waits, or each would only get an item or two onto it per trip.
   for (let x = -1; x < 15; x++) set(x, 0, -51, hop('east'));
+  for (const x of [1, 5, 9, 13]) set(x, 0, -52, GLASS); // dust on a solid block here would lock the line
 }
 
 // ---------- Stonemason ----------
