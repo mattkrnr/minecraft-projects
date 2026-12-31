@@ -6,7 +6,7 @@ import { readLitematic, writeLitematic } from './litematic.js';
 import { hasGuide, loadGuide, unpackGuide, atLevel, splitPhases, upToPhase, onlyPhase, previewModel, layerMaterials, LITEMATICA_SETUP } from './guide.js';
 import { loadPieces, loadExtras, pieceTags, extract, zip } from './pieces.js';
 import { open as openVault } from './vault.js';
-import { renderGather } from './gather.js';
+import { renderGather, renderTally } from './gather.js';
 import { suggest, gradient, FAMILIES } from './palette.js';
 
 const SUPABASE_URL = 'https://bkhhcsmbpnlgsnbzblov.supabase.co';
@@ -289,11 +289,14 @@ function renderInfoTab(t, p) {
   // Text to paste into the game: a book page copies whole, a sign copies one line at a time.
   const papers = (list, kind) => `<div class="papers">${list.map(x => `<div class="paper ${kind}">${kind === 'page' ? `<div>${esc(x)}</div><button class="btn small" data-copy="${esc(x)}">Copy page</button>` : x.filter(Boolean).map(l => `<button data-copy="${esc(l)}" aria-label="Copy: ${esc(l)}">${esc(l)}</button>`).join('')}</div>`).join('')}</div>`;
   document.getElementById('tab').innerHTML = `<div style="max-width:${t.blocks.some(b => b.chars) ? 'none' : '700px'}">${t.blocks.map(b => `${b.h ? `<h2>${esc(b.h)}</h2>` : ''}${b.p ? `<p style="margin-top:0">${esc(b.p)}</p>` : ''}
-    ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table, b.words) : ''}${b.chars ? chars(b.chars) : ''}${b.pages ? papers(b.pages, 'page') : ''}${b.signs ? papers(b.signs, 'sign') : ''}${b.gather ? '<div data-gather></div>' : ''}`).join('')}</div>`;
+    ${b.list ? `<ol class="steps">${b.list.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${b.table ? table(b.table, b.words) : ''}${b.chars ? chars(b.chars) : ''}${b.pages ? papers(b.pages, 'page') : ''}${b.signs ? papers(b.signs, 'sign') : ''}${b.gather ? '<div data-gather></div>' : ''}${b.tally ? `<div data-tally="${esc(b.tally.id)}"></div>` : ''}`).join('')}</div>`;
   document.querySelectorAll('#tab [data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Copied'); } catch { toast('Copy failed'); } });
+  const keep = (k) => (s) => { p.got[k] = s; try { localStorage.setItem(VAULT_GOT, JSON.stringify(p.got)); } catch {} };
+  for (const { tally } of t.blocks) if (tally) { const k = `tab:${t.key}:${tally.id}`;
+    renderTally(document.querySelector(`#tab [data-tally="${tally.id}"]`), tally, { saved: p.got[k], esc, fmt, stacks: stacksText, onSave: keep(k), onCopy: async (x) => { try { await navigator.clipboard.writeText(x); toast('Copied'); } catch { toast('Copy failed'); } } }); }
   const el = document.querySelector('#tab [data-gather]'), key = `tab:${t.key}`;
   if (el) renderGather(el, t.blocks.find(b => b.gather).gather, { saved: p.got[key], esc, fmt, stacks: stacksText,
-    onSave: (s) => { p.got[key] = s; try { localStorage.setItem(VAULT_GOT, JSON.stringify(p.got)); } catch {} } });
+    onSave: keep(key) });
 }
 
 // ---------- Project page ----------

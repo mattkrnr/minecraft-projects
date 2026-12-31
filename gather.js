@@ -47,3 +47,25 @@ export function renderGather(el, data, { saved, onSave, esc, fmt, stacks }) {
   };
   draw();
 }
+
+/** A plain checklist: groups of things to tick off, with an amount each if there is one. It can offer sizes, like a small and a full set.
+ *   { sizes?: [name], groups: [{ name, note?, items: [{ id, name, how, need?: number | [one per size], stack?, copy?, label? }] }] } */
+export function renderTally(el, data, { saved, onSave, onCopy, esc, fmt, stacks }) {
+  const s = { size: 0, got: {}, ...saved }, needOf = (i) => (Array.isArray(i.need) ? i.need[s.size] : i.need), done = (i) => (i.need == null ? !!s.got[i.id] : (s.got[i.id] || 0) >= needOf(i));
+  const amount = (i) => `${fmt(needOf(i))}${needOf(i) > (i.stack || 64) ? ` (${stacks(needOf(i), i.stack || 64)})` : ''}`;
+  const draw = () => {
+    const all = data.groups.flatMap(g => g.items), n = all.filter(done).length, counted = all.some(i => i.need != null);
+    el.innerHTML = `
+      ${data.sizes ? `<div class="seg" role="group" aria-label="Size" style="margin-bottom:10px">${data.sizes.map((x, k) => `<button data-size="${k}" class="${k === s.size ? 'on' : ''}" aria-pressed="${k === s.size}">${esc(x)}</button>`).join('')}</div>` : ''}
+      <div class="progress"><i style="width:${(n / all.length * 100).toFixed(1)}%"></i></div>
+      <div class="row small muted" style="margin:4px 0 0"><span class="grow">${n} of ${all.length} ${counted ? 'gathered' : 'done'} (saved on this device)</span>${counted ? '<button class="btn ghost sm" data-list>Copy list</button>' : ''}<button class="btn ghost sm" data-clear>Clear checks</button></div>
+      ${data.groups.map(g => `<h3 style="margin:18px 0 4px">${esc(g.name)}</h3>${g.note ? `<p class="small muted" style="margin:0 0 6px">${esc(g.note)}</p>` : ''}<table><tbody>${g.items.map(i => `<tr class="${done(i) ? 'got' : ''}"><td style="width:30px"><input type="checkbox" data-tick="${esc(i.id)}" aria-label="${esc(i.name)}" ${done(i) ? 'checked' : ''}></td>
+        <td><b>${esc(i.name)}</b>${i.how ? `<div class="small muted">${esc(i.how)}</div>` : ''}${(i.copy || []).map(c => `<button class="cmd" data-text="${esc(c)}" aria-label="Copy: ${esc(c)}">${esc(c)}</button>`).join('')}</td>${counted ? `<td class="num"><b>${fmt(needOf(i))}</b>${needOf(i) > (i.stack || 64) ? `<div class="small muted">${stacks(needOf(i), i.stack || 64)}</div>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table>`).join('')}`;
+    const on = (sel, ev, f) => el.querySelectorAll(sel).forEach(b => b.addEventListener(ev, () => { const at = [...el.querySelectorAll('button,input')].indexOf(b); f(b); onSave(s); draw(); el.querySelectorAll('button,input')[at]?.focus({ preventScroll: true }); }));
+    on('[data-size]', 'click', b => { s.size = +b.dataset.size; }); on('[data-clear]', 'click', () => { s.got = {}; });
+    on('[data-tick]', 'change', b => { s.got = { ...s.got }; const i = all.find(x => x.id === b.dataset.tick); if (b.checked) s.got[i.id] = i.need == null ? 1 : needOf(i); else delete s.got[i.id]; });
+    el.querySelectorAll('[data-text]').forEach(b => b.addEventListener('click', () => onCopy(b.dataset.text)));
+    el.querySelector('[data-list]')?.addEventListener('click', () => onCopy(all.filter(i => !done(i)).map(i => `${i.name}: ${amount(i)}`).join('\n')));
+  };
+  draw();
+}
