@@ -687,17 +687,15 @@ async function renderGuide(p, model) {
     return `<h2>Crafter settings</h2><p class="small muted">Slots count left to right, top to bottom. ${real ? 'Coordinates are the crafter block itself.' : 'Coordinates count from the origin. Enter your origin above to see real ones.'}</p>
       ${[...new Set(list.map(c => c.floor))].sort().map(f => `<h3 style="margin:14px 0 4px">Floor ${f}</h3>${list.filter(c => c.floor === f).map(row).join('')}`).join('')}`;
   };
-  // Sorter chests: the item list comes live from the Craftorio planner.
+  // Sorter filters. Items the Craftorio planner has and no filter does are listed with the golems.
   let planner = null;
   const drawChestMap = async () => {
     const box = el.querySelector('#cmap'); const show = () => guide.chestMap && guide.phases[cur].key === guide.chestPhase;
     if (!show()) { box.innerHTML = guide.crafterMap ? crafterTable(guide.crafterMap(guide.phases[cur].key)) : ''; return; }
     if (!planner) { const { data, error } = await sb.from('craftorio_items').select('name,kind,building,sort').order('sort'); if (fail(error, 'load the item list')) return; planner = data; }
     if (!show()) return;
-    box.innerHTML = `<h2>Chest map</h2><p class="small muted">Bay 1 is at the east end. Each bay has 8 double chests: fill them in any order. The list comes from the Craftorio planner.</p>
-      ${guide.chestMap(planner).map(row => `<details class="layer"><summary>${esc(row.name)} <span class="muted small">${esc(row.feed)}</span></summary>
-        ${row.bays.map((b, i) => `<p style="margin:8px 0"><b>Bay ${i + 1}:</b> ${b.length ? b.map(esc).join(', ') : '<span class="muted">empty, for later</span>'}</p>`).join('')}
-        ${row.extra.length ? `<p><b>No room yet:</b> ${row.extra.map(esc).join(', ')}</p>` : ''}</details>`).join('')}`;
+    box.innerHTML = `<h2>Filter map</h2><p class="small muted">Numbers follow the hopper line. Each filter keeps 41 of its item, or as many as it says here. The rest goes into the two barrels under it.</p>
+      ${guide.chestMap(planner).map(row => `<details class="layer"><summary>${esc(row.name)} <span class="muted small">${esc(row.note)}</span></summary>${row.numbered ? `<ol style="columns:2 150px;margin:8px 0">${row.items.map(i => `<li>${esc(i)}</li>`).join('')}</ol>` : `<p style="margin:8px 0">${row.items.map(esc).join(', ')}</p>`}</details>`).join('')}`;
   };
   const draw = () => {
     const ph = guide.phases[cur]; drawChips(); drawChestMap();

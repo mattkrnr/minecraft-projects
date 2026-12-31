@@ -10,6 +10,7 @@ import { Model } from '../model.js';
 import { buildCraftorio, pieces as shops } from './craftorio.js';
 import { siteExtras, crafterExtras, filteredCrafter } from './craftorio-crafters.js';
 import { railExtras } from './craftorio-rails.js';
+import { sorterExtras } from './craftorio-sorter.js';
 import { smelter } from './ruin.js';
 import { hop, placed, rowFarm, flushTower, ironFarm, wheatFarm, annexFloor, ANNEX } from './craftorio-machines.js';
 
@@ -53,7 +54,7 @@ export const FARMS = [
   { key: 'wheat', name: 'Villager wheat farm', item: 'Wheat, plus seeds', zone: 'main', works: true, tested: true, x: [-110, -87], z: [-42, -19], h: 19, rate: 'Roughly 1,000 an hour from 12 fields',
     setup: ['Put one jobless villager in each of the 12 fields. Break two glass blocks to get him in, then seal it.', 'Before he takes the composter, throw him 8 stacks of wheat seeds so he can’t pick up wheat.', 'Put one hopper minecart on each of the 60 loops and give it a push.'] },
   { key: 'annex', name: 'Sorting annex', item: 'Room for 216 more item types, on top of the Hub’s 120', zone: 'sort', works: true, x: [-112, -87], z: [86, 111], h: 18,
-    setup: ['Spawn golems in each bay, the same as in the Hub.', 'Put one of an item in a chest to claim that chest for it.', 'Anything no chest has claimed ends in the Misc barrel on the bottom floor.'], note: 'A cart on the track above the west bridge brings over what the Hub has no chest for.' },
+    setup: ['Spawn golems in each bay, the same as in the Hub.', 'Put one of an item in a chest to claim that chest for it.', 'Anything no chest has claimed ends in the Misc barrel on the bottom floor.'], note: 'A cart on the track above the west bridge brings over what the Hub has no room for.' },
   { key: 'cane', name: 'Sugar cane farm', item: 'Sugar cane', zone: 'main', works: true, tested: true, x: [-102, -87], z: [6, 37], h: 25, rate: 'About 1,800 an hour',
     setup: ['Put one hopper minecart on each of the 12 loops and give it a push.', 'Every loop unloads through one of three hoppers at the north end, onto the belt’s line.'] },
   { key: 'gold', name: 'Gold farm', item: 'Gold ingots', zone: 'nether', works: true, tested: true, x: [-38, -8], z: [136, 165], h: 47, rate: 'About 180 ingots an hour, half of them for the piglins',
@@ -89,7 +90,7 @@ export const places = () => [
     const w = f.x[1] - f.x[0] + 1, d = f.z[1] - f.z[0] + 1, r = reach(f);
     const where = f.zone === 'main' ? `Runs from AFK spot: farthest corner is ${f.spawn ? `${r.blocks} of ${REACH}` : r.flat} blocks away, needs simulation distance ${r.chunks}+.`
       : f.zone === 'hands' ? 'Semi-manual: you stand at the yellow block to work it.'
-      : f.zone === 'sort' ? 'Takes over whatever the Hub’s own sorters don’t recognize.'
+      : f.zone === 'sort' ? 'Takes whatever the Hub has no room for.'
       : f.zone === 'nether' ? 'In the Nether, so it doesn’t run while you’re at the main AFK spot.' : 'Belt link to the Nether plot.';
     return { name: f.name, kind: f.zone, works: !!f.works, tested: !!f.tested, setup: f.setup, lo: [f.x[0] + OX, 0, f.z[0] + OZ], hi: [f.x[1] + OX, f.h, f.z[1] + OZ], text: `${f.item}. ${w} × ${d}, ${f.h} tall. ${f.rate ? f.rate + '. ' : ''}${where}${f.note ? ' ' + f.note : ''}` };
   }),
@@ -103,7 +104,7 @@ export const pieces = () => [...shops(),
     group: f.zone === 'nether' ? 'Nether farms' : ['smelter', 'annex', 'portal'].includes(f.key) ? 'Smelting, sorting and travel' : 'Overworld farms' })),
   { key: 'afk', name: 'AFK cabin and lift', group: 'Smelting, sorting and travel' }];
 
-export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ),
+export const extras = () => [...siteExtras(OX, OZ), ...railExtras(OX, OZ), ...sorterExtras(OX, OZ),
   ...beltClockItems().map(({ at: [x, y, z], count }) => ({ x: x + OX, y, z: z + OZ, block: 'hopper', items: Array.from({ length: Math.ceil(count / 64) }, (_, i) => [i, 'cobblestone', Math.min(64, count - 64 * i)]) })), ...goldExtras()];
 /** The nugget crafter's filter, book and signals. */
 function goldExtras() {

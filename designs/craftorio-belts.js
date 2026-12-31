@@ -149,7 +149,7 @@ export function belts(t) {
   pipe(t, [[-23, 10, 12], [-1, 10, 12], [-1, 9, 12]], [0, 9, 12]); // both join the Sawmill's share
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
-  pipe(t, [[-18, 1, -8], [-23, 1, -8], [-23, 1, -10], [-26, 1, -10], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
+  pipe(t, [[-22, 1, -6], [-23, 1, -6], [-23, 1, -10], [-26, 1, -10], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');
   pipe(t, [[-26, 15, -8], [-34, 15, -8], [-34, 15, -10]], [-34, 14, -10]);
   pipe(t, [[-84, 13, 90], [-90, 13, 90], [-90, 13, 91]], [-90, 12, 91]); set(-90, 12, 91, hop('down')); // onto the annex's first copper chest
   // ---------- Nether ----------

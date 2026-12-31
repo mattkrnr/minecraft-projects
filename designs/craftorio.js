@@ -3,12 +3,12 @@
 // Items made in one shop and used in another travel through the Hub. Loop rail, stations,
 // plazas, tank yards and greenery are in craftorio-grounds.js.
 // Shells and doorways here; facades, roofs and signature features are in
-// craftorio-exterior.js. The Hub's interior is in craftorio-hub.js; the shops' autocrafters are in craftorio-crafters.js.
+// craftorio-exterior.js. The Hub's ground floor is in craftorio-sorter.js; the shops' autocrafters are in craftorio-crafters.js.
 import { Model } from '../model.js';
 import { dressExterior } from './craftorio-exterior.js';
 import { placeBridges } from './craftorio-bridges.js';
 import { placeGrounds } from './craftorio-grounds.js';
-import { placeHub } from './craftorio-hub.js';
+import { placeSorter, sorterExtras } from './craftorio-sorter.js';
 import { placeRails, railExtras } from './craftorio-rails.js';
 import { placeCrafters, siteExtras } from './craftorio-crafters.js';
 
@@ -38,7 +38,7 @@ export const pieces = () => [...BUILDINGS.map(({ key, name }) => key === 'hub'
   ...BUILDINGS.slice(1).map(({ key, name }) => ({ key: `crafters:${key}`, name: `${name} crafters`, group: 'Autocrafters only' }))];
 
 /** What the crafters need stored in .litematic files. buildCraftorio() trims to a box that starts at (-79, -79). */
-export const extras = () => [...siteExtras(79, 79), ...railExtras(79, 79)];
+export const extras = () => [...siteExtras(79, 79), ...railExtras(79, 79), ...sorterExtras(79, 79)];
 
 export function buildCraftorio(M = Model) {
   const OX = 84, OZ = 84; // shift so every coordinate is >= 0
@@ -59,7 +59,7 @@ export function buildCraftorio(M = Model) {
 
   dressExterior(BUILDINGS, { set, get, fill, tag });
   placeBridges(BUILDINGS, { set, tag });
-  tag('hub'); placeHub({ set, fill });
+  tag('hub'); placeSorter({ set, fill });
   placeCrafters({ set, tag });
   placeRails({ set, get: (x, y, z) => m.stateAt(x + OX, y, z + OZ), tag });
   tag('grounds'); placeGrounds(BUILDINGS, { set, get });

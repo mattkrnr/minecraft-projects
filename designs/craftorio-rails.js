@@ -4,9 +4,10 @@
 // picks it up from a hopper over the track at the Hub and drops it into hoppers under the track in the shop. Output
 // lanes work the other way and carry a mix. In the Hub they empty into a hopper line with one item filter per bus
 // (after the "Craftorio Filter Row Test" build). A bus that's full lets its item pass on, and whatever no filter
-// takes goes to the golem sorters. So everything, planks included, passes the Hub before it's used again.
+// takes goes to the sorter. So everything, planks included, passes the Hub before it's used again.
 import { hop, placed, clock } from './craftorio-machines.js';
 import { CRAFTERS, filterItems } from './craftorio-crafters.js';
+import { lineSteps } from './craftorio-sorter.js';
 import { LINE_SHOPS, lineClocks, lineWires, placeLine } from './craftorio-lines.js';
 import { BRIDGES, lanes as busLanes } from './craftorio-bridges.js';
 
@@ -32,7 +33,7 @@ export const LANES = [
   { name: 'Planks, ground floor', item: 'Wood planks', shop: 'sawmill', wait: ['hub'], path: [[-8, 1, -11], [-2, 1, -11], [-2, 1, -34], [-2, 5, -38], [-2, 5, -51], [-19, 5, -51], [-19, 5, -53], [18, 5, -53]] },
   { name: 'Logs', item: 'Wood log', shop: 'sawmill', wait: ['hub', 'shop'], path: [[-12, 1, -13], [-3, 1, -13], [-3, 1, -34], [-3, 5, -38], [-3, 5, -47]] },
   // Everything else travels as one mix, through the shops one after the other: Hub, Stonemason, Compaction, Redstone
-  // Works, golem sorters. Each shop takes what it needs and adds what it made beyond its own stock, so whatever comes
+  // Works, sorter. Each shop takes what it needs and adds what it made beyond its own stock, so whatever comes
   // out at the end is for storage. A later shop can use what an earlier one makes, never the other way around.
   { name: 'Stone supply', mixed: true, shop: 'stonemason', wait: ['hub', 'shop'], path: [[20, 8, -4], [40, 8, -4], [44, 12, -4], [44, 12, -3], [44, 24, 9], [44, 24, 17], [50, 24, 17]] },
   { name: 'Stone leftovers', mixed: true, shop: 'stonemason', wait: ['hub', 'shop'], path: [[-20, 8, 5], [20, 8, 5], [20, 8, 3], [41, 8, 3], [41, 8, 2], [41, 0, -6], [41, 0, -18], [50, 0, -18]] },
@@ -129,7 +130,7 @@ function placeClocks(parts) {
   for (let x = -12; x >= -21; x--) if (x === -16) h(x, 8, 9, rep('east')); else wire(x, 8, 9); for (const z of [8, 7, 6]) wire(-21, 8, z);
   for (const z of [9, 10, 11, 12, 13]) wire(-11, 8, z); for (let x = -10; x <= -4; x++) if (x === -8) h(x, 8, 13, rep('west')); else wire(x, 8, 13);
   for (let x = -4; x <= -1; x++) wire(x, 8, 12); h(-1, 8, 13, rep('north'));
-  // Southeast: to the end of the whole trip, over the golems' first chest.
+  // Southeast: to the end of the whole trip, over the start of the sorter's line.
   for (const x of [14, 15, 16, 17]) wire(x, 8, 11); for (const z of [10, 9, 8]) wire(17, 8, z);
   // Ground floor: the two loading stops.
   for (let x = -18; x >= -20; x--) wire(x, 1, 12); for (let z = 11; z >= 2; z--) if (z === 7) h(-20, 1, z, rep('south')); else wire(-20, 1, z);
@@ -159,7 +160,7 @@ export function placeRails({ set, get, tag }) {
   cells = new Map();
   const put = (part) => (x, y, z, b) => { tag(`rails:${part}`); set(x, y, z, b); if (/^air/.test(b)) cells.delete(key(x, y, z)); else cells.set(key(x, y, z), part); };
   const hub = put('hub'), saw = put('sawmill'), stone = put('stonemason'), parts = { hub, sawmill: saw, stonemason: stone, compaction: put('compaction'), redstone: put('redstone'), get };
-  hubLine(hub); shopHoppers(saw); stoneLine(stone); chainGolems(hub); handOver(hub); shareLine(hub); alarm(hub);
+  hubLine(hub); shopHoppers(saw); stoneLine(stone); handOver(hub); shareLine(hub);
   const taken = new Set(LANES.flatMap(l => cellsOf(l.path).map(c => key(...c))));
   // The bridges' straight rails run a few blocks into the buildings. Clear the ones no lane uses.
   for (const x of [-4, -3, -2, -1, 0, 1, 2, 3]) for (const y of [1, 8]) for (let z = -37; z <= -34; z++) if (!taken.has(key(x, y, z)) && LANES.some(l => cellsOf(l.path).some(c => c[0] === x && c[1] === y && c[2] === -33))) saw(x, y, z, 'air');
@@ -170,6 +171,8 @@ export function placeRails({ set, get, tag }) {
   // The track down into a line shop cuts one block of the floor above it, more than a cart needs.
   parts.compaction(-42, 9, -2, DEEP); parts.redstone(1, 9, 33, 'deepslate_tiles');
   placeClocks(parts);
+  // Dust powers the floor it lies on, and that would hold up the sorter's line right underneath. Glass doesn't carry it.
+  for (const [x, y, z] of lineSteps('main')) if (y === 6 && /redstone_(wire|block)/.test(get(x, 8, z))) hub(x, 7, z, GLASS);
 }
 
 function hubLine(set) {
@@ -264,15 +267,7 @@ function stoneWires(set, wire, rep) {
   }
 }
 
-// ---------- golem rows ----------
-// The three sorter rows work as one, from the south row to the north one: what a row doesn't know goes on to the next,
-// and only the last ends in a Misc barrel. A low hopper line runs back east along the walkway between them.
-function chainGolems(set) {
-  for (const z of [6, -1]) {
-    set(-18, 1, z, hop('west')); for (let q = z; q > z - 3; q--) set(-19, 1, q, hop('north'));
-    for (let x = -19; x < 17; x++) set(x, 1, z - 3, hop('east')); for (let q = z - 3; q > z - 7; q--) set(17, 1, q, hop('north')); set(17, 1, z - 7, hop('west'));
-  }
-}
+// ---------- hand-overs ----------
 /** Where one shop's leftovers become the next one's supply: hoppers under the upper track, down to a cart on the ground. */
 // Half of the Sawmill's ground floor goods (sticks, chests, slabs and more) go straight into the Redstone Works' cart. By the
 // long way they would first have to fill the sign and fence crafters and everything in Compaction, which takes days.
@@ -286,16 +281,6 @@ function shareLine(set) {
 function handOver(set) {
   for (let y = 7; y > 6; y--) set(-20, y, 5, hop('down')); for (let z = 5; z > 1; z--) set(-20, 6, z, hop('north')); set(-20, 6, 1, hop('west')); for (let y = 6; y >= 2; y--) set(-21, y, 1, hop('down'));
   for (let y = 7; y >= 2; y--) set(-2, y, 14, hop('down'));
-  for (let y = 7; y >= 2; y--) set(16, y, 7, hop('down')); // the end of the trip: the golems' first chest
-}
-
-// ---------- storage alarm ----------
-// Nothing here ever destroys an item, so a full store backs everything up. A comparator on the very last Misc barrel
-// lights two lamps by the Hub's west wall and rings a bell once it's about a third full.
-function alarm(set) {
-  set(-18, 1, -7, 'comparator[facing=north,mode=compare,powered=false]');
-  for (let x = -18; x > -21; x--) set(x, 1, -5, x === -18 ? dust('north', 'west') : dust('east', 'west')); set(-21, 1, -5, 'repeater[delay=1,facing=east,locked=false,powered=false]');
-  for (const y of [1, 2]) set(-22, y, -5, 'redstone_lamp[lit=false]'); set(-22, 1, -6, 'bell[attachment=single_wall,facing=west,powered=false]');
 }
 
 // ---------- laying a lane ----------

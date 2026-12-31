@@ -3,11 +3,14 @@
 import { baseId } from '../blocks.js';
 import { BUILDINGS, buildCraftorio } from '../designs/craftorio.js';
 import { BRIDGES, lanes } from '../designs/craftorio-bridges.js';
-import { ROWS, BAYS, PER_BAY } from '../designs/craftorio-hub.js';
+import { FILTERS_BY_ROW, FILTER_ROWS, SORTED, LEFTOVERS, placeSorter, sorterItems } from '../designs/craftorio-sorter.js';
+import { itemId } from '../designs/craftorio-recipes.js';
 import { CRAFTERS, inCrafter } from '../designs/craftorio-crafters.js';
 import { lineClocks } from '../designs/craftorio-lines.js';
 import { LANES, CLOCKS, CLOCK_ITEMS, inRails, railsKnown } from '../designs/craftorio-rails.js';
 
+// The sorter's own blocks, and which of its phases each belongs to.
+const sorter = new Map(); { const put = (x, y, z) => sorter.set(`${x},${y},${z}`, z >= 11 && x > 0 || (y === 4 && (x === 22 || z === 10)) || (y >= 4 && y <= 5 && z === -5) ? 'hub-golems' : 'hub-sorters'); placeSorter({ set: put, fill: (a, b, c, d, e, f) => { for (let x = Math.min(a, d); x <= Math.max(a, d); x++) for (let y = b; y <= e; y++) for (let z = Math.min(c, f); z <= Math.max(c, f); z++) put(x, y, z); } }); }
 const clockItems = (name) => CLOCKS.find(c => c.name === name).items || CLOCK_ITEMS;
 const SHOPS = [
   { key: 'sawmill', floors: [6], top: 12, name: 'Sawmill', side: 'north', roof: 'Build the timber gable from the long edges to the ridge. Put torches all over the attic floor before you close it. Then build the saw blade on top and the log hoist on the west side.', high: 'The blade stands well above the ridge. Scaffold up both sides of it.', gather: 'Stripped spruce logs are the timber frame. Use an axe on spruce logs after placing them, or strip them first.' },
@@ -108,7 +111,7 @@ const shopPhases = SHOPS.flatMap((s) => [
 export const guide = {
   size: [158, 61, 158],
   offset: [-79, 0, -79],
-  intro: 'A 158 × 158 site, about 87,000 blocks. The Hub comes first, with its golem sorters inside. Then each shop is its own set of phases. Start with the Sawmill: it’s the first one that runs by itself, from logs, bamboo and string to 15 finished items. Then the Stonemason, Compaction and Redstone Works, in that order: one mix of raw items travels through all three, each takes what it needs, and what’s left goes to storage. Every shop keeps stock first and sends the rest on. The shops hold 91 autocrafters, one per recipe.',
+  intro: 'A 158 × 158 site, about 87,000 blocks. The Hub comes first, with its item sorter inside. Then each shop is its own set of phases. Start with the Sawmill: it’s the first one that runs by itself, from logs, bamboo and string to 15 finished items. Then the Stonemason, Compaction and Redstone Works, in that order: one mix of raw items travels through all three, each takes what it needs, and what’s left goes to storage. Every shop keeps stock first and sends the rest on. The shops hold 91 autocrafters, one per recipe.',
   site: 'Pick flat ground at least 158 blocks each way, with 61 blocks of open air above. The origin is the northwest corner. Set its Y to the height of the existing grass blocks, not the air above them. On a swamp, fill the water first.',
   phases: [
     {
@@ -123,28 +126,39 @@ export const guide = {
       gather: 'Deepslate bricks and polished deepslate both come from cobbled deepslate in a stonecutter. Grass outside the buildings may show as extra until the grounds are done. Ignore it.',
     },
     {
-      key: 'hub-sorters', group: 'Sorting Hub', name: 'Golem sorters', access: 'Build these before the second floor. Each bay is sealed once it’s done. If you’re inside, stand on a temporary block to climb out over the chests.',
+      key: 'hub-sorters', group: 'Sorting Hub', name: 'Item filters', access: 'Build these before the second floor. Work from the back of a row toward the barrels, and from the floor up.',
       steps: [
-        'Build one bay first: the east end of the north row. Test it before building the other 14.',
-        'Place its chests, then the hoppers. Both hoppers point west. Sneak to place them against chests.',
-        'Put one of each item in its chest, using the chest map below. Leave the overflow chest empty.',
-        'Make 3 golems in the aisle: a copper block with a carved pumpkin on top. Break the extra copper chest each one leaves.',
-        'Wax all three with honeycomb so they don’t freeze into statues.',
-        'Drop mixed items in the copper chest, including some the bay doesn’t know. The unknown ones should reach the next copper chest.',
-        'If that works, build the other bays the same way.',
+        'Build four filters at the east end of the south row first, with a few hoppers of line over them, and test them before you build the rest.',
+        'In each slice: barrel, hopper and barrel in front, the locked hopper and the filter hopper above them, and the torch, repeater and dust behind.',
+        'In each filter hopper, put one of its item in the first slot and one renamed stick in each of the other four, all with different names. The filter map below says which item goes where. A filter keeps the first 41 it gets (10 for signs) and passes on the rest.',
+        'Never leave a filter hopper empty under the line, or it fills with junk. If you don’t have its item yet, put a fifth renamed stick in the first slot.',
+        'Drop a mix of items in the line. Past its first 41, each item should land in its own barrels, and other items should go by.',
+        'If that works, build the rest: south row from east to west, middle row from west to east, north row from east to west.',
+        'Run the line under the ceiling over all three rows, then down by the west wall into the overflow barrel. Every hopper points the way the line runs.',
+        'Add the storage alarm: a comparator on the overflow barrel, dust, a repeater, two lamps and a bell.',
       ],
-      check: 'Watch for golems getting stuck or trying to reach another bay. If that happens, stop and tell Claude before building more.',
-      gather: 'Each golem takes 1 copper block, 1 carved pumpkin and 1 honeycomb. None of those are in the list below. Plan on 3 golems per bay.',
+      check: 'Every torch behind the filters should be lit when nothing comes in. A dark one means that filter has too much in it or a filler is missing.',
+      gather: `You need ${SORTED.length} × 4 renamed sticks. Rename a stack at a time, a different name for each slot, plus a few spares under a fifth name.`,
     },
     {
-      key: 'hub-upper', group: 'Sorting Hub', name: 'Second floor and alarm', access: 'Use the ladder in the southeast corner. Leave its hole open.',
+      key: 'hub-golems', group: 'Sorting Hub', name: 'Golem bays', access: 'Two sealed bays by the south wall, for shulker boxes and anything without a filter. If you’re inside, stand on a temporary block to climb out over the chests.',
       steps: [
-        'Build the low hopper line that joins the three sorter rows: south row first, then middle, then north.',
-        'Layer 7: lay the second floor, with the hanging lanterns under it. Leave the holes for the hopper columns.',
-        'Layers 8 to 13: raise the upper walls.',
-        'Add the storage alarm by the west wall: a comparator on the last hopper of the north row, dust, two lamps and a bell. It goes off when storage is backing up.',
+        'Place the chests, then the hoppers under and beside the overflow chests.',
+        'Run the hopper line that starts under the end of the main line: along the ceiling between the north and middle rows, then down the east side to the first copper chest.',
+        'Make 3 golems per aisle: a copper block with a carved pumpkin on top. Break the extra copper chest each one leaves.',
+        'Wax all of them with honeycomb so they don’t freeze into statues.',
+        'Drop in a shulker box. It should end up in one of the chests.',
       ],
-      check: 'Put a few hundred of one item in the last Misc barrel. The lamps should light up.',
+      check: 'If the golems ever stop, nothing else does: what they can’t take runs on to the overflow barrel, and the alarm goes off.',
+      gather: 'Each golem takes 1 copper block, 1 carved pumpkin and 1 honeycomb. None of those are in the list below. Golems pick a chest for each new item themselves.',
+    },
+    {
+      key: 'hub-upper', group: 'Sorting Hub', name: 'Second floor', access: 'Use the ladder in the southeast corner. Leave its hole open.',
+      steps: [
+        'Layer 7: lay the second floor, with the hanging lanterns under it. Leave the holes for the hopper columns, and use glass where the plan has it: dust on a solid block there would hold up the sorter’s line below.',
+        'Layers 8 to 13: raise the upper walls.',
+      ],
+      check: 'Put a few stacks in the overflow barrel. The lamps should light up.',
       gather: 'The tracks on this floor belong to the shops. Lay each pair when you build its shop.',
     },
     {
@@ -228,27 +242,18 @@ export const guide = {
       if (b.endsWith('_wall') || (b === 'lantern' && y === 4 && !inBox(bd, 2))) break; // a lamp post
       if (y >= H || hoist) return `${bd.key}-roof`;
       if (!hub) return `${bd.key}-walls`;
+      const own = hub && y <= 6 && sorter.get(`${x},${y},${z}`); if (own) return b === 'lantern' ? 'hub-upper' : own;
       const inside = x > -24 && x < 23 && z > -16 && z < 15;
-      if (inside && y >= 1 && y <= 6 && b !== 'ladder') return b === 'hopper' && y >= 2 || (b === 'lantern') ? 'hub-upper' : 'hub-sorters';
+      if (inside && y >= 1 && y <= 6 && b !== 'ladder') return 'hub-upper';
       return y >= 7 ? 'hub-upper' : 'hub-walls';
     }
     return 'paths';
   },
-  // Which item goes in which sorter chest. `items` is the planner's list: { name, kind, building, sort }.
+  // Which item each filter takes, in the order of the line. `items` is the planner's list, for whatever has no filter.
   chestMap(items) {
-    const of = (name) => items.filter(i => i.building === name), raw = items.filter(i => i.kind === 'raw');
-    const stone = ['Cobblestone', 'Stone', 'Smooth stone', 'Cobbled deepslate'];
-    const rows = [
-      [...of('Sawmill'), ...raw.filter(i => !stone.includes(i.name))],
-      [...raw.filter(i => stone.includes(i.name)), ...of('Stonemason')],
-      [...of('Redstone Works'), ...of('Compaction & Utility')],
-    ];
-    const feeds = ['Gets what the middle row doesn’t know. Its last barrel is Misc', 'Gets what the south row doesn’t know', 'Everything arrives here first'];
-    return rows.map((list, n) => ({
-      name: `${ROWS[n].key[0].toUpperCase()}${ROWS[n].key.slice(1)} row`, feed: feeds[n],
-      bays: Array.from({ length: BAYS }, (_, i) => list.slice(i * PER_BAY, (i + 1) * PER_BAY).map(x => x.name)),
-      extra: list.slice(BAYS * PER_BAY).map(x => x.name),
-    }));
+    const ids = new Set([...SORTED.map(f => f.id), ...LEFTOVERS.map(itemId)]), rest = [...new Set([...LEFTOVERS, ...items.map(i => i.name).filter(n => !ids.has(itemId(n)))])], end = { west: 'east', east: 'west' };
+    return [...FILTERS_BY_ROW.map((row, n) => { const { key, flow } = FILTER_ROWS[n]; return { name: `${key[0].toUpperCase()}${key.slice(1)} row`, note: `${row.length} filters, from the ${end[flow]} end`, numbered: true, items: row.map(f => { const c = sorterItems(f.item)[0][2]; return c === 41 ? f.item : `${f.item} (${c})`; }) }; }),
+      { name: 'Golem bays', note: 'No filters. They sort these by themselves', items: rest }];
   },
   chestPhase: 'hub-sorters',
   // Settings for the crafters built in a phase, in model coords.
