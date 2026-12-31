@@ -143,10 +143,10 @@ export function belts(t) {
     lock(X, 12, 7, `redstone_wire[east=${s > 0 ? S : 'none'},north=none,power=11,south=side,west=${s > 0 ? 'none' : S}]`);
     for (let z = 8; z <= 9; z++) lock(X, 12, z, `redstone_wire[east=none,north=side,power=${18 - z},south=side,west=none]`);
     lock(X, 12, 10, 'redstone_wire[east=none,north=side,power=8,south=side,west=none]'); lock(X, 11, 11, 'redstone_wire[east=none,north=up,power=7,south=side,west=none]');
-    if (s > 0) pipe(t, [[21, 11, 12], [21, 9, 12], [15, 9, 12]], [14, 9, 12]);
-    set(X, 11, 12, `hopper[enabled=false,facing=${s > 0 ? 'west' : 'down'}]`);
+    if (s > 0) pipe(t, [[X, 11, 12], [X, 10, 12], [1, 10, 12], [1, 9, 12]], [0, 9, 12]);
+    set(X, 11, 12, `hopper[enabled=false,facing=down]`);
   }
-  pipe(t, [[-23, 10, 12], [-23, 9, 12], [-1, 9, 12]], [0, 9, 12]); // both join the Sawmill's share
+  pipe(t, [[-23, 10, 12], [-1, 10, 12], [-1, 9, 12]], [0, 9, 12]); // both join the Sawmill's share
   // What the Hub has no chest for: out through the west wall, up, and by cart to the annex.
   t.m.tag = 'annex';
   pipe(t, [[-18, 1, -8], [-23, 1, -8], [-23, 1, -10], [-26, 1, -10], [-26, 1, -9]], [-26, 1, -8]); lift(placed(t, [-26, 0, -8], 2), 16, 1, 'south');

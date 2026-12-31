@@ -154,7 +154,7 @@ export const guide = {
         'In each filter hopper, put 41 of its item in the first slot. Fill the other four slots with one renamed stick each, all with different names.',
         `Build the six launch clocks and their dust. Put ${CLOCK_ITEMS} of any item in each, in the hopper next to the redstone block.`,
         `Build the small seventh clock near the east end of the line and put ${clockItems('Hub, share')} items in it. It opens the side exit under the Sawmill’s output half of the time, so sticks, chests and slabs also go straight to the Redstone Works.`,
-        'Run the hoppers from that side exit along the east and south walls, down through both floors and into the side of the cart to the Redstone Works.',
+        'Run the hoppers from that side exit through the Hub’s second floor to the south wall, down through both floors and into the side of the cart to the Redstone Works.',
         'Drop a few mixed items in the east end of the line and watch where they go.',
       ],
       check: 'Each filter should keep its 41 items. If one drains, look at its redstone torch: it has to be lit.',

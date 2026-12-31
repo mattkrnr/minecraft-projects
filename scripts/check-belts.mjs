@@ -29,5 +29,10 @@ for (const l of LOADERS) { const last = new Map(loaderBlocks(l).map(([x, y, z, b
 for (const p of [...LOADERS.map(l => l.pipe[0]), [-18, 1, -8], [-84, 13, 90], [-13, 1, 135], [28, 1, 140], [7, 1, 143], [-11, 7, 145], [22, 11, 12], [-23, 11, 12], [9, 11, -9], ...BELTS.map(b => { const [x, y, z] = b.path[b.path.length - 1]; return [x, y - 1, z]; })]) {
   for (let q = p, k = 0; id(at(...q)) === 'hopper' && k < 200; k++) { const d = D[at(...q).match(/facing=(\w+)/)[1]]; for (const v of Object.values(D)) { const t = q.map((n, i) => n + v[i]); if (/^redstone_(wall_)?torch\[.*lit=true/.test(at(...t))) fail(`hopper at ${q} is locked by the torch at ${t}`); } q = q.map((n, i) => n + d[i]); }
 }
+// A hopper also takes from any hopper right above it, so past their exits the shares must not run under another line.
+for (const p of [[22, 11, 12], [-23, 11, 12], [9, 11, -9]]) for (let q = p, prev = null, k = 0; id(at(...q)) === 'hopper' && k < 200; k++) {
+  const up = [q[0], q[1] + 1, q[2]]; if (prev && up.join() !== prev.join() && id(at(...up)) === 'hopper' && up.join() !== '8,12,-9' && q[1] !== 9) fail(`the share's hopper at ${q} empties the one above it`);
+  const d = D[at(...q).match(/facing=(\w+)/)[1]]; prev = q; q = q.map((n, i) => n + d[i]);
+}
 for (const f of FARMS) if (!f.works && f.zone !== 'link') fail(`${f.name} isn't a real machine`);
 console.log(bad ? `${bad} problems` : 'All checks passed'); process.exit(bad ? 1 : 0);

@@ -278,8 +278,9 @@ function chainGolems(set) {
 // long way they would first have to fill the sign and fence crafters and everything in Compaction, which takes days.
 // With the farms, half of what the southern belts bring joins in (craftorio-belts.js).
 function shareLine(set) {
-  set(9, 11, -9, 'hopper[enabled=false,facing=east]'); set(10, 11, -9, hop('down')); for (let x = 10; x < 14; x++) set(x, 10, -9, hop('east'));
-  for (let z = -9; z < 12; z++) set(14, 10, z, hop('south')); set(14, 10, 12, hop('down')); for (let x = 14; x > 0; x--) set(x, 9, 12, hop('west')); // from above, so the belts' share can't crowd it out
+  set(9, 11, -9, 'hopper[enabled=false,facing=west]'); set(8, 11, -9, hop('down')); for (let z = -9; z < 9; z++) set(8, 10, z, hop('south'));
+  for (let x = 8; x > 0; x--) set(x, 10, 9, hop('west')); for (const z of [9, 10, 11]) set(0, 10, z, hop('south'));
+  set(0, 10, 12, hop('down')); // the belts' share comes in from the side below, so it can't crowd this out
   for (let y = 9; y > 1; y--) set(0, y, 12, hop('down')); set(0, 1, 12, hop('south')); set(0, 1, 13, hop('south')); set(0, 1, 14, hop('west')); set(-1, 1, 14, hop('west'));
 }
 function handOver(set) {
